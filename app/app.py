@@ -51,6 +51,16 @@ def project(game, coef_roster, out_home=None, out_away=None):
     return spread, ncdf(spread / game["sd"])
 
 
+def model_only(game, coef_roster, model, out_home, out_away):
+    """The model without the Vegas blend: my line plus the team-bias (past error) adjustment.
+    Same as the spread shown for games with no line. Returns (spread, sd)."""
+    m = model["no_line"]
+    c, d = m["coef"]["my_line"], m["coef"]["bias_diff"]
+    edge = roster(game["players"]["home"], set(out_home)) - roster(game["players"]["away"], set(out_away))
+    my_line = game["my_line"] + coef_roster * (edge - game["edge0"])
+    return c * my_line + d * game["bias_diff"], m["sd"]
+
+
 def spread_text(game, spread):
     """Betting-style line: the favourite laying points, e.g. 'CLE -5.5'."""
     fav = game["home"] if spread > 0 else game["away"]
@@ -182,7 +192,7 @@ def cover_chart(game, spread, sd):
     fair = -spread
     if -30 <= fair <= 30:
         parts.append(f'<line x1="{px(fair):.1f}" x2="{px(fair):.1f}" y1="{T}" y2="{H - B}" class="fair"/>'
-                     f'<text x="{px(fair) + 4:.1f}" y="{T + 12}" class="mark">model {fair:+.1f}</text>')
+                     f'<text x="{px(fair) + 4:.1f}" y="{T + 12}" class="mark">Model {fair:+.1f}</text>')
     v = game.get("vegas")
     if v is not None and -30 <= -v <= 30:
         pv = ncdf((spread - v) / sd)
@@ -388,6 +398,7 @@ def server(input, output, session):
             oh = [str(p["id"]) for p in g["players"]["home"] if p["out"]]
             oa = [str(p["id"]) for p in g["players"]["away"] if p["out"]]
         spread, wp = project(g, meta()["coef_roster"], oh, oa)
+        m_spread, m_sd = model_only(g, meta()["coef_roster"], meta()["model"], oh, oa)
         base = g["spread"]
         delta = spread - base
         fav = g["home"] if spread >= 0 else g["away"]
@@ -407,8 +418,9 @@ def server(input, output, session):
                 *([ui.div(ui.div("Result", class_="label"), ui.div(actual, class_="big"))] if actual else []),
                 class_="stats"),
             ui.h3(f"Chance {g['home']['abbr']} covers each spread"),
-            cover_chart(g, spread, g["sd"]),
-            ui.div(f"Final margin modeled as normal around the projection with SD {g['sd']:.1f} points "
+            cover_chart(g, m_spread, m_sd),
+            ui.div(f"Chart uses the Model alone (no Vegas blend), with each team's past-error adjustment. "
+                   f"Final margin modeled as normal around it with SD {m_sd:.1f} points "
                    "(the model's out-of-sample error).", class_="muted"),
             class_="result")
 
