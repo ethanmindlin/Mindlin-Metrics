@@ -53,8 +53,6 @@ def project(game, coef_roster, out_home=None, out_away=None):
 
 def spread_text(game, spread):
     """Betting-style line: the favourite laying points, e.g. 'CLE -5.5'."""
-    if abs(spread) < 0.05:
-        return "PK"
     fav = game["home"] if spread > 0 else game["away"]
     return f"{fav['abbr']} -{abs(spread):.1f}"
 

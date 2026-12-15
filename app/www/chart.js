@@ -15,7 +15,7 @@
     var h = g.querySelector(".cur-h"); h.setAttribute("x2", x); h.setAttribute("y1", y); h.setAttribute("y2", y);
     var v = g.querySelector(".cur-v"); v.setAttribute("x1", x); v.setAttribute("x2", x);
     var dot = g.querySelector(".cur-dot"); dot.setAttribute("cx", x); dot.setAttribute("cy", y);
-    var label = d.abbr + " " + (line > 0 ? "+" : "") + (line === 0 ? "PK" : line.toFixed(1)) +
+    var label = d.abbr + " " + (line > 0 ? "+" : line === 0 ? "-" : "") + line.toFixed(1) +
                 ": covers " + (p * 100).toFixed(1) + "%";
     var t = g.querySelector(".cur-text"); t.textContent = label;
     var w = t.getComputedTextLength() + 14;
