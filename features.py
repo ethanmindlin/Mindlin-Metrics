@@ -1,0 +1,502 @@
+"""Build point-in-time (pre-game) features for every regular-season game.
+
+Every feature for a game on date d uses only games played before d, so the
+walk-forward backtest in models.py never sees the future.
+
+Output: data/processed/games.csv, one row per game from the home team's view:
+    margin = home points - away points, and every *_edge / *_diff column is
+    home minus away (for four factors: (home off + away def) - (away off + home def)).
+
+Usage:
+    python features.py
+"""
+import numpy as np
+import pandas as pd
+
+from config import ALL_SEASONS, CURRENT_SEASON, PROCESSED, RAW, SEASONS
+
+# --- tunable settings -------------------------------------------------------
+PRIOR_GAMES = 10       # weight of last season's team ratings at the start of a season, in games
+PRIOR_REGRESS = 0.6    # share of last season's deviation from league average carried forward
+DECAY = 0.97           # per-game decay for the "decay" ratings (half-life ~23 games)
+ADJ_ALPHA = 10.0       # ridge penalty (in games) pulling adjusted net ratings toward the prior
+REPLACEMENT = -2.0     # replacement-level BPM
+PLAYER_PRIOR_MIN = 400  # minutes of weight on a player's prior BPM
+ROTATION_MPG = 12.0    # players below this (last-10 MPG) are ignored for availability
+RECENT_TEAM_GAMES = 15  # a player must have played for the team within this many team games to count as "out"
+CLUTCH_SHRINK_MIN = 30.0  # clutch minutes of shrinkage toward the team's overall rate
+HUSTLE_STATS = ["CONTESTED_SHOTS", "DEFLECTIONS", "CHARGES_DRAWN", "SCREEN_ASSISTS",
+                "LOOSE_BALLS_RECOVERED"]  # box-outs were not tracked in 2016-17
+
+EAST = {"ATL", "BOS", "BKN", "CHA", "CHI", "CLE", "DET", "IND", "MIA", "MIL", "NYK", "ORL",
+        "PHI", "TOR", "WAS"}
+LATE_GAMES = 20        # standings incentives switch on with this many games left
+TANK_BOTTOM = 5        # bottom-N league record counts as lottery position
+ELIM_GB = 4.0          # late in the season, this many games behind the last spot counts as out
+RACE_GB = 3.0          # within this many games of a seed line counts as a race
+
+# Core box-score coefficients of BPM 2.0 (per 100 possessions). The position and
+# offensive-role terms are left out; the team adjustment below re-centres each
+# team's players so their minutes-weighted sum equals the team's net rating.
+BPM_COEF = {"adj_pts": 0.860, "fga": -0.560, "fta": -0.246, "fg3m": 0.389, "ast": 0.580,
+            "tov": -0.964, "oreb": 0.613, "dreb": 0.116, "stl": 1.369, "blk": 1.327,
+            "pf": -0.367}
+
+# (name, numerator, denominator, scale). Defensive versions are what opponents did.
+RATES = [
+    ("off", "pts", "poss_avg", 100), ("def", "opp_pts", "poss_avg", 100),
+    ("eoff", "e_off_pts", "poss_avg", 100), ("edef", "e_def_pts", "poss_avg", 100),
+    ("efg", "efg_num", "fga", 100), ("d_efg", "opp_efg_num", "opp_fga", 100),
+    ("tov", "tov", "tov_den", 100), ("d_tov", "opp_tov", "opp_tov_den", 100),
+    ("orb", "oreb", "orb_den", 100), ("d_orb", "opp_oreb", "opp_orb_den", 100),
+    ("ftr", "ftm", "fga", 100), ("d_ftr", "opp_ftm", "opp_fga", 100),
+]
+
+
+def _read(path):
+    return pd.read_csv(path, dtype={"GAME_ID": str})
+
+
+# --- team game table --------------------------------------------------------
+def team_games(season):
+    b = _read(RAW / "team_logs" / f"{season}_base.csv")
+    a = _read(RAW / "team_logs" / f"{season}_advanced.csv")
+    b = b[b.GAME_ID.str[2] == "2"]  # regular season only
+    keep = ["GAME_ID", "TEAM_ID", "TEAM_ABBREVIATION", "GAME_DATE", "MATCHUP", "MIN", "PTS", "FGM", "FGA", "FG3M",
+            "FTM", "FTA", "OREB", "DREB", "TOV", "AST", "STL", "BLK", "PF"]
+    t = b[keep].rename(columns=str.lower)
+    adv = a[["GAME_ID", "TEAM_ID", "POSS", "E_OFF_RATING", "E_DEF_RATING"]].rename(columns=str.lower)
+    t = t.merge(adv, on=["game_id", "team_id"], how="left")
+    t["date"] = pd.to_datetime(t.game_date.str[:10])
+    t["home"] = t.matchup.str.contains("vs.").astype(int)
+    # Neutral-site games (NBA Cup semis in Las Vegas, Mexico City, Paris) show "@" for both
+    # teams. Flag them and make the lower team id the nominal home side.
+    t["neutral"] = (t.groupby("game_id").home.transform("sum") == 0).astype(int)
+    first = t.groupby("game_id").team_id.transform("min") == t.team_id
+    t.loc[(t.neutral == 1) & first, "home"] = 1
+    opp_cols = ["team_id", "pts", "fgm", "fga", "fg3m", "ftm", "fta", "oreb", "dreb", "tov", "poss"]
+    opp = t[["game_id"] + opp_cols].rename(columns={c: f"opp_{c}" for c in opp_cols})
+    t = t.merge(opp, on="game_id")
+    t = t[t.team_id != t.opp_team_id].copy()
+    t["season"] = season
+    t["margin"] = t.pts - t.opp_pts
+    t["poss_avg"] = (t.poss + t.opp_poss) / 2
+    t["e_off_pts"] = t.e_off_rating * t.poss_avg / 100
+    t["e_def_pts"] = t.e_def_rating * t.poss_avg / 100
+    t["efg_num"] = t.fgm + 0.5 * t.fg3m
+    t["opp_efg_num"] = t.opp_fgm + 0.5 * t.opp_fg3m
+    t["tov_den"] = t.fga + 0.44 * t.fta + t.tov
+    t["opp_tov_den"] = t.opp_fga + 0.44 * t.opp_fta + t.opp_tov
+    t["orb_den"] = t.oreb + t.opp_dreb
+    t["opp_orb_den"] = t.opp_oreb + t.dreb
+    t = t.sort_values(["team_id", "date"]).reset_index(drop=True)
+    t["team_idx"] = t.groupby("team_id").cumcount()
+    return t
+
+
+def season_rates(t):
+    """Full-season rate per team, plus league average, for priors."""
+    nums = [r[1] for r in RATES]
+    dens = [r[2] for r in RATES]
+    g = t.groupby("team_id")[sorted(set(nums + dens))].sum()
+    team = pd.DataFrame({name: sc * g[n] / g[d] for name, n, d, sc in RATES})
+    tot = t[sorted(set(nums + dens))].sum()
+    league = pd.Series({name: sc * tot[n] / tot[d] for name, n, d, sc in RATES})
+    per_game_den = {d: t[d].mean() for d in dens}
+    return team, league, per_game_den
+
+
+def pregame_rates(t, prev, lam, suffix):
+    """Decayed pre-game rates for every team-game, seeded with last season's prior."""
+    nums = [r[1] for r in RATES]
+    dens = [r[2] for r in RATES]
+    scales = np.array([r[3] for r in RATES], float)
+    N = t[nums].to_numpy(float)
+    D = t[dens].to_numpy(float)
+    outN = np.zeros_like(N)
+    outD = np.zeros_like(D)
+    for team_id, idx in t.groupby("team_id").indices.items():
+        sN = np.zeros(len(RATES))
+        sD = np.zeros(len(RATES))
+        if prev is not None:
+            team_prev, league_prev, den_pg = prev
+            if team_id in team_prev.index:
+                rate = league_prev + PRIOR_REGRESS * (team_prev.loc[team_id] - league_prev)
+            else:
+                rate = league_prev
+            sD = np.array([den_pg[d] for d in dens]) * PRIOR_GAMES
+            sN = rate[[r[0] for r in RATES]].to_numpy() / scales * sD
+        for i in idx:  # idx is in date order within the team
+            outN[i], outD[i] = sN, sD
+            sN = lam * sN + N[i]
+            sD = lam * sD + D[i]
+    with np.errstate(invalid="ignore", divide="ignore"):
+        R = scales * outN / outD
+    return pd.DataFrame(R, columns=[f"{r[0]}_{suffix}" for r in RATES], index=t.index)
+
+
+def rest_momentum(t):
+    out = pd.DataFrame(index=t.index)
+    prev_date = t.groupby("team_id").date.shift(1)
+    rest = (t.date - prev_date).dt.days
+    out["rest"] = rest.fillna(4).clip(upper=4)
+    out["b2b"] = (rest == 1).astype(int)
+    g = t.groupby("team_id")
+    for col in ["margin", "poss_avg"]:
+        out[f"cum_{col}"] = g[col].cumsum() - t[col]
+        out[f"l10_{col}"] = g[col].transform(lambda s: s.shift(1).rolling(10, min_periods=1).sum())
+    net_season = 100 * out.cum_margin / out.cum_poss_avg
+    net_l10 = 100 * out.l10_margin / out.l10_poss_avg
+    out["net_raw"] = net_season  # season-to-date, no prior (used to calibrate BPM)
+    out["momentum"] = np.where(t.team_idx >= 5, net_l10 - net_season, 0.0)
+    return out[["rest", "b2b", "net_raw", "momentum"]]
+
+
+def sos_adjnet(t, prior_net):
+    """Strength of schedule and ridge-adjusted net rating, solved fresh each game day."""
+    teams = sorted(t.team_id.unique())
+    ix = {tid: i for i, tid in enumerate(teams)}
+    n = len(teams)
+    prior = np.array([prior_net.get(tid, 0.0) for tid in teams])
+    C = np.zeros((n, n))
+    pf, pa, pp = np.zeros(n), np.zeros(n), np.zeros(n)
+    k_poss = PRIOR_GAMES * 100.0
+    XtX = np.zeros((n + 1, n + 1))
+    Xty = np.zeros(n + 1)
+    # weak prior on home court (~2.5 pts per 100) keeps the first game day solvable
+    pen = np.diag(np.r_[np.full(n, ADJ_ALPHA), 1.0])
+    home_prior = 2.5
+    rows = []
+    games = t[t.home == 1]
+    for d, gd in games.groupby("date"):
+        net = 100 * (pf - pa + prior / 100 * k_poss) / (pp + k_poss)
+        cnt = C.sum(1)
+        sos = np.where(cnt > 0, C @ net / np.maximum(cnt, 1), 0.0)
+        adj = np.linalg.solve(XtX + pen, Xty + np.r_[ADJ_ALPHA * prior, home_prior])[:n]
+        for g in gd.itertuples():
+            h, a = ix[g.team_id], ix[g.opp_team_id]
+            rows.append((g.game_id, g.team_id, sos[h], adj[h]))
+            rows.append((g.game_id, g.opp_team_id, sos[a], adj[a]))
+        for g in gd.itertuples():
+            h, a = ix[g.team_id], ix[g.opp_team_id]
+            C[h, a] += 1
+            C[a, h] += 1
+            pf[h] += g.pts; pa[h] += g.opp_pts; pp[h] += g.poss_avg
+            pf[a] += g.opp_pts; pa[a] += g.pts; pp[a] += g.poss_avg
+            x = np.zeros(n + 1)
+            x[h], x[a], x[n] = 1, -1, 1
+            y = 100 * (g.pts - g.opp_pts) / g.poss_avg
+            XtX += np.outer(x, x)
+            Xty += x * y
+    out = pd.DataFrame(rows, columns=["game_id", "team_id", "sos", "adjnet"])
+    return t[["game_id", "team_id"]].merge(out, on=["game_id", "team_id"], how="left").set_index(t.index)
+
+
+def standings_features(t, season, current=False):
+    """Late-season incentives from point-in-time conference standings.
+
+    eliminated : mathematically out of the last postseason spot (10th from 2020-21, else 8th),
+                 or more than ELIM_GB games behind it with <= LATE_GAMES left
+    tank       : bottom-5 league record with <= LATE_GAMES left (lottery incentive)
+    race       : not eliminated, not safe, within RACE_GB games of a seed line (6/7 or 10/11
+                 from 2020-21, else 8/9), with <= LATE_GAMES left
+    secure     : clinched a guaranteed playoff spot (top 6 from 2020-21, else top 8),
+                 with <= LATE_GAMES left (rest risk)
+    """
+    from config import season_start
+    play_in = season_start(season) >= 2020
+    last_spot = 10 if play_in else 8
+    safe_spot = 6 if play_in else 8
+    teams = sorted(t.team_id.unique())
+    ix = {tid: i for i, tid in enumerate(teams)}
+    n = len(teams)
+    abbr = t.groupby("team_id").team_abbreviation.last()
+    east = np.array([abbr[tid] in EAST for tid in teams])
+    total = t.groupby("team_id").size().reindex(teams).to_numpy()
+    if current:
+        total = np.full(n, 82)
+    w, l = np.zeros(n), np.zeros(n)
+    rows = []
+    for d, gd in t.groupby("date"):
+        rem = total - w - l
+        maxw = w + rem
+        elim, secure, tank = np.zeros(n, bool), np.zeros(n, bool), np.zeros(n, bool)
+        pct = np.where(w + l > 0, w / np.maximum(w + l, 1), 0.5)
+        league_rank = pct.argsort().argsort()  # 0 = worst record
+        late = rem <= LATE_GAMES
+        dist = np.full(n, np.inf)  # games from the nearest seed line (6/7 or 10/11)
+        net_wins = w - l
+        for conf in (east, ~east):
+            idx = np.where(conf)[0]
+            order = idx[np.argsort(-pct[idx], kind="stable")]
+            pos = {i: r for r, i in enumerate(order)}
+            for i in idx:
+                others = idx[idx != i]
+                # at least last_spot teams already have more wins than i can reach,
+                # or (late) more than ELIM_GB games behind the last spot
+                gb_last = (net_wins[order[last_spot - 1]] - net_wins[i]) / 2
+                elim[i] = ((w[others] > maxw[i]).sum() >= last_spot) or (late[i] and gb_last > ELIM_GB)
+                # i already has more wins than enough teams can reach
+                secure[i] = (maxw[others] < w[i]).sum() >= len(idx) - safe_spot
+                for spot in {safe_spot, last_spot}:
+                    other = order[spot] if pos[i] < spot else order[spot - 1]
+                    dist[i] = min(dist[i], abs(net_wins[i] - net_wins[other]) / 2)
+        tank = late & (league_rank < TANK_BOTTOM)
+        race = late & ~elim & ~secure & (dist <= RACE_GB)
+        for g in gd.itertuples():
+            i = ix[g.team_id]
+            rows.append((g.game_id, g.team_id, int(elim[i]), int(tank[i]), int(race[i]),
+                         int(secure[i] & late[i])))
+        for g in gd[gd.home == 1].itertuples():
+            h, a = ix[g.team_id], ix[g.opp_team_id]
+            if g.margin > 0:
+                w[h] += 1; l[a] += 1
+            else:
+                w[a] += 1; l[h] += 1
+    out = pd.DataFrame(rows, columns=["game_id", "team_id", "eliminated", "tank", "race", "secure"])
+    return t[["game_id", "team_id"]].merge(out, on=["game_id", "team_id"], how="left").set_index(t.index)
+
+
+def daily_frame(season, kind):
+    files = sorted((RAW / kind / season).glob("*.csv"))
+    frames = []
+    for f in files:
+        df = pd.read_csv(f)
+        if len(df):
+            df["date"] = pd.Timestamp(f.stem)
+            frames.append(df)
+    return pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
+
+
+def clutch_feature(t, season):
+    c = daily_frame(season, "clutch")
+    out = pd.Series(np.nan, index=t.index, name="clutch")
+    if c.empty:
+        return out
+    c = c.rename(columns={"TEAM_ID": "team_id", "MIN": "cmin", "PLUS_MINUS": "cpm"})
+    m = t[["team_id", "date", "margin", "min"]].merge(
+        c[["team_id", "date", "cmin", "cpm"]], on=["team_id", "date"], how="left")
+    m.index = t.index
+    m[["cmin", "cpm"]] = m[["cmin", "cpm"]].fillna(0.0)
+    g = m.groupby(t.team_id)
+    s_cmin = g.cmin.cumsum() - m.cmin
+    s_cpm = g.cpm.cumsum() - m.cpm
+    s_pm = g.margin.cumsum() - m.margin
+    s_min = g["min"].cumsum() - m["min"]
+    rate = np.where(s_min > 0, s_pm / s_min.replace(0, np.nan), 0.0)
+    # clutch +/- per 48 clutch minutes beyond what the team's overall rate predicts, shrunk
+    out[:] = 48 * (s_cpm - rate * s_cmin) / (s_cmin + CLUTCH_SHRINK_MIN)
+    # the daily files only exist through the last pulled day
+    last = c.date.max()
+    out[t.date > last + pd.Timedelta(days=1)] = np.nan
+    return out
+
+
+def hustle_features(t, season):
+    cols = [f"h_{s.lower()}" for s in HUSTLE_STATS]
+    out = pd.DataFrame(np.nan, index=t.index, columns=cols)
+    h = daily_frame(season, "hustle")
+    if h.empty:
+        return out
+    h = h.rename(columns={"TEAM_ID": "team_id", "MIN": "hmin"})
+    h = h[["team_id", "date", "hmin"] + HUSTLE_STATS]
+    m = t[["team_id", "date"]].merge(h, on=["team_id", "date"], how="left")
+    m.index = t.index
+    m = m.fillna({c: 0.0 for c in ["hmin"] + HUSTLE_STATS})
+    g = m.groupby(t.team_id)
+    s_min = g.hmin.cumsum() - m.hmin
+    for s, c in zip(HUSTLE_STATS, cols):
+        s_stat = g[s].cumsum() - m[s]
+        out[c] = np.where(s_min >= 3 * 48, 48 * s_stat / s_min.replace(0, np.nan), np.nan)
+    return out
+
+
+# --- players: box-score BPM approximation and availability ------------------
+def player_frame(season, t, lg_pps):
+    p = _read(RAW / "player_logs" / f"{season}_base.csv").rename(columns=str.lower)
+    p = p[(p.game_id.str[2] == "2") & (p["min"] > 0)].copy()
+    p["date"] = pd.to_datetime(p.game_date.str[:10])
+    p = p.merge(t[["game_id", "team_id", "poss_avg", "min"]].rename(columns={"min": "gmin"}),
+                on=["game_id", "team_id"])
+    p["pposs"] = p.poss_avg * p["min"] / p.gmin
+    tsa = p.fga + 0.44 * p.fta
+    p["adj_pts"] = p.pts - lg_pps * tsa + tsa
+    p["contrib"] = sum(coef * p[col] for col, coef in BPM_COEF.items())
+    p = p.sort_values(["player_id", "team_id", "date"]).reset_index(drop=True)
+    g = p.groupby(["player_id", "team_id"])
+    p["c_contrib"] = g.contrib.cumsum()
+    p["c_poss"] = g.pposs.cumsum()
+    p["c_min"] = g["min"].cumsum()
+    p["c_games"] = g.cumcount() + 1
+    p["mpg"] = g["min"].transform(lambda s: s.rolling(10, min_periods=1).mean())
+    p["first_date"] = g.date.transform("min")
+    return p
+
+
+def player_features(t, p, prior_val):
+    """Inactive impact, addback and roster strength per team-game; final values for next season."""
+    tg = t[["game_id", "team_id", "date", "team_idx"]].copy()
+    net_raw = t["net_raw"]
+    tg["net_raw"] = net_raw.fillna(0.0)
+    stints = p.groupby(["player_id", "team_id"]).first_date.first().reset_index()
+    snap = tg.merge(stints, on="team_id")
+    snap = snap[snap.first_date < snap.date].sort_values("date")
+    cum = p[["player_id", "team_id", "date", "c_contrib", "c_poss", "c_min", "c_games", "mpg"]]
+    cum = cum.rename(columns={"date": "last_date"}).sort_values("last_date")
+    snap = pd.merge_asof(snap, cum, left_on="date", right_on="last_date",
+                         by=["player_id", "team_id"], allow_exact_matches=False)
+    snap = snap.dropna(subset=["c_poss"])
+    # the player's most recent team (anywhere) before this date
+    last_team = p[["player_id", "date", "team_id"]].rename(
+        columns={"team_id": "cur_team", "date": "lt_date"}).sort_values("lt_date")
+    snap = pd.merge_asof(snap.sort_values("date"), last_team, left_on="date", right_on="lt_date",
+                         by="player_id", allow_exact_matches=False)
+
+    snap["raw"] = 100 * snap.c_contrib / snap.c_poss
+    tot_min = snap.groupby(["game_id", "team_id"]).c_min.transform("sum")
+    share = 5 * snap.c_min / tot_min
+    adj = (snap.net_raw - (snap.raw * share).groupby([snap.game_id, snap.team_id]).transform("sum")) / 5
+    snap["bpm"] = snap.raw + adj
+    prior = snap.player_id.map(prior_val).fillna(REPLACEMENT)
+    snap["value"] = (snap.bpm * snap.c_min + prior * PLAYER_PRIOR_MIN) / (snap.c_min + PLAYER_PRIOR_MIN)
+
+    played = set(zip(p.game_id, p.player_id))
+    snap["played"] = [(g, pl) in played for g, pl in zip(snap.game_id, snap.player_id)]
+    # team game index of the cutoff date and of the stint's first game
+    idx_by_date = t.set_index(["team_id", "date"]).team_idx
+    snap["first_idx"] = idx_by_date.reindex(
+        pd.MultiIndex.from_arrays([snap.team_id, snap.first_date])).to_numpy()
+    dates_by_idx = t.set_index(["team_id", "team_idx"]).date
+    cutoff_idx = (snap.team_idx - RECENT_TEAM_GAMES).clip(lower=0)
+    snap["cutoff_date"] = dates_by_idx.reindex(
+        pd.MultiIndex.from_arrays([snap.team_id, cutoff_idx])).to_numpy()
+
+    rot = snap.mpg >= ROTATION_MPG
+    impact = (snap.value - REPLACEMENT) * snap.mpg / 48
+    in_pool = rot & (snap.cur_team == snap.team_id) & (snap.last_date >= snap.cutoff_date)
+    snap["inactive"] = np.where(in_pool & ~snap.played, impact, 0.0)
+    team_games = (snap.team_idx - snap.first_idx).clip(lower=1)
+    missed = ((team_games - snap.c_games) / team_games).clip(lower=0)
+    snap["addback"] = np.where(rot & snap.played, impact * missed, 0.0)
+
+    feats = snap.groupby(["game_id", "team_id"])[["inactive", "addback"]].sum()
+
+    # roster strength: value of the players who actually played, minutes scaled to 240
+    pl = p[["game_id", "team_id", "player_id"]].merge(
+        snap[["game_id", "team_id", "player_id", "value", "mpg"]],
+        on=["game_id", "team_id", "player_id"], how="left")
+    pl["value"] = pl.value.fillna(pl.player_id.map(prior_val).fillna(REPLACEMENT))
+    pl["mpg"] = pl.mpg.fillna(15.0)
+    pl["w"] = pl.mpg / pl.groupby(["game_id", "team_id"]).mpg.transform("sum") * 5
+    pl["rv"] = pl.value * pl.w
+    roster = pl.groupby(["game_id", "team_id"]).rv.sum().rename("roster")
+    feats = feats.join(roster, how="outer")
+
+    out = t[["game_id", "team_id"]].merge(feats.reset_index(), on=["game_id", "team_id"], how="left")
+    out = out.fillna({"inactive": 0.0, "addback": 0.0}).set_index(t.index)
+
+    # season-final BPM per player -> prior for next season
+    final = p.groupby(["player_id", "team_id"]).last().reset_index()
+    final["raw"] = 100 * final.c_contrib / final.c_poss
+    team_net = (100 * t.groupby("team_id").margin.sum() / t.groupby("team_id").poss_avg.sum())
+    tot = final.groupby("team_id").c_min.transform("sum")
+    final["share"] = 5 * final.c_min / tot
+    final["bpm"] = final.raw + (final.team_id.map(team_net) -
+                                (final.raw * final.share).groupby(final.team_id).transform("sum")) / 5
+    agg = final.assign(w=final.bpm * final.c_min).groupby("player_id")[["w", "c_min"]].sum()
+    bpm = agg.w / agg.c_min
+    next_prior = (bpm * agg.c_min + REPLACEMENT * 500) / (agg.c_min + 500)
+    return out[["inactive", "addback", "roster"]], next_prior.to_dict()
+
+
+# --- assemble ---------------------------------------------------------------
+def no_fans(dates, season):
+    if season == "2020-21":
+        return np.ones(len(dates), int)
+    if season == "2019-20":
+        return (dates >= pd.Timestamp("2020-07-30")).astype(int).to_numpy()
+    return np.zeros(len(dates), int)
+
+
+def build():
+    prev = None
+    prior_net = {}
+    player_prior = {}
+    lg_pps_prev = None
+    all_games = []
+    for season in ALL_SEASONS:
+        t = team_games(season)
+        team_rates, league_rates, den_pg = season_rates(t)
+        lg_pps = t.pts.sum() / (t.fga + 0.44 * t.fta).sum()
+        print(f"[{season}] {len(t) // 2} games", flush=True)
+
+        feats = [t]
+        feats.append(pregame_rates(t, prev, 1.0, "sd"))
+        feats.append(pregame_rates(t, prev, DECAY, "dc"))
+        rm = rest_momentum(t)
+        feats.append(rm)
+        t["net_raw"] = rm.net_raw
+        feats.append(sos_adjnet(t, prior_net)[["sos", "adjnet"]])
+        feats.append(standings_features(t, season, current=season == CURRENT_SEASON)[
+            ["eliminated", "tank", "race", "secure"]])
+        pf, player_prior_next = player_features(t, player_frame(season, t, lg_pps_prev or lg_pps), player_prior)
+        feats.append(pf)
+        if season in SEASONS:
+            feats.append(clutch_feature(t, season))
+            feats.append(hustle_features(t, season))
+        tt = pd.concat(feats, axis=1)
+        tt = tt.loc[:, ~tt.columns.duplicated()]
+
+        if season in SEASONS:
+            all_games.append(to_game_rows(tt, season))
+
+        # priors for next season
+        prev = (team_rates, league_rates, den_pg)
+        net_prev = team_rates["off"] - team_rates["def"]
+        prior_net = (PRIOR_REGRESS * net_prev).to_dict()
+        player_prior = player_prior_next
+        lg_pps_prev = lg_pps
+
+    games = pd.concat(all_games, ignore_index=True)
+    PROCESSED.mkdir(parents=True, exist_ok=True)
+    games.to_csv(PROCESSED / "games.csv", index=False)
+    print(f"wrote {len(games)} games to {PROCESSED / 'games.csv'}")
+    return games
+
+
+def to_game_rows(tt, season):
+    h = tt[tt.home == 1].set_index("game_id")
+    a = tt[tt.home == 0].set_index("game_id").reindex(h.index)
+    g = pd.DataFrame(index=h.index)
+    g["season"] = season
+    g["date"] = h.date
+    g["home_id"] = h.team_id
+    g["away_id"] = a.team_id
+    g["margin"] = h.margin
+    g["home_court"] = 1 - h.neutral
+    g["no_fans"] = no_fans(h.date, season) * g.home_court
+    g["games_played_min"] = np.minimum(h.team_idx, a.team_idx)
+    for sfx in ["sd", "dc"]:
+        g[f"net_edge_{sfx}"] = (h[f"off_{sfx}"] - h[f"def_{sfx}"]) - (a[f"off_{sfx}"] - a[f"def_{sfx}"])
+        g[f"enet_edge_{sfx}"] = (h[f"eoff_{sfx}"] - h[f"edef_{sfx}"]) - (a[f"eoff_{sfx}"] - a[f"edef_{sfx}"])
+        for f in ["efg", "tov", "orb", "ftr"]:
+            g[f"{f}_edge_{sfx}"] = (h[f"{f}_{sfx}"] + a[f"d_{f}_{sfx}"]) - (a[f"{f}_{sfx}"] + h[f"d_{f}_{sfx}"])
+    g["adjnet_edge"] = h.adjnet - a.adjnet
+    g["sos_diff"] = h.sos - a.sos
+    g["b2b_diff"] = h.b2b - a.b2b
+    g["rest_diff"] = h.rest - a.rest
+    g["inactive_diff"] = h.inactive - a.inactive
+    g["addback_diff"] = h.addback - a.addback
+    g["roster_edge"] = h.roster - a.roster
+    g["momentum_diff"] = h.momentum - a.momentum
+    g["clutch_diff"] = h.clutch - a.clutch
+    for f in ["eliminated", "tank", "race", "secure"]:
+        g[f"{f}_diff"] = h[f] - a[f]
+    for c in [c for c in tt.columns if c.startswith("h_")]:
+        g[f"home_{c}"] = h[c]
+        g[f"away_{c}"] = a[c]
+    return g.reset_index()
+
+
+if __name__ == "__main__":
+    build()
