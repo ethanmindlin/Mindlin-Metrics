@@ -66,9 +66,19 @@ def vegas_text(game):
 
 # ---------------------------------------------------------------- pieces of UI
 
+LOGO_URL = "https://cdn.nba.com/logos/nba/{id}/primary/L/logo.svg"
+
+
 def badge(team, size="md"):
-    return ui.span(team["abbr"], class_=f"badge badge-{size}",
-                   style=f"background:{TEAM_COLORS.get(team['abbr'], '#334')}")
+    """Official team logo from the NBA's image server; the coloured badge shows if it fails to load."""
+    fallback = ui.span(team["abbr"], class_=f"badge badge-{size}",
+                       style=f"background:{TEAM_COLORS.get(team['abbr'], '#334')}")
+    if not team.get("id"):
+        return fallback
+    img = ui.tags.img(src=LOGO_URL.format(id=team["id"]), alt=team["abbr"], class_=f"logo logo-{size}",
+                      loading="lazy", onerror="this.nextElementSibling.hidden=false;this.remove()")
+    fallback.attrs["hidden"] = ""
+    return ui.span(img, fallback, class_="logo-wrap")
 
 
 def tip_text(game):
@@ -446,7 +456,7 @@ def server(input, output, session):
 
         rows = []
         for r in data:
-            team = {"abbr": r["abbr"]}
+            team = {"abbr": r["abbr"], "id": r["id"]}
             rows.append(ui.tags.tr(
                 ui.tags.td(str(r["rank"]), class_="rank"),
                 ui.tags.td(ui.div(badge(team, "sm"), ui.span(f"{r['city']} {r['name']}", class_="side-name"),

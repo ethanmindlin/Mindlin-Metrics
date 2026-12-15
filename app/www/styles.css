@@ -142,3 +142,10 @@ body { background: var(--bg); color: var(--ink); font-family: "Segoe UI", system
 .rank-table .out-list { display: flex; flex-wrap: wrap; gap: 4px 14px; }
 .rank-table .out-item { display: inline-flex; gap: 6px; align-items: center; }
 .rank-table .small { font-size: 12px; margin-top: 3px; }
+
+/* team logos */
+.logo-wrap { display: inline-flex; flex: none; }
+.logo { object-fit: contain; display: block; }
+.logo-md { width: 44px; height: 44px; }
+.logo-sm { width: 32px; height: 32px; }
+.badge[hidden] { display: none; }
