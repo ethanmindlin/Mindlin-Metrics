@@ -1,0 +1,207 @@
+"""Daily: build the current season's model inputs for the website -> site_data/state.json.
+
+Needs the current season's raw data (pull_data.py --seasons <current> --refresh-current)
+and site_data/priors.json + model.json (features.py and site_model.py).
+
+For every regular-season game this season (played and scheduled) it stores
+  base     my line without the roster term (all other stage-1 features x coefficients)
+  players  per side: id, name, value (per-100 BPM estimate), mpg, and for played games
+           whether he played; the site recomputes the roster term from whoever is checked
+Played games use the same pre-game features as the backtest. Scheduled games use each
+team's state after its last game (placeholder games, see features._add_synthetic) plus
+the schedule (home court, back-to-backs).
+
+Usage:
+    python site_build.py
+"""
+import json
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
+
+import numpy as np
+import pandas as pd
+
+from config import CURRENT_SEASON, RAW, REQUEST_SLEEP, ROOT
+from features import REPLACEMENT, ROTATION_MPG, SYNTHETIC_PREFIX, current_state, load_priors, to_game_rows
+
+SITE = ROOT / "site_data"
+ET = ZoneInfo("America/New_York")
+SCHEDULE = RAW / "schedule" / f"{CURRENT_SEASON}.csv"
+
+
+def fetch_schedule():
+    from nba_api.stats.endpoints import scheduleleaguev2
+    import time
+    for attempt in range(4):
+        try:
+            s = scheduleleaguev2.ScheduleLeagueV2(league_id="00", season=CURRENT_SEASON, timeout=60).get_data_frames()[0]
+            break
+        except Exception as e:  # noqa: BLE001
+            print(f"  schedule attempt {attempt + 1} failed: {type(e).__name__}")
+            time.sleep(REQUEST_SLEEP * 5 * (attempt + 1))
+    else:
+        if SCHEDULE.exists():
+            print("  using cached schedule")
+            return pd.read_csv(SCHEDULE, dtype={"game_id": str})
+        raise RuntimeError("could not fetch the schedule")
+    s = s[s.gameId.str[2] == "2"]
+    tv = s.get("nationalBroadcasters_0_broadcasterDisplay", pd.Series("", index=s.index)).fillna("")
+    out = pd.DataFrame({
+        "game_id": s.gameId, "date": s.gameDateEst.str[:10],
+        "tip_et": s.gameDateTimeEst.str[:16].str.replace("T", " "),
+        "tip_utc": s.gameDateTimeUTC, "status": s.gameStatus.astype(int),
+        "neutral": s.isNeutral.astype(str).str.lower().eq("true").astype(int),
+        "home_id": s.homeTeam_teamId.astype(int), "away_id": s.awayTeam_teamId.astype(int),
+        "home_score": s.homeTeam_score, "away_score": s.awayTeam_score,
+        "arena": s.arenaName, "city": s.arenaCity + ", " + s.arenaState.fillna(""), "tv": tv,
+    })
+    teams = pd.concat([
+        s[["homeTeam_teamId", "homeTeam_teamTricode", "homeTeam_teamCity", "homeTeam_teamName"]].set_axis(
+            ["team_id", "abbr", "city", "name"], axis=1),
+        s[["awayTeam_teamId", "awayTeam_teamTricode", "awayTeam_teamCity", "awayTeam_teamName"]].set_axis(
+            ["team_id", "abbr", "city", "name"], axis=1)]).drop_duplicates("team_id")
+    SCHEDULE.parent.mkdir(parents=True, exist_ok=True)
+    out.to_csv(SCHEDULE, index=False)
+    teams.to_csv(SCHEDULE.with_name("teams.csv"), index=False)
+    return out
+
+
+def hustle_pc(rates, h):
+    """First hustle principal component from team rate columns h_<stat> (see site_model.py)."""
+    z = (rates[h["stats"]].to_numpy(float) - np.array(h["mean"])) / np.array(h["sd"])
+    z = np.nan_to_num(z, nan=0.0)
+    return (z - np.array(h["pca_mean"])) @ np.array(h["loadings"])
+
+
+def base_line(X, coef):
+    """Stage-1 prediction without the roster term."""
+    return sum(coef[f] * X[f].astype(float) for f in coef if f != "roster_edge")
+
+
+def player_entry(r, names):
+    return {"id": int(r.player_id), "name": names.get(int(r.player_id), str(r.player_id)),
+            "value": round(float(r.value), 2), "mpg": round(float(r.mpg), 1)}
+
+
+def main():
+    model = json.loads((SITE / "model.json").read_text())
+    coef, hust = model["stage1"]["coef"], model["hustle"]
+    sched = fetch_schedule()
+
+    today = datetime.now(ET).date()
+    logs = pd.read_csv(RAW / "team_logs" / f"{CURRENT_SEASON}_base.csv", usecols=["GAME_DATE"])
+    last_logged = pd.to_datetime(logs.GAME_DATE.str[:10]).max().date()
+    synthetic = max(today, last_logged + timedelta(days=1))
+    tt, snap, p, _ = current_state(synthetic)
+    real = ~tt.game_id.str.startswith(SYNTHETIC_PREFIX)
+    names = p.drop_duplicates("player_id").set_index("player_id").player_name.to_dict()
+    player_prior = load_priors()[2]
+
+    # ---- played games: the backtest's own features
+    g = to_game_rows(tt[real], CURRENT_SEASON)
+    for side in ("home", "away"):
+        g[f"{side}_pc"] = hustle_pc(g.rename(columns=lambda c: c.replace(f"{side}_h_", "h_")), hust)
+    g["hustle_pc1"] = g.home_pc - g.away_pc
+    g["clutch_diff"] = g.clutch_diff.fillna(0.0)
+    g["base"] = base_line(g, coef)
+    played_base = g.set_index("game_id").base
+
+    # players of played games: everyone who played, plus recent rotation players who sat
+    s = snap[snap.game_id.isin(g.game_id)]
+    pl = p[["game_id", "team_id", "player_id"]].merge(
+        s[["game_id", "team_id", "player_id", "value", "mpg"]], how="left")
+    pl["value"] = pl.value.fillna(pl.player_id.map(player_prior).fillna(REPLACEMENT))
+    pl["mpg"] = pl.mpg.fillna(15.0)
+    pl["played"] = True
+    sat = s[s.in_pool & ~s.played][["game_id", "team_id", "player_id", "value", "mpg"]].assign(played=False)
+    pl = pd.concat([pl, sat], ignore_index=True)
+    played_players = {k: sorted(({**player_entry(r, names), "played": bool(r.played)}
+                                 for r in grp.itertuples()), key=lambda d: -d["mpg"])
+                      for k, grp in pl.groupby(["game_id", "team_id"])}
+
+    # ---- each team's current state (placeholder rows)
+    cur = tt[~real].set_index("team_id")
+    cur["net"] = cur.off_dc - cur.def_dc
+    cur["pc"] = hustle_pc(cur, hust)
+    cur["clutch"] = cur.clutch.fillna(0.0)
+    cs = snap[snap.game_id.str.startswith(SYNTHETIC_PREFIX) & snap.recent]
+    healthy = {tid: sorted((player_entry(r, names) for r in grp.itertuples()), key=lambda d: -d["mpg"])
+               for tid, grp in cs.groupby("team_id")}
+
+    # ---- every scheduled game
+    sched = sched.sort_values("tip_utc").reset_index(drop=True)
+    sched["date_ts"] = pd.to_datetime(sched.date)
+    long = pd.concat([sched[["game_id", "date_ts", "home_id"]].rename(columns={"home_id": "team_id"}),
+                      sched[["game_id", "date_ts", "away_id"]].rename(columns={"away_id": "team_id"})])
+    long = long.sort_values(["team_id", "date_ts"])
+    long["b2b"] = (long.date_ts - long.groupby("team_id").date_ts.shift(1)).dt.days.eq(1).astype(int)
+    b2b = long.set_index(["game_id", "team_id"]).b2b
+
+    # records entering each game, from results so far
+    res = tt[real & (tt.home == 1)][["game_id", "team_id", "opp_team_id", "margin"]]
+    res = pd.concat([res.assign(win=res.margin > 0, loc="home"),
+                     res.rename(columns={"team_id": "opp_team_id", "opp_team_id": "team_id"})
+                        .assign(win=res.margin < 0, loc="away")])
+    result_by = res.set_index(["game_id", "team_id"])
+
+    def record_before(team_id, before_ts, loc):
+        r = res[(res.team_id == team_id) & (res.game_id.map(sched.set_index("game_id").date_ts) < before_ts)]
+        rl = r[r["loc"] == loc]
+        return [int(r.win.sum()), int((~r.win).sum()), int(rl.win.sum()), int((~rl.win).sum())]
+
+    games = []
+    for r in sched.itertuples():
+        played = r.game_id in played_base.index
+        entry = {"game_id": r.game_id, "date": r.date, "tip_et": r.tip_et, "tip_utc": r.tip_utc,
+                 "status": int(r.status), "neutral": int(r.neutral), "home_id": int(r.home_id),
+                 "away_id": int(r.away_id), "arena": r.arena, "city": r.city,
+                 "tv": r.tv if isinstance(r.tv, str) else "", "played": played}
+        if played:
+            entry["base"] = round(float(played_base[r.game_id]), 4)
+            entry["home_score"] = int(r.home_score)
+            entry["away_score"] = int(r.away_score)
+            entry["players"] = {side: played_players.get((r.game_id, getattr(r, f"{side}_id")), [])
+                                for side in ("home", "away")}
+        else:
+            h, a = cur.loc[r.home_id], cur.loc[r.away_id]
+            x = {"net_edge_dc": h.net - a.net, "home_court": 1 - r.neutral, "no_fans": 0,
+                 "b2b_diff": b2b.get((r.game_id, r.home_id), 0) - b2b.get((r.game_id, r.away_id), 0),
+                 "sos_diff": h.sos - a.sos, "momentum_diff": h.momentum - a.momentum,
+                 "clutch_diff": h.clutch - a.clutch, "hustle_pc1": h.pc - a.pc,
+                 **{f"{f}_diff": h[f] - a[f] for f in ("eliminated", "tank", "race", "secure")}}
+            entry["base"] = round(float(sum(coef[f] * x[f] for f in x)), 4)
+            entry["players"] = None  # each team's current roster: teams[<id>]["players"]
+        entry["home_record"] = record_before(r.home_id, r.date_ts, "home")
+        entry["away_record"] = record_before(r.away_id, r.date_ts, "away")
+        games.append(entry)
+
+    # ---- power-ranking inputs: every non-roster term against a league-average team, neutral court
+    comp = pd.DataFrame({
+        "net_edge_dc": cur.net, "sos_diff": cur.sos, "momentum_diff": cur.momentum,
+        "clutch_diff": cur.clutch, "hustle_pc1": cur.pc})
+    comp = comp - comp.mean()
+    teams_csv = pd.read_csv(SCHEDULE.with_name("teams.csv")).set_index("team_id")
+    teams = {}
+    for tid in cur.index:
+        w, l, hw, hl = record_before(tid, pd.Timestamp("2100-01-01"), "home")
+        _, _, aw, al = record_before(tid, pd.Timestamp("2100-01-01"), "away")
+        teams[str(tid)] = {
+            "abbr": teams_csv.loc[tid, "abbr"], "city": teams_csv.loc[tid, "city"],
+            "name": teams_csv.loc[tid, "name"], "record": [w, l], "home": [hw, hl], "away": [aw, al],
+            "rank_base": round(float(sum(coef[f] * comp.loc[tid, f] for f in comp.columns)), 4),
+            "net": round(float(cur.loc[tid, "net"]), 2),
+            "players": healthy.get(tid, []),
+        }
+
+    state = {"season": CURRENT_SEASON, "built_at": datetime.now(ET).isoformat(timespec="seconds"),
+             "state_date": str(synthetic), "last_game_in_data": str(last_logged),
+             "coef_roster": coef["roster_edge"], "teams": teams, "games": games}
+    SITE.mkdir(exist_ok=True)
+    (SITE / "state.json").write_text(json.dumps(state, separators=(",", ":")))
+    n_played = sum(gm["played"] for gm in games)
+    print(f"state: {len(games)} games ({n_played} played), data through {last_logged}, "
+          f"state as of {synthetic} -> {SITE / 'state.json'}")
+
+
+if __name__ == "__main__":
+    main()

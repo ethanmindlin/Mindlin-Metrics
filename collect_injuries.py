@@ -317,10 +317,13 @@ def backfill(start, end, times, session):
     found = 0
     while day <= end:
         for slot in slots:
-            path = fetch(datetime.combine(day.date(), slot), session)
-            if path is not None and not (PARSED_DIR / (path.stem + ".csv")).exists():
-                df, out = save_parsed(path)
-                summarize(df, out)
+            try:
+                path = fetch(datetime.combine(day.date(), slot), session)
+                if path is not None and not (PARSED_DIR / (path.stem + ".csv")).exists():
+                    summarize(*save_parsed(path))
+            except Exception as e:                      # keep going; failures are listed in the log
+                print(f"  FAILED {day:%Y-%m-%d} {slot}: {type(e).__name__}: {e}")
+                path = None
             found += path is not None
         day += timedelta(days=1)
     print(f"{found} reports found")

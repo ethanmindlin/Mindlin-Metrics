@@ -1,5 +1,9 @@
 .venv/
 __pycache__/
-data/
+/data/
 *.parquet
 *.log
+.venv-app/
+injuries_backfill.log
+update_daily.log
+.claude/

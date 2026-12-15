@@ -1,0 +1,6 @@
+# Packages the scheduled updates need (GitHub Actions and update_daily.py).
+nba_api>=1.10
+numpy
+pandas>=2.2
+pdfplumber
+requests

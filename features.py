@@ -10,10 +10,12 @@ Output: data/processed/games.csv, one row per game from the home team's view:
 Usage:
     python features.py
 """
+import json
+
 import numpy as np
 import pandas as pd
 
-from config import ALL_SEASONS, CURRENT_SEASON, PROCESSED, RAW, SEASONS
+from config import ALL_SEASONS, CURRENT_SEASON, PROCESSED, RAW, ROOT, SEASONS
 
 # --- tunable settings -------------------------------------------------------
 PRIOR_GAMES = 10       # weight of last season's team ratings at the start of a season, in games
@@ -58,10 +60,39 @@ def _read(path):
 
 
 # --- team game table --------------------------------------------------------
-def team_games(season):
+SYNTHETIC_PREFIX = "00299"  # game ids of placeholder games used to read each team's current state
+
+
+def _add_synthetic(b, a, date):
+    """Append one placeholder game per team on `date`, with zero stats.
+
+    Every feature for a game uses only earlier games, so the placeholder rows carry each
+    team's state after its last real game: what a game today or later would be predicted
+    from. Pairings are arbitrary and nothing after the placeholder date is used.
+    """
+    teams = b.drop_duplicates("TEAM_ID").sort_values("TEAM_ID")[["TEAM_ID", "TEAM_ABBREVIATION"]].to_numpy()
+    half = len(teams) // 2
+    day = pd.Timestamp(date).strftime("%Y-%m-%dT00:00:00")
+    stats = [c for c in b.columns if c not in ("GAME_ID", "TEAM_ID", "TEAM_ABBREVIATION", "GAME_DATE",
+                                                "MATCHUP", "SEASON_YEAR", "TEAM_NAME", "WL")]
+    rows_b, rows_a = [], []
+    for k in range(half):
+        (hid, hab), (aid, aab) = teams[k], teams[k + half]
+        gid = f"{SYNTHETIC_PREFIX}{k:05d}"
+        for tid, ab, matchup in ((hid, hab, f"{hab} vs. {aab}"), (aid, aab, f"{aab} @ {hab}")):
+            rows_b.append({"GAME_ID": gid, "TEAM_ID": tid, "TEAM_ABBREVIATION": ab, "GAME_DATE": day,
+                           "MATCHUP": matchup, **{c: 0 for c in stats}, "MIN": 240})
+            rows_a.append({"GAME_ID": gid, "TEAM_ID": tid, "POSS": 0, "E_OFF_RATING": 0, "E_DEF_RATING": 0})
+    return (pd.concat([b, pd.DataFrame(rows_b)], ignore_index=True),
+            pd.concat([a, pd.DataFrame(rows_a)], ignore_index=True))
+
+
+def team_games(season, synthetic_date=None):
     b = _read(RAW / "team_logs" / f"{season}_base.csv")
     a = _read(RAW / "team_logs" / f"{season}_advanced.csv")
     b = b[b.GAME_ID.str[2] == "2"]  # regular season only
+    if synthetic_date is not None:
+        b, a = _add_synthetic(b, a, synthetic_date)
     keep = ["GAME_ID", "TEAM_ID", "TEAM_ABBREVIATION", "GAME_DATE", "MATCHUP", "MIN", "PTS", "FGM", "FGA", "FG3M",
             "FTM", "FTA", "OREB", "DREB", "TOV", "AST", "STL", "BLK", "PF"]
     t = b[keep].rename(columns=str.lower)
@@ -178,6 +209,8 @@ def sos_adjnet(t, prior_net):
             rows.append((g.game_id, g.team_id, sos[h], adj[h]))
             rows.append((g.game_id, g.opp_team_id, sos[a], adj[a]))
         for g in gd.itertuples():
+            if not g.poss_avg:  # placeholder game (no result)
+                continue
             h, a = ix[g.team_id], ix[g.opp_team_id]
             C[h, a] += 1
             C[a, h] += 1
@@ -406,7 +439,9 @@ def player_features(t, p, prior_val):
     agg = final.assign(w=final.bpm * final.c_min).groupby("player_id")[["w", "c_min"]].sum()
     bpm = agg.w / agg.c_min
     next_prior = (bpm * agg.c_min + REPLACEMENT * 500) / (agg.c_min + 500)
-    return out[["inactive", "addback", "roster"]], next_prior.to_dict()
+    snap["in_pool"] = in_pool
+    snap["recent"] = (snap.cur_team == snap.team_id) & (snap.last_date >= snap.cutoff_date)
+    return out[["inactive", "addback", "roster"]], next_prior.to_dict(), snap
 
 
 # --- assemble ---------------------------------------------------------------
@@ -418,44 +453,78 @@ def no_fans(dates, season):
     return np.zeros(len(dates), int)
 
 
+PRIORS_FILE = ROOT / "site_data" / "priors.json"   # tracked in git so the cloud update can use it
+
+
+def season_features(season, priors, synthetic_date=None):
+    """Every pre-game feature for one season, given the priors carried from the season before.
+
+    Returns (team-game table, player snapshot, priors for the next season).
+    """
+    prev, prior_net, player_prior, lg_pps_prev = priors
+    t = team_games(season, synthetic_date)
+    real = ~t.game_id.str.startswith(SYNTHETIC_PREFIX)
+    team_rates, league_rates, den_pg = season_rates(t[real])
+    lg_pps = t.pts.sum() / (t.fga + 0.44 * t.fta).sum()
+    print(f"[{season}] {real.sum() // 2} games", flush=True)
+
+    feats = [t]
+    feats.append(pregame_rates(t, prev, 1.0, "sd"))
+    feats.append(pregame_rates(t, prev, DECAY, "dc"))
+    rm = rest_momentum(t)
+    feats.append(rm)
+    t["net_raw"] = rm.net_raw
+    with np.errstate(invalid="ignore", divide="ignore"):
+        feats.append(sos_adjnet(t, prior_net)[["sos", "adjnet"]])
+    feats.append(standings_features(t, season, current=season == CURRENT_SEASON)[
+        ["eliminated", "tank", "race", "secure"]])
+    p = player_frame(season, t, lg_pps_prev or lg_pps)
+    pf, player_prior_next, snap = player_features(t, p, player_prior)
+    feats.append(pf)
+    if season in SEASONS:
+        feats.append(clutch_feature(t, season))
+        feats.append(hustle_features(t, season))
+    tt = pd.concat(feats, axis=1)
+    tt = tt.loc[:, ~tt.columns.duplicated()]
+
+    net_prev = team_rates["off"] - team_rates["def"]
+    next_priors = ((team_rates, league_rates, den_pg), (PRIOR_REGRESS * net_prev).to_dict(),
+                   player_prior_next, lg_pps)
+    return tt, snap, p, next_priors
+
+
+def save_priors(priors, path=PRIORS_FILE):
+    (team_rates, league_rates, den_pg), prior_net, player_prior, lg_pps = priors
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({
+        "team_rates": {str(k): v for k, v in team_rates.to_dict(orient="index").items()},
+        "league_rates": league_rates.to_dict(), "den_pg": den_pg,
+        "prior_net": {str(k): v for k, v in prior_net.items()},
+        "player_prior": {str(k): v for k, v in player_prior.items()}, "lg_pps": lg_pps}))
+
+
+def load_priors(path=PRIORS_FILE):
+    d = json.loads(path.read_text())
+    team_rates = pd.DataFrame.from_dict({int(k): v for k, v in d["team_rates"].items()}, orient="index")
+    prev = (team_rates, pd.Series(d["league_rates"]), d["den_pg"])
+    return (prev, {int(k): v for k, v in d["prior_net"].items()},
+            {int(k): v for k, v in d["player_prior"].items()}, d["lg_pps"])
+
+
+def current_state(synthetic_date):
+    """Current-season features with placeholder games on `synthetic_date` (see _add_synthetic)."""
+    return season_features(CURRENT_SEASON, load_priors(), synthetic_date)
+
+
 def build():
-    prev = None
-    prior_net = {}
-    player_prior = {}
-    lg_pps_prev = None
+    priors = (None, {}, {}, None)
     all_games = []
     for season in ALL_SEASONS:
-        t = team_games(season)
-        team_rates, league_rates, den_pg = season_rates(t)
-        lg_pps = t.pts.sum() / (t.fga + 0.44 * t.fta).sum()
-        print(f"[{season}] {len(t) // 2} games", flush=True)
-
-        feats = [t]
-        feats.append(pregame_rates(t, prev, 1.0, "sd"))
-        feats.append(pregame_rates(t, prev, DECAY, "dc"))
-        rm = rest_momentum(t)
-        feats.append(rm)
-        t["net_raw"] = rm.net_raw
-        feats.append(sos_adjnet(t, prior_net)[["sos", "adjnet"]])
-        feats.append(standings_features(t, season, current=season == CURRENT_SEASON)[
-            ["eliminated", "tank", "race", "secure"]])
-        pf, player_prior_next = player_features(t, player_frame(season, t, lg_pps_prev or lg_pps), player_prior)
-        feats.append(pf)
-        if season in SEASONS:
-            feats.append(clutch_feature(t, season))
-            feats.append(hustle_features(t, season))
-        tt = pd.concat(feats, axis=1)
-        tt = tt.loc[:, ~tt.columns.duplicated()]
-
+        if season == CURRENT_SEASON:
+            save_priors(priors)
+        tt, _, _, priors = season_features(season, priors)
         if season in SEASONS:
             all_games.append(to_game_rows(tt, season))
-
-        # priors for next season
-        prev = (team_rates, league_rates, den_pg)
-        net_prev = team_rates["off"] - team_rates["def"]
-        prior_net = (PRIOR_REGRESS * net_prev).to_dict()
-        player_prior = player_prior_next
-        lg_pps_prev = lg_pps
 
     games = pd.concat(all_games, ignore_index=True)
     PROCESSED.mkdir(parents=True, exist_ok=True)

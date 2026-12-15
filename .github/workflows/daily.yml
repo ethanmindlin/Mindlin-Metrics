@@ -1,0 +1,58 @@
+# Each morning: pull the current season from stats.nba.com, rebuild every game's model
+# inputs and the predictions. stats.nba.com often blocks cloud servers; if it does, this
+# job stops without changing anything and update_daily.py on the home PC does the work.
+name: daily-update
+
+on:
+  schedule:
+    - cron: "0 13 * * *"   # 8 a.m. ET (9 a.m. during daylight time)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: site-data
+  cancel-in-progress: false
+
+jobs:
+  daily:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-update.txt
+      - run: pip install -r requirements-update.txt
+      - name: Restore cached daily clutch and hustle files
+        uses: actions/cache@v4
+        with:
+          path: |
+            data/raw/clutch
+            data/raw/hustle
+          key: raw-daily-${{ github.run_id }}
+          restore-keys: raw-daily-
+      - name: Check that stats.nba.com answers
+        id: probe
+        run: |
+          if python -c "
+          from config import CURRENT_SEASON
+          from nba_api.stats.endpoints import scheduleleaguev2
+          scheduleleaguev2.ScheduleLeagueV2(league_id='00', season=CURRENT_SEASON, timeout=30)
+          "; then echo "ok=true" >> "$GITHUB_OUTPUT"; else
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::stats.nba.com did not answer from GitHub; the home PC fallback will update."
+          fi
+      - name: Pull the current season and rebuild
+        if: steps.probe.outputs.ok == 'true'
+        run: |
+          SEASON=$(python -c "from config import CURRENT_SEASON; print(CURRENT_SEASON)")
+          python pull_data.py --seasons "$SEASON" --refresh-current
+          python site_build.py
+          python site_live.py
+      - name: Commit changed data
+        if: steps.probe.outputs.ok == 'true'
+        run: bash .github/commit_data.sh "Daily update" "python site_build.py && python site_live.py"

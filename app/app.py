@@ -1,0 +1,424 @@
+"""Mindlin Metrics: NBA games and power rankings (Shiny for Python).
+
+Reads data/meta.json, rankings.json and games/<date>.json, written by site_live.py. Each game carries the model's
+baseline spread plus the player values it was built from, so toggling a player in or
+out re-computes the roster term here:
+    spread = baseline + k * roster_coef * (roster edge now - roster edge at baseline)
+    roster = 5 * sum(value * mpg) / sum(mpg) over available players
+"""
+import json
+import math
+from datetime import date, datetime, timedelta
+from pathlib import Path
+
+from shiny import App, reactive, render, ui
+
+HERE = Path(__file__).parent
+DATA = HERE / "data"
+
+SPORTS = ["NBA", "CBB", "WNBA", "NFL", "CFB"]
+PAGES = [("games", "Games Today"), ("rankings", "Power Rankings"), ("awards", "Award Leaders")]
+TEAM_COLORS = {
+    "ATL": "#C8102E", "BOS": "#007A33", "BKN": "#000000", "CHA": "#1D1160", "CHI": "#CE1141",
+    "CLE": "#860038", "DAL": "#00538C", "DEN": "#0E2240", "DET": "#C8102E", "GSW": "#1D428A",
+    "HOU": "#CE1141", "IND": "#002D62", "LAC": "#C8102E", "LAL": "#552583", "MEM": "#5D76A9",
+    "MIA": "#98002E", "MIL": "#00471B", "MIN": "#0C2340", "NOP": "#0C2340", "NYK": "#F58426",
+    "OKC": "#007AC1", "ORL": "#0077C0", "PHI": "#006BB6", "PHX": "#1D1160", "POR": "#E03A3E",
+    "SAC": "#5A2D81", "SAS": "#8A8D8F", "TOR": "#CE1141", "UTA": "#002B5C", "WAS": "#002B5C",
+}
+STATUS_CLASS = {"Out": "out", "Doubtful": "doubtful", "Questionable": "questionable",
+                "Probable": "probable", "Available": "available"}
+
+
+# ---------------------------------------------------------------- math
+
+def ncdf(x):
+    return 0.5 * (1 + math.erf(x / math.sqrt(2)))
+
+
+def roster(players, out_ids):
+    avail = [p for p in players if str(p["id"]) not in out_ids]
+    m = sum(p["mpg"] for p in avail)
+    return 5 * sum(p["value"] * p["mpg"] for p in avail) / m if m else 0.0
+
+
+def project(game, coef_roster, out_home=None, out_away=None):
+    """Spread (home margin) and home win probability for the chosen players out."""
+    if out_home is None:
+        return game["spread"], game["win_prob"]
+    edge = roster(game["players"]["home"], set(out_home)) - roster(game["players"]["away"], set(out_away))
+    spread = game["spread"] + game["k"] * coef_roster * (edge - game["edge0"])
+    return spread, ncdf(spread / game["sd"])
+
+
+def spread_text(game, spread):
+    """Betting-style line: the favourite laying points, e.g. 'CLE -5.5'."""
+    if abs(spread) < 0.05:
+        return "PK"
+    fav = game["home"] if spread > 0 else game["away"]
+    return f"{fav['abbr']} -{abs(spread):.1f}"
+
+
+def vegas_text(game):
+    v = game.get("vegas")
+    if v is None:
+        return None
+    return spread_text(game, v)
+
+
+# ---------------------------------------------------------------- pieces of UI
+
+def badge(team, size="md"):
+    return ui.span(team["abbr"], class_=f"badge badge-{size}",
+                   style=f"background:{TEAM_COLORS.get(team['abbr'], '#334')}")
+
+
+def tip_text(game):
+    if game["category"] == "final" or game["status"] == 3:
+        return "Final"
+    if game["status"] == 2:
+        return game.get("status_text") or "Live"
+    t = datetime.strptime(game["tip_et"], "%Y-%m-%d %H:%M")
+    return t.strftime("%I:%M %p").lstrip("0") + " ET"
+
+
+def team_line(game, side):
+    t = game[side]
+    score = t.get("score")
+    show_score = game["category"] == "final" or game["status"] >= 2
+    winner = (show_score and score is not None and
+              score > game["home" if side == "away" else "away"].get("score", 0))
+    return ui.div(
+        badge(t),
+        ui.div(ui.div(t["name"], class_="team-name"),
+               ui.div(f"({t['record']}, {t['split']})", class_="team-record"), class_="team-text"),
+        ui.div(str(score) if show_score and score is not None else "",
+               class_="team-score" + (" winner" if winner else "")),
+        class_="team-line")
+
+
+def game_row(game, coef_roster, selected):
+    spread, wp = project(game, coef_roster)
+    home_fav = spread >= 0
+    fav, dog = ("home", "away") if home_fav else ("away", "home")
+    fav_wp = wp if home_fav else 1 - wp
+    vt = vegas_text(game)
+    note = {"with_line": "Model + Vegas line", "no_line": "Model + team bias"}[game["mode"]]
+    if game["category"] == "future":
+        note += ", healthy rosters"
+    elif game["category"] == "final":
+        note += ", players who played"
+    else:
+        note += ", injury report"
+    tv = f" - {game['tv']}" if game.get("tv") else ""
+    return ui.div(
+        ui.div(
+            ui.div(ui.span(tip_text(game), class_="tip"), ui.span(tv, class_="tv"), class_="when"),
+            team_line(game, "away"), team_line(game, "home"),
+            class_="col-teams"),
+        ui.div(
+            ui.div("Predicted spread", class_="label"),
+            ui.div(spread_text(game, spread), class_="big"),
+            ui.div(f"Vegas: {vt}" if vt else "Vegas: no line", class_="sub"),
+            class_="col-spread"),
+        ui.div(
+            ui.div("Win probability", class_="label"),
+            ui.div(f"{game[fav]['abbr']} {fav_wp:.0%}", class_="big"),
+            ui.div(ui.div(class_="bar-fill", style=f"width:{fav_wp * 100:.1f}%;"
+                          f"background:{TEAM_COLORS.get(game[fav]['abbr'], '#123')}"),
+                   class_="bar", style=f"background:{TEAM_COLORS.get(game[dog]['abbr'], '#ccd')}33"),
+            ui.div(note, class_="sub"),
+            class_="col-prob"),
+        ui.div(
+            ui.tags.button("Hide" if selected else "Injuries & odds", class_="pill",
+                           onclick=f"Shiny.setInputValue('game_click', '{game['id']}', {{priority: 'event'}})"),
+            class_="col-actions"),
+        class_="game-row" + (" selected" if selected else ""),
+    )
+
+
+def player_label(p):
+    status = p.get("status") or ""
+    chip = ui.span(status, class_=f"chip {STATUS_CLASS.get(status, '')}") if status else ""
+    played = ""
+    if "played" in p:
+        played = ui.span("played" if p["played"] else "did not play", class_="muted")
+    return ui.span(ui.span(p["name"], class_="pname"), chip,
+                   ui.span(f"{p['mpg']:.0f} mpg, value {p['value']:+.1f}", class_="muted"), played,
+                   class_="plabel")
+
+
+def cover_chart(game, spread, sd):
+    """Probability the home team covers each line from +30 to -30 (inline SVG)."""
+    W, H, L, R, T, B = 640, 260, 48, 16, 14, 36
+    xs = [x / 2 for x in range(60, -61, -1)]       # +30 ... -30
+    def px(line):
+        return L + (30 - line) / 60 * (W - L - R)
+    def py(p):
+        return T + (1 - p) * (H - T - B)
+    probs = [ncdf((spread + x) / sd) for x in xs]
+    path = " ".join(f"{'M' if i == 0 else 'L'}{px(x):.1f},{py(p):.1f}" for i, (x, p) in enumerate(zip(xs, probs)))
+    abbr = game["home"]["abbr"]
+    parts = [f'<svg viewBox="0 0 {W} {H}" class="chart" role="img" '
+             f'aria-label="Probability {abbr} covers each spread">']
+    for p in (0, .25, .5, .75, 1):
+        parts.append(f'<line x1="{L}" x2="{W - R}" y1="{py(p):.1f}" y2="{py(p):.1f}" class="grid"/>'
+                     f'<text x="{L - 8}" y="{py(p) + 4:.1f}" class="axis" text-anchor="end">{p:.0%}</text>')
+    for x in range(30, -31, -10):
+        parts.append(f'<text x="{px(x):.1f}" y="{H - B + 18}" class="axis" text-anchor="middle">'
+                     f'{"+" if x > 0 else ""}{x}</text>')
+    parts.append(f'<text x="{(L + W - R) / 2}" y="{H - 4}" class="axis-title" text-anchor="middle">'
+                 f'{abbr} spread</text>')
+    fair = -spread
+    if -30 <= fair <= 30:
+        parts.append(f'<line x1="{px(fair):.1f}" x2="{px(fair):.1f}" y1="{T}" y2="{H - B}" class="fair"/>'
+                     f'<text x="{px(fair) + 4:.1f}" y="{T + 12}" class="mark">model {fair:+.1f}</text>')
+    v = game.get("vegas")
+    if v is not None and -30 <= -v <= 30:
+        pv = ncdf((spread - v) / sd)
+        parts.append(f'<line x1="{px(-v):.1f}" x2="{px(-v):.1f}" y1="{T}" y2="{H - B}" class="vegas"/>'
+                     f'<text x="{px(-v) - 4:.1f}" y="{T + 12}" text-anchor="end" class="mark vegas-t">Vegas {-v:+.1f}: '
+                     f'{pv:.0%}</text>')
+    parts.append(f'<path d="{path}" class="curve"/>')
+    for x, p in zip(xs, probs):
+        parts.append(f'<circle cx="{px(x):.1f}" cy="{py(p):.1f}" r="5" class="hit">'
+                     f'<title>{abbr} {x:+.1f}: covers {p:.1%}</title></circle>')
+    parts.append("</svg>")
+    return ui.HTML("".join(parts))
+
+
+# ---------------------------------------------------------------- layout
+
+app_ui = ui.page_fluid(
+    ui.head_content(
+        ui.tags.title("Mindlin Metrics"),
+        ui.tags.meta(name="viewport", content="width=device-width, initial-scale=1"),
+        ui.include_css(HERE / "www" / "styles.css"),
+    ),
+    ui.div(ui.div(ui.span("Mindlin", class_="b1"), ui.span(" Metrics", class_="b2"), class_="brand"),
+           class_="topbar"),
+    ui.div(*[ui.span(s, class_="sport" + (" active" if s == "NBA" else " soon"),
+                     title=None if s == "NBA" else "Coming soon") for s in SPORTS], class_="sportbar"),
+    ui.div(ui.output_ui("page_tabs"), class_="wrap"),
+    ui.div(ui.output_ui("page"), class_="wrap"),
+    ui.div(ui.div(ui.span("Mindlin", class_="b1"), ui.span(" Metrics", class_="b2"), class_="brand small"),
+           ui.output_text("updated", inline=True), class_="footer"),
+    class_="app",
+)
+
+
+def server(input, output, session):
+    @reactive.file_reader(DATA / "meta.json", interval_secs=60)
+    def meta():
+        return json.loads((DATA / "meta.json").read_text(encoding="utf-8"))
+
+    @reactive.file_reader(DATA / "rankings.json", interval_secs=60)
+    def rankings():
+        return json.loads((DATA / "rankings.json").read_text(encoding="utf-8"))
+
+    def day_games(d):
+        meta()  # re-read when the data refreshes
+        path = DATA / "games" / f"{d}.json"
+        return json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
+
+    current_page = reactive.value("games")
+    selected = reactive.value(None)
+    day = reactive.value(None)
+
+    @reactive.effect
+    @reactive.event(input.nav)
+    def _nav():
+        if input.nav() in ("games", "rankings"):
+            current_page.set(input.nav())
+
+    @reactive.effect
+    @reactive.event(input.game_click)
+    def _click():
+        selected.set(None if selected() == input.game_click() else input.game_click())
+
+    def dates():
+        return meta()["dates"]
+
+    def current_day():
+        if day() is not None:
+            return day()
+        today = meta()["today"]
+        ds = dates()
+        return next((d for d in ds if d >= today), ds[-1])
+
+    @reactive.effect
+    @reactive.event(input.shift)
+    def _shift():
+        d = date.fromisoformat(current_day()) + timedelta(days=int(input.shift()["by"]))
+        day.set(d.isoformat())
+        selected.set(None)
+
+    @reactive.effect
+    @reactive.event(input.pick_day)
+    def _pick():
+        day.set(input.pick_day())
+        selected.set(None)
+
+    @reactive.effect
+    @reactive.event(input.calendar)
+    def _calendar():
+        if input.calendar():
+            day.set(input.calendar().isoformat())
+            selected.set(None)
+
+    @render.text
+    def updated():
+        t = datetime.fromisoformat(meta()["updated_at"])
+        return f"Updated {t.strftime('%b %d, %I:%M %p').replace(' 0', ' ')} ET"
+
+    @render.ui
+    def page_tabs():
+        items = []
+        for key, label in PAGES:
+            if key == "awards":
+                items.append(ui.span(label, class_="tab soon", title="Coming soon"))
+            else:
+                items.append(ui.tags.a(label, class_="tab" + (" active" if current_page() == key else ""),
+                                       onclick=f"Shiny.setInputValue('nav', '{key}', {{priority: 'event'}})"))
+        return ui.div(*items, class_="tabs")
+
+    @render.ui
+    def page():
+        return games_page() if current_page() == "games" else rankings_page()
+
+    # ---------------------------------------------------------------- games page
+    def games_page():
+        d = meta()
+        cur = date.fromisoformat(current_day())
+        strip = []
+        for off in range(-3, 4):
+            dd = cur + timedelta(days=off)
+            has = dd.isoformat() in set(dates())
+            strip.append(ui.tags.a(
+                ui.div(dd.strftime("%a").upper(), class_="dow"), ui.div(dd.strftime("%b %d").upper(), class_="dom"),
+                class_="day" + (" active" if off == 0 else "") + ("" if has else " empty"),
+                onclick=f"Shiny.setInputValue('pick_day', '{dd.isoformat()}', {{priority: 'event'}})"))
+        games = sorted(day_games(cur.isoformat()), key=lambda g: g["tip_et"])
+        rows = []
+        for g in games:
+            sel = selected() == g["id"]
+            rows.append(game_row(g, d["coef_roster"], sel))
+            if sel:
+                rows.append(ui.div(ui.output_ui("detail"), class_="detail"))
+        body = rows or [ui.div("No games on this date.", class_="empty-note")]
+        return ui.TagList(
+            ui.div(ui.h1("NBA Scoreboard"),
+                   ui.div(
+                       ui.tags.a("‹", class_="arrow", onclick="Shiny.setInputValue('shift', {by: -1}, {priority: 'event'})"),
+                       *strip,
+                       ui.tags.a("›", class_="arrow", onclick="Shiny.setInputValue('shift', {by: 1}, {priority: 'event'})"),
+                       ui.div(ui.input_date("calendar", None, value=cur, min=min(dates()), max=max(dates()),
+                                            format="M d, yyyy"), class_="cal"),
+                       class_="strip"),
+                   class_="card"),
+            ui.div(ui.div(ui.h2(cur.strftime("%A, %B %d, %Y").replace(" 0", " ")),
+                          ui.span("Predictions: Mindlin Metrics model", class_="muted"), class_="card-head"),
+                   *body, class_="card"),
+        )
+
+    def sel_game():
+        gid = selected()
+        return next((g for g in day_games(current_day()) if g["id"] == gid), None)
+
+    @render.ui
+    def detail():
+        g = sel_game()
+        if g is None:
+            return None
+        def group(side):
+            ps = g["players"][side]
+            return ui.div(
+                ui.div(badge(g[side], "sm"), ui.span(f"{g[side]['city']} {g[side]['name']}", class_="side-name"),
+                       class_="side-head"),
+                ui.input_checkbox_group(f"out_{side}", "Checked = out",
+                                        {str(p["id"]): player_label(p) for p in ps},
+                                        selected=[str(p["id"]) for p in ps if p["out"]]),
+                class_="side")
+        explain = {
+            "final": "Final: checked players are the ones who did not play. The line is the last one collected before tip-off.",
+            "today": "Today: checked players are listed Out or Doubtful on the latest official injury report.",
+            "future": "Upcoming: rosters assumed healthy; the spread uses the team-bias adjustment instead of a Vegas line.",
+        }[g["category"]]
+        return ui.TagList(
+            ui.div(group("away"), group("home"), class_="sides"),
+            ui.div(ui.div(explain, class_="muted"),
+                   ui.input_action_button("reset", "Reset to default", class_="pill small"), class_="detail-foot"),
+            ui.output_ui("detail_result"),
+        )
+
+    @reactive.effect
+    @reactive.event(input.reset)
+    def _reset():
+        g = sel_game()
+        if g:
+            for side in ("home", "away"):
+                ui.update_checkbox_group(f"out_{side}",
+                                         selected=[str(p["id"]) for p in g["players"][side] if p["out"]])
+
+    @render.ui
+    def detail_result():
+        g = sel_game()
+        if g is None:
+            return None
+        try:
+            oh, oa = input.out_home() or (), input.out_away() or ()
+        except Exception:  # noqa: BLE001  inputs not created yet
+            oh = [str(p["id"]) for p in g["players"]["home"] if p["out"]]
+            oa = [str(p["id"]) for p in g["players"]["away"] if p["out"]]
+        spread, wp = project(g, meta()["coef_roster"], oh, oa)
+        base = g["spread"]
+        delta = spread - base
+        fav = g["home"] if spread >= 0 else g["away"]
+        fav_wp = wp if spread >= 0 else 1 - wp
+        actual = None
+        if g["category"] == "final" and g["home"].get("score") is not None:
+            m = g["home"]["score"] - g["away"]["score"]
+            actual = f"Actual: {g['home']['abbr']} {m:+d}"
+        return ui.div(
+            ui.div(
+                ui.div(ui.div("Projected spread", class_="label"), ui.div(spread_text(g, spread), class_="big")),
+                ui.div(ui.div("Win probability", class_="label"), ui.div(f"{fav['abbr']} {fav_wp:.0%}", class_="big")),
+                ui.div(ui.div("Change from default", class_="label"),
+                       ui.div(f"{g['home']['abbr']} {delta:+.1f}", class_="big")),
+                ui.div(ui.div("Vegas", class_="label"), ui.div(vegas_text(g) or "no line", class_="big")),
+                *([ui.div(ui.div("Result", class_="label"), ui.div(actual, class_="big"))] if actual else []),
+                class_="stats"),
+            ui.h3(f"Chance {g['home']['abbr']} covers each spread"),
+            cover_chart(g, spread, g["sd"]),
+            ui.div(f"Final margin modeled as normal around the projection with SD {g['sd']:.1f} points "
+                   "(the model's out-of-sample error).", class_="muted"),
+            class_="result")
+
+    # ---------------------------------------------------------------- rankings page
+    def rankings_page():
+        rows = []
+        for r in rankings():
+            team = {"abbr": r["abbr"]}
+            rows.append(ui.tags.tr(
+                ui.tags.td(str(r["rank"]), class_="rank"),
+                ui.tags.td(ui.div(badge(team, "sm"), ui.span(f"{r['city']} {r['name']}", class_="side-name"),
+                                  class_="side-head")),
+                ui.tags.td(r["record"]),
+                ui.tags.td(f"{r['rating']:+.1f}", class_="num strong"),
+                ui.tags.td(f"{r['rating_healthy']:+.1f}", class_="num"),
+                ui.tags.td(", ".join(r["out"]) or "", class_="muted"),
+            ))
+        return ui.div(
+            ui.div(ui.h1("Power Rankings"),
+                   ui.p("Ranked by the model's predicted margin against a league-average team on a neutral "
+                        "court, with no rest edge. Rating uses tonight's injury report; Healthy assumes "
+                        "everyone plays.", class_="muted"),
+                   class_="card-head col"),
+            ui.tags.table(
+                ui.tags.thead(ui.tags.tr(*[ui.tags.th(h) for h in
+                                           ("#", "Team", "Record", "Rating", "Healthy", "Out tonight")])),
+                ui.tags.tbody(*rows), class_="rank-table"),
+            class_="card")
+
+
+app = App(app_ui, server)
