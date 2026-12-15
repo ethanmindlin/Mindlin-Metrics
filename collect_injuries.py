@@ -173,7 +173,7 @@ def parse(path):
             for it in items:
                 cells = it["cells"]
                 for key in ("date", "time", "matchup", "team"):
-                    value = re.sub(r"NOT YET SUBMITTED", "", cells.get(key, ""), flags=re.I).strip()
+                    value = re.sub(r"NOT YET SUBMITTED", "", cells.get(key, ""), flags=re.IGNORECASE).strip()
                     if value:
                         state[key] = value
                 if not it["row"]:
@@ -321,7 +321,7 @@ def backfill(start, end, times, session):
                 path = fetch(datetime.combine(day.date(), slot), session)
                 if path is not None and not (PARSED_DIR / (path.stem + ".csv")).exists():
                     summarize(*save_parsed(path))
-            except Exception as e:                      # keep going; failures are listed in the log
+            except Exception as e:  # noqa: BLE001  keep going; failures are listed in the log
                 print(f"  FAILED {day:%Y-%m-%d} {slot}: {type(e).__name__}: {e}")
                 path = None
             found += path is not None
