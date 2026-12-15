@@ -101,8 +101,6 @@ body { background: var(--bg); color: var(--ink); font-family: "Segoe UI", system
 .chart .axis { font-size: 12px; fill: #6b7385; }
 .chart .axis-title { font-size: 13px; fill: #333; }
 .chart .curve { fill: none; stroke: var(--navy); stroke-width: 2.5; }
-.chart .hit { fill: transparent; }
-.chart .hit:hover { fill: var(--navy); }
 .chart .fair { stroke: var(--navy); stroke-dasharray: 4 4; }
 .chart .vegas { stroke: #d92d20; stroke-dasharray: 2 3; }
 .chart .mark { font-size: 12px; fill: var(--navy); }
@@ -128,3 +126,19 @@ body { background: var(--bg); color: var(--ink); font-family: "Segoe UI", system
   .sides { grid-template-columns: 1fr; }
   .cal { display: none; }
 }
+
+/* cover chart cursor */
+.chart .cur-hit { fill: transparent; cursor: crosshair; touch-action: none; }
+.chart .cursor { pointer-events: none; }
+.chart .cur-h { stroke: var(--navy); stroke-width: 1.5; }
+.chart .cur-v { stroke: #9aa3b5; stroke-dasharray: 3 3; }
+.chart .cur-dot { fill: var(--navy); stroke: #fff; stroke-width: 2; }
+.chart .cur-box { fill: #fff; stroke: var(--line); }
+.chart .cur-text { font-size: 12px; font-weight: 600; fill: var(--navy); }
+
+/* sortable rankings */
+.rank-table th.sortable { cursor: pointer; user-select: none; white-space: nowrap; }
+.rank-table th.sortable:hover, .rank-table th.sorted { color: var(--navy); }
+.rank-table .out-list { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.rank-table .out-item { display: inline-flex; gap: 6px; align-items: center; }
+.rank-table .small { font-size: 12px; margin-top: 3px; }

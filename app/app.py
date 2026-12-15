@@ -103,7 +103,7 @@ def game_row(game, coef_roster, selected):
     fav, dog = ("home", "away") if home_fav else ("away", "home")
     fav_wp = wp if home_fav else 1 - wp
     vt = vegas_text(game)
-    note = {"with_line": "Model + Vegas line", "no_line": "Model + team bias"}[game["mode"]]
+    note = {"with_line": "Model blended with Vegas Line", "no_line": "Model"}[game["mode"]]
     if game["category"] == "future":
         note += ", healthy rosters"
     elif game["category"] == "final":
@@ -159,8 +159,10 @@ def cover_chart(game, spread, sd):
     probs = [ncdf((spread + x) / sd) for x in xs]
     path = " ".join(f"{'M' if i == 0 else 'L'}{px(x):.1f},{py(p):.1f}" for i, (x, p) in enumerate(zip(xs, probs)))
     abbr = game["home"]["abbr"]
-    parts = [f'<svg viewBox="0 0 {W} {H}" class="chart" role="img" '
-             f'aria-label="Probability {abbr} covers each spread">']
+    data = json.dumps({"W": W, "H": H, "L": L, "R": R, "T": T, "B": B, "abbr": abbr,
+                       "probs": [round(p, 4) for p in probs]})
+    parts = [f'<svg viewBox="0 0 {W} {H}" class="chart cover-chart" role="img" '
+             f'aria-label="Probability {abbr} covers each spread" data-chart=\'{data}\'>']
     for p in (0, .25, .5, .75, 1):
         parts.append(f'<line x1="{L}" x2="{W - R}" y1="{py(p):.1f}" y2="{py(p):.1f}" class="grid"/>'
                      f'<text x="{L - 8}" y="{py(p) + 4:.1f}" class="axis" text-anchor="end">{p:.0%}</text>')
@@ -180,9 +182,15 @@ def cover_chart(game, spread, sd):
                      f'<text x="{px(-v) - 4:.1f}" y="{T + 12}" text-anchor="end" class="mark vegas-t">Vegas {-v:+.1f}: '
                      f'{pv:.0%}</text>')
     parts.append(f'<path d="{path}" class="curve"/>')
-    for x, p in zip(xs, probs):
-        parts.append(f'<circle cx="{px(x):.1f}" cy="{py(p):.1f}" r="5" class="hit">'
-                     f'<title>{abbr} {x:+.1f}: covers {p:.1%}</title></circle>')
+    # cursor readout, moved by www/chart.js: a horizontal line at the cover probability,
+    # a vertical line at the spread, a dot on the curve and a label
+    parts.append('<g class="cursor" style="display:none">'
+                 f'<line class="cur-h" x1="{L}" x2="{L}" y1="0" y2="0"/>'
+                 f'<line class="cur-v" x1="0" x2="0" y1="{T}" y2="{H - B}"/>'
+                 '<circle class="cur-dot" r="4.5" cx="0" cy="0"/>'
+                 '<rect class="cur-box" rx="4" x="0" y="0" width="0" height="22"/>'
+                 '<text class="cur-text" x="0" y="0"></text></g>'
+                 f'<rect class="cur-hit" x="{L}" y="{T}" width="{W - L - R}" height="{H - T - B}"/>')
     parts.append("</svg>")
     return ui.HTML("".join(parts))
 
@@ -194,6 +202,7 @@ app_ui = ui.page_fluid(
         ui.tags.title("Mindlin Metrics"),
         ui.tags.meta(name="viewport", content="width=device-width, initial-scale=1"),
         ui.include_css(HERE / "www" / "styles.css"),
+        ui.include_js(HERE / "www" / "chart.js"),
     ),
     ui.div(ui.div(ui.span("Mindlin", class_="b1"), ui.span(" Metrics", class_="b2"), class_="brand"),
            class_="topbar"),
@@ -384,7 +393,8 @@ def server(input, output, session):
                 ui.div(ui.div("Projected spread", class_="label"), ui.div(spread_text(g, spread), class_="big")),
                 ui.div(ui.div("Win probability", class_="label"), ui.div(f"{fav['abbr']} {fav_wp:.0%}", class_="big")),
                 ui.div(ui.div("Change from default", class_="label"),
-                       ui.div(f"{g['home']['abbr']} {delta:+.1f}", class_="big")),
+                       ui.div("none" if abs(delta) < 0.05 else f"{g['home']['abbr']} {delta:+.1f} pts",
+                              class_="big")),
                 ui.div(ui.div("Vegas", class_="label"), ui.div(vegas_text(g) or "no line", class_="big")),
                 *([ui.div(ui.div("Result", class_="label"), ui.div(actual, class_="big"))] if actual else []),
                 class_="stats"),
@@ -395,28 +405,76 @@ def server(input, output, session):
             class_="result")
 
     # ---------------------------------------------------------------- rankings page
+    rank_sort = reactive.value(("rating", True))   # (column, descending)
+
+    @reactive.effect
+    @reactive.event(input.rank_sort)
+    def _rank_sort():
+        col = input.rank_sort()
+        cur, desc = rank_sort()
+        # clicking the same column flips the order; a new column starts at its natural order
+        rank_sort.set((col, not desc) if col == cur else (col, col not in ("team",)))
+
     def rankings_page():
+        col, desc = rank_sort()
+
+        def win_pct(r):
+            w, l = (int(x) for x in r["record"].split("-"))
+            return w / (w + l) if w + l else 0.0
+
+        def n_out(r):
+            return sum(p["mpg"] for p in r["out"])
+        keys = {"rank": lambda r: -r["rank"], "team": lambda r: f"{r['city']} {r['name']}",
+                "record": win_pct, "rating": lambda r: r["rating"],
+                "healthy": lambda r: r["rating_healthy"], "out": n_out}
+        data = sorted(rankings(), key=keys[col], reverse=desc)
+
+        def out_cell(r):
+            if r["report"] is None:
+                return ui.tags.td("no report yet", class_="muted")
+            if not r["out"]:
+                return ui.tags.td("none", class_="muted")
+            items = []
+            for p in r["out"]:
+                items.append(ui.span(
+                    ui.span(p["name"], class_="pname"),
+                    ui.span(p["status"], class_=f"chip {STATUS_CLASS.get(p['status'], '')}"),
+                    ui.span(f"{p['mpg']:.0f} mpg" if p["mpg"] else "no minutes", class_="muted"),
+                    class_="out-item"))
+            when = datetime.strptime(r["report"], "%Y-%m-%d %H:%M")
+            return ui.tags.td(ui.div(*items, class_="out-list"),
+                              ui.div(f"Report {when.strftime('%b %d, %I:%M %p').replace(' 0', ' ')} ET",
+                                     class_="muted small"))
+
         rows = []
-        for r in rankings():
+        for r in data:
             team = {"abbr": r["abbr"]}
             rows.append(ui.tags.tr(
                 ui.tags.td(str(r["rank"]), class_="rank"),
                 ui.tags.td(ui.div(badge(team, "sm"), ui.span(f"{r['city']} {r['name']}", class_="side-name"),
                                   class_="side-head")),
-                ui.tags.td(r["record"]),
+                ui.tags.td(r["record"], class_="num"),
                 ui.tags.td(f"{r['rating']:+.1f}", class_="num strong"),
                 ui.tags.td(f"{r['rating_healthy']:+.1f}", class_="num"),
-                ui.tags.td(", ".join(r["out"]) or "", class_="muted"),
+                out_cell(r),
             ))
+
+        def th(key, label):
+            arrow = (" \u25BC" if desc else " \u25B2") if key == col else ""
+            return ui.tags.th(label + arrow, class_="sortable" + (" sorted" if key == col else ""),
+                              title="Sort",
+                              onclick=f"Shiny.setInputValue('rank_sort', '{key}', {{priority: 'event'}})")
         return ui.div(
             ui.div(ui.h1("Power Rankings"),
                    ui.p("Ranked by the model's predicted margin against a league-average team on a neutral "
-                        "court, with no rest edge. Rating uses tonight's injury report; Healthy assumes "
-                        "everyone plays.", class_="muted"),
+                        "court, with no rest edge. Rating leaves out everyone listed Out or Doubtful on the "
+                        "team's latest injury report; Healthy assumes everyone plays. Click a column to sort.",
+                        class_="muted"),
                    class_="card-head col"),
             ui.tags.table(
-                ui.tags.thead(ui.tags.tr(*[ui.tags.th(h) for h in
-                                           ("#", "Team", "Record", "Rating", "Healthy", "Out tonight")])),
+                ui.tags.thead(ui.tags.tr(th("rank", "#"), th("team", "Team"), th("record", "Record"),
+                                         th("rating", "Rating"), th("healthy", "Healthy"),
+                                         th("out", "Out / Doubtful"))),
                 ui.tags.tbody(*rows), class_="rank-table"),
             class_="card")
 

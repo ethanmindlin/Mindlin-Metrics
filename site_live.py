@@ -243,25 +243,39 @@ def predict(state, model, lines, injuries, scoreboard=None):
             "players": sides,
         })
 
-    # power rankings: predicted margin against a league-average team on a neutral court
-    nxt = {}
-    for gm in out_games:
-        if gm["category"] in ("today", "future"):
-            for side in ("home", "away"):
-                nxt.setdefault(gm[side]["id"], gm)
+    # power rankings: predicted margin against a league-average team on a neutral court.
+    # "Rating" takes out everyone listed Out or Doubtful on the team's most recent injury report
+    # (whichever game it was for); "Healthy" assumes everyone plays.
+    latest = {}
+    if len(injuries):
+        inj_df = injuries[injuries.status.isin(DEFAULT_OUT)].copy()
+        last_time = injuries.groupby("team_id").report_time.max()
+        for r in inj_df.itertuples():
+            if r.report_time == last_time[r.team_id]:
+                latest.setdefault(int(r.team_id), []).append(r)
     rows = []
     for tid, t in teams.items():
         tid = int(tid)
-        gm = nxt.get(tid)
-        side = "home" if gm and gm["home"]["id"] == tid else "away"
-        out_ids = ({p["id"] for p in gm["players"][side] if p["status"] in DEFAULT_OUT}
-                   if gm and gm["category"] == "today" else set())
+        listed = latest.get(tid, [])
+        ids = {int(r.player_id) for r in listed if pd.notna(r.player_id)}
+        names = {r.player_name for r in listed}
+        out_ids = {p["id"] for p in t["players"] if p["id"] in ids or p["name"] in names}
+        by_id = {p["id"]: p["mpg"] for p in t["players"]}
+        by_name = {p["name"]: p["mpg"] for p in t["players"]}
+
+        def mpg(r):
+            if pd.notna(r.player_id) and int(r.player_id) in by_id:
+                return by_id[int(r.player_id)]
+            return by_name.get(r.player_name, 0.0)   # 0 = has not played for this team this season
+        out_list = sorted(({"name": r.player_name, "status": r.status, "mpg": round(mpg(r), 1)}
+                           for r in listed), key=lambda p: -p["mpg"])
         rows.append({"id": tid, "abbr": t["abbr"], "city": t["city"], "name": t["name"],
                      "record": f"{t['record'][0]}-{t['record'][1]}", "net": t["net"],
                      "rank_base": t["rank_base"], "roster_now": roster(t["players"], out_ids),
                      "roster_full": roster(t["players"], set()),
                      "bias": bias_s[tid] / (bias_w[tid] + shrink),
-                     "out": [p["name"] for p in t["players"] if p["id"] in out_ids and p["mpg"] >= 10]})
+                     "out": out_list,
+                     "report": str(last_time[tid]) if len(injuries) and tid in last_time.index else None})
     rk = pd.DataFrame(rows)
     for col, src in (("rating", "roster_now"), ("rating_healthy", "roster_full")):
         rk[col] = (c * (rk.rank_base + coef_r * (rk[src] - rk[src].mean()))
@@ -269,7 +283,10 @@ def predict(state, model, lines, injuries, scoreboard=None):
     rk = rk.sort_values("rating", ascending=False).reset_index(drop=True)
     rk["rank"] = rk.index + 1
     rankings = rk[["rank", "id", "abbr", "city", "name", "record", "rating", "rating_healthy", "net",
-                   "bias", "out"]].round({"bias": 2}).to_dict(orient="records")
+                   "bias", "out", "report"]].round({"bias": 2}).to_dict(orient="records")
+    for r in rankings:
+        if not isinstance(r["report"], str):
+            r["report"] = None
 
     return {"updated_at": datetime.now(ET).isoformat(timespec="minutes"), "season": state["season"],
             "state_built_at": state["built_at"], "coef_roster": coef_r, "today": today,
