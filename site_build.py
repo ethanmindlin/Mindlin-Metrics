@@ -187,6 +187,12 @@ def main():
             "name": teams_csv.loc[tid, "name"], "record": [w, l], "home": [hw, hl], "away": [aw, al],
             "rank_base": round(float(sum(coef[f] * comp.loc[tid, f] for f in comp.columns)), 4),
             "net": round(float(cur.loc[tid, "net"]), 2),
+            # the model's team inputs, for the game simulator
+            "feat": {f: round(float(cur.loc[tid, f]), 4)
+                     for f in ("net", "sos", "momentum", "eliminated", "tank", "race", "secure")},
+            # recency-weighted per-100 rates (offense, and what opponents did = defense)
+            "stats": {f: round(float(cur.loc[tid, f"{f}_dc"]), 2)
+                      for f in ("off", "def", "efg", "d_efg", "tov", "d_tov", "orb", "d_orb", "ftr", "d_ftr")},
             "players": healthy.get(tid, []),
         }
 

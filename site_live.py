@@ -336,10 +336,46 @@ def predict(state, model, lines, injuries, scoreboard=None):
         if not isinstance(r["report"], str):
             r["report"] = None
 
+    # game simulator: each team's model inputs, rates and roster with default availability
+    # (the same rule as upcoming games: Out/Doubtful on the latest report, long absences out)
+    sim = {}
+    for tid, t in teams.items():
+        ti = int(tid)
+        plist = []
+        for pl in t["players"]:
+            st, _, _ = team_last.get((ti, pl["id"]), team_last.get((ti, pl["name"]), ("", "", None)))
+            out = (st not in BACK) if not pl.get("recent", True) else (st in DEFAULT_OUT)
+            plist.append({**pl, "status": st, "out": out})
+        sim[tid] = {"id": ti, "abbr": t["abbr"], "city": t["city"], "name": t["name"],
+                    "record": t["record"], "home": t["home"], "away": t["away"],
+                    "feat": t.get("feat", {}), "stats": t.get("stats", {}),
+                    "bias": round(bias_s[ti] / (bias_w[ti] + shrink), 3), "players": plist}
+
+    # About page: Grayson Alpha (the model without Vegas, with the team-bias term) on this
+    # season's finished games
+    pairs, n_line = [], 0
+    for g in out_games:
+        if g["category"] == "final" and g["status"] == 3 and g["home"]["score"] is not None:
+            pairs.append([round(c * g["my_line"] + d * g["bias_diff"], 1),
+                          int(g["home"]["score"] - g["away"]["score"])])
+            n_line += g["vegas"] is not None
+    err = np.array([p - a for p, a in pairs], float) if pairs else np.zeros(0)
+    picks = [(p > 0) == (a > 0) for p, a in pairs if p != 0]
+    about = {
+        "season": state["season"], "n": len(pairs), "n_with_line": int(n_line),
+        "rmse": round(float(np.sqrt((err ** 2).mean())), 2) if len(err) else None,
+        "mae": round(float(np.abs(err).mean()), 2) if len(err) else None,
+        "mean_error": round(float(err.mean()), 2) if len(err) else None,
+        "picked_pct": round(100 * sum(picks) / len(picks), 1) if picks else None,
+        "stage1": model["stage1"], "no_line": model["no_line"], "trained_through": model["trained_through"],
+        "pairs": pairs,
+    }
+
     return {"updated_at": datetime.now(ET).isoformat(timespec="minutes"), "season": state["season"],
             "state_built_at": state["built_at"], "coef_roster": coef_r, "today": today,
-            "model": {"with_line": model["with_line"], "no_line": model["no_line"]},
-            "games": out_games, "rankings": rankings}
+            "model": {"with_line": model["with_line"], "no_line": model["no_line"],
+                      "stage1": model["stage1"]["coef"]},
+            "games": out_games, "rankings": rankings, "sim": sim, "about": about}
 
 
 def _write(path, obj):
@@ -357,7 +393,9 @@ def write_site(pred):
     for d, games in by_date.items():
         _write(OUT / "games" / f"{d}.json", games)
     _write(OUT / "rankings.json", pred["rankings"])
-    meta = {k: v for k, v in pred.items() if k not in ("games", "rankings")}
+    _write(OUT / "teams.json", pred["sim"])
+    _write(OUT / "about.json", pred["about"])
+    meta = {k: v for k, v in pred.items() if k not in ("games", "rankings", "sim", "about")}
     meta["dates"] = sorted(by_date)
     _write(OUT / "meta.json", meta)
 

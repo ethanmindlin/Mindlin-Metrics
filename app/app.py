@@ -17,7 +17,9 @@ HERE = Path(__file__).parent
 DATA = HERE / "data"
 
 SPORTS = ["NBA", "CBB", "WNBA", "NFL", "CFB"]
-PAGES = [("games", "Games Today"), ("rankings", "Power Rankings"), ("awards", "Award Leaders")]
+MODEL = "Grayson Alpha"   # the NBA model's name
+PAGES = [("games", "Games Today"), ("rankings", "Power Rankings"), ("sim", "Game Simulator"),
+         ("awards", "Award Leaders"), ("about", "About")]
 TEAM_COLORS = {
     "ATL": "#C8102E", "BOS": "#007A33", "BKN": "#000000", "CHA": "#1D1160", "CHI": "#CE1141",
     "CLE": "#860038", "DAL": "#00538C", "DEN": "#0E2240", "DET": "#C8102E", "GSW": "#1D428A",
@@ -131,7 +133,7 @@ def game_row(game, coef_roster, selected):
     fav, dog = ("home", "away") if home_fav else ("away", "home")
     fav_wp = wp if home_fav else 1 - wp
     vt = vegas_text(game)
-    note = {"with_line": "Model blended with Vegas Line", "no_line": "Model"}[game["mode"]]
+    note = {"with_line": f"{MODEL} blended with Vegas Line", "no_line": MODEL}[game["mode"]]
     if game["category"] == "future":
         note += ", latest injury report"
     elif game["category"] == "final":
@@ -212,13 +214,24 @@ def cover_chart(game, spread, sd):
     fair = -spread
     if -30 <= fair <= 30:
         parts.append(f'<line x1="{px(fair):.1f}" x2="{px(fair):.1f}" y1="{T}" y2="{H - B}" class="fair"/>'
-                     f'<text x="{px(fair) + 4:.1f}" y="{T + 12}" class="mark">Model {fair:+.1f}</text>')
+                     f'<text x="{px(fair) + 4:.1f}" y="{T + 12}" class="mark">{MODEL} {fair:+.1f}</text>')
     v = game.get("vegas")
     if v is not None and -30 <= -v <= 30:
         pv = ncdf((spread - v) / sd)
         parts.append(f'<line x1="{px(-v):.1f}" x2="{px(-v):.1f}" y1="{T}" y2="{H - B}" class="vegas"/>'
                      f'<text x="{px(-v) - 4:.1f}" y="{T + 12}" text-anchor="end" class="mark vegas-t">Vegas {-v:+.1f}: '
                      f'{pv:.0%}</text>')
+    hs, as_ = game["home"].get("score"), game["away"].get("score")
+    if game["category"] == "final" and hs is not None and as_ is not None and hs != as_:
+        # the realized result: the spread at which this game would have been a push
+        res = as_ - hs
+        if -30 <= res <= 30:
+            won = game["home"] if hs > as_ else game["away"]
+            x = px(res)
+            anchor, tx = ("end", x - 5) if x > W - 150 else ("start", x + 5)
+            parts.append(f'<line x1="{x:.1f}" x2="{x:.1f}" y1="{T}" y2="{H - B}" class="result"/>'
+                         f'<text x="{tx:.1f}" y="{H - B - 8}" text-anchor="{anchor}" class="mark result-t">'
+                         f'Result: {won["abbr"]} by {abs(hs - as_)}</text>')
     parts.append(f'<path d="{path}" class="curve"/>')
     # cursor readout, moved by www/chart.js: a horizontal line at the cover probability,
     # a vertical line at the spread, a dot on the curve and a label
@@ -231,6 +244,134 @@ def cover_chart(game, spread, sd):
                  f'<rect class="cur-hit" x="{L}" y="{T}" width="{W - L - R}" height="{H - T - B}"/>')
     parts.append("</svg>")
     return ui.HTML("".join(parts))
+
+
+# ---------------------------------------------------------------- About page and simulator helpers
+
+# stage-1 inputs, in plain words (every one is home minus away unless noted)
+FEATURES = [
+    ("net_edge_dc", "Net rating",
+     "Points scored minus points allowed per 100 possessions, with recent games counting more "
+     "(each game back counts 3% less)."),
+    ("rvor_edge", "Roster strength",
+     "Each available player's box-score value above a replacement-level player, weighted by the minutes "
+     "he's expected to play. Injuries lower it."),
+    ("home_court", "Home court", "1 when the home team is at home, 0 at a neutral site."),
+    ("no_fans", "No fans", "1 for games without crowds (the 2020 bubble and most of 2020-21)."),
+    ("b2b_diff", "Back-to-back", "1 if the team also played the night before."),
+    ("sos_diff", "Strength of schedule", "Average net rating of the opponents a team has faced so far."),
+    ("momentum_diff", "Momentum", "Net rating over the last 10 games minus the season net rating."),
+    ("eliminated_diff", "Eliminated", "Final 20 games: 1 if the team is out of, or more than 4 games from, the play-in."),
+    ("tank_diff", "Tanking", "Final 20 games: 1 for a bottom-five record (draft lottery incentive)."),
+    ("race_diff", "Seeding race", "Final 20 games: 1 if within 3 games of a playoff or play-in line."),
+    ("secure_diff", "Clinched", "Final 20 games: 1 once a playoff spot is locked up (rest risk)."),
+]
+STAGE2 = [
+    ("my_line", "Base line", "The prediction from the variables above."),
+    ("bias_diff", "Vegas gap",
+     "How far the base line has been from the Vegas line in each team's games this season, recent games "
+     "counting more. If the base line keeps rating a team above Vegas, the team gets marked down."),
+]
+HOME_COLOR, AWAY_COLOR = "#257de0", "#f47230"   # reference palette slots 1 and 2
+
+
+def coef_txt(x):
+    return f"{x:+.1f}"
+
+
+def fmt_coef(x):
+    return f"{x:+.3f}" if abs(x) < 1 else f"{x:+.2f}"
+
+
+def histogram_svg(pairs):
+    """Grouped histogram of predicted and actual home margins, 4-point bins from -40 to +40."""
+    W, H, L, R, T, B = 720, 256, 38, 10, 12, 44
+    lo, width, nb = -40, 4, 20
+    def counts(vals):
+        c = [0] * nb
+        for v in vals:
+            c[min(nb - 1, max(0, int((v - lo) // width)))] += 1
+        return c
+    pred, act = counts(p for p, _ in pairs), counts(a for _, a in pairs)
+    top = max(pred + act + [1])
+    step = next(s for s in (5, 10, 20, 25, 50, 100, 200) if top / s <= 5)
+    ymax = step * math.ceil(top / step)
+    pw, ph = W - L - R, H - T - B
+    bw = pw / nb
+    def py(v):
+        return T + ph * (1 - v / ymax)
+    parts = [f'<svg viewBox="0 0 {W} {H}" class="chart hist" role="img" '
+             'aria-label="Histogram of predicted and actual home margins">']
+    for v in range(0, ymax + 1, step):
+        parts.append(f'<line x1="{L}" x2="{W - R}" y1="{py(v):.1f}" y2="{py(v):.1f}" class="grid"/>'
+                     f'<text x="{L - 6}" y="{py(v) + 4:.1f}" class="axis" text-anchor="end">{v}</text>')
+    for i in range(nb):
+        x0 = L + i * bw
+        lo_i = lo + i * width
+        rng = (f"{lo_i:+d} to {lo_i + width:+d}" if 0 < i < nb - 1
+               else (f"{lo + width:+d} or less" if i == 0 else f"{lo_i:+d} or more"))
+        barw = (bw - 6) / 2
+        for j, (vals, cls, who) in enumerate(((pred, "h-pred", MODEL), (act, "h-act", "Actual"))):
+            v = vals[i]
+            if v == 0:
+                continue
+            x = x0 + 2 + j * (barw + 2)
+            parts.append(f'<rect x="{x:.1f}" y="{py(v):.1f}" width="{barw:.1f}" height="{py(0) - py(v):.1f}" '
+                         f'rx="2" class="{cls}"><title>{who}: {v} games with a home margin of {rng}</title></rect>')
+    for v in range(-40, 41, 10):
+        x = L + (v - lo) / (nb * width) * pw
+        parts.append(f'<text x="{x:.1f}" y="{H - B + 16}" class="axis" text-anchor="middle">{v:+d}</text>'.replace(">+0<", ">0<"))
+    parts.append(f'<text x="{L + pw / 2:.1f}" y="{H - 6}" class="axis-title" text-anchor="middle">'
+                 'Home team margin (points)</text></svg>')
+    return ui.HTML("".join(parts))
+
+
+def donut_svg(home, away, p_home):
+    """Win probability as a two-slice donut: home in slot-1 blue, away in slot-2 orange."""
+    size, r, w = 200, 78, 26
+    circ = 2 * math.pi * r
+    gap = 2.0
+    fav, pf = (home, p_home) if p_home >= 0.5 else (away, 1 - p_home)
+    def arc(frac, start, color, label):
+        length = max(frac * circ - gap, 0.0)
+        return (f'<circle cx="{size / 2}" cy="{size / 2}" r="{r}" fill="none" stroke="{color}" '
+                f'stroke-width="{w}" stroke-dasharray="{length:.2f} {circ:.2f}" '
+                f'stroke-dashoffset="{-start * circ - gap / 2:.2f}" '
+                f'transform="rotate(-90 {size / 2} {size / 2})"><title>{label}</title></circle>')
+    return ui.HTML(
+        f'<svg viewBox="0 0 {size} {size}" class="donut" role="img" '
+        f'aria-label="{home["abbr"]} {p_home:.0%}, {away["abbr"]} {1 - p_home:.0%}">'
+        + arc(p_home, 0, HOME_COLOR, f'{home["abbr"]} wins: {p_home:.1%}')
+        + arc(1 - p_home, p_home, AWAY_COLOR, f'{away["abbr"]} wins: {1 - p_home:.1%}')
+        + f'<text x="{size / 2}" y="{size / 2 - 4}" text-anchor="middle" class="donut-big">{pf:.0%}</text>'
+        f'<text x="{size / 2}" y="{size / 2 + 20}" text-anchor="middle" class="donut-sub">{fav["abbr"]} win</text>'
+        '</svg>')
+
+
+def simulate(home, away, neutral, b2b_h, b2b_a, out_h, out_a, coef, nl):
+    """Grayson Alpha for any matchup: (home margin, breakdown rows of (label, home, away, points))."""
+    fh, fa = home["feat"], away["feat"]
+    rv_h, rv_a = roster(home["players"], out_h), roster(away["players"], out_a)
+    standings = sum(coef[f"{f}_diff"] * (fh[f] - fa[f]) for f in ("eliminated", "tank", "race", "secure"))
+    rows = [
+        ("Net rating", f"{fh['net']:+.1f}", f"{fa['net']:+.1f}", coef["net_edge_dc"] * (fh["net"] - fa["net"])),
+        ("Roster strength", f"{rv_h:.1f}", f"{rv_a:.1f}", coef["rvor_edge"] * (rv_h - rv_a)),
+        ("Home court", "neutral" if neutral else "home", "neutral" if neutral else "away",
+         0.0 if neutral else coef["home_court"]),
+        ("Back-to-back", "yes" if b2b_h else "no", "yes" if b2b_a else "no", coef["b2b_diff"] * (b2b_h - b2b_a)),
+        ("Strength of schedule", f"{fh['sos']:+.1f}", f"{fa['sos']:+.1f}", coef["sos_diff"] * (fh["sos"] - fa["sos"])),
+        ("Momentum", f"{fh['momentum']:+.1f}", f"{fa['momentum']:+.1f}",
+         coef["momentum_diff"] * (fh["momentum"] - fa["momentum"])),
+        ("Late-season standings", "", "", standings),
+    ]
+    base = sum(r[3] for r in rows)
+    c, d = nl["coef"]["my_line"], nl["coef"]["bias_diff"]
+    gap = d * (home["bias"] - away["bias"])
+    spread = c * base + gap
+    rows += [("Base line", "", "", base),
+             (f"Scaled by {c:.2f}", "", "", (c - 1) * base),
+             ("Vegas gap", f"{home['bias']:+.2f}", f"{away['bias']:+.2f}", gap)]
+    return spread, rows
 
 
 # ---------------------------------------------------------------- layout
@@ -266,6 +407,14 @@ def server(input, output, session):
     def rankings():
         return json.loads((DATA / "rankings.json").read_text(encoding="utf-8"))
 
+    @reactive.file_reader(DATA / "teams.json", interval_secs=60)
+    def sim_teams():
+        return json.loads((DATA / "teams.json").read_text(encoding="utf-8"))
+
+    @reactive.file_reader(DATA / "about.json", interval_secs=60)
+    def about():
+        return json.loads((DATA / "about.json").read_text(encoding="utf-8"))
+
     def day_games(d):
         meta()  # re-read when the data refreshes
         path = DATA / "games" / f"{d}.json"
@@ -278,7 +427,7 @@ def server(input, output, session):
     @reactive.effect
     @reactive.event(input.nav)
     def _nav():
-        if input.nav() in ("games", "rankings"):
+        if input.nav() in ("games", "rankings", "sim", "about"):
             current_page.set(input.nav())
 
     @reactive.effect
@@ -334,7 +483,8 @@ def server(input, output, session):
 
     @render.ui
     def page():
-        return games_page() if current_page() == "games" else rankings_page()
+        return {"games": games_page, "rankings": rankings_page, "sim": sim_page,
+                "about": about_page}[current_page()]()
 
     # ---------------------------------------------------------------- games page
     def games_page():
@@ -367,7 +517,7 @@ def server(input, output, session):
                        class_="strip"),
                    class_="card"),
             ui.div(ui.div(ui.h2(cur.strftime("%A, %B %d, %Y").replace(" 0", " ")),
-                          ui.span("Predictions: Mindlin's Metrics model", class_="muted"), class_="card-head"),
+                          ui.span(f"Predictions: {MODEL}", class_="muted"), class_="card-head"),
                    *body, class_="card"),
         )
 
@@ -436,7 +586,7 @@ def server(input, output, session):
             actual = f"Actual: {g['home']['abbr']} {m:+d}"
         return ui.div(
             ui.div(
-                ui.div(ui.div("Model", class_="label"), ui.div(spread_text(g, m_spread), class_="big")),
+                ui.div(ui.div(MODEL, class_="label"), ui.div(spread_text(g, m_spread), class_="big")),
                 ui.div(ui.div("Win probability", class_="label"), ui.div(f"{fav['abbr']} {fav_wp:.0%}", class_="big")),
                 ui.div(ui.div("Change from default", class_="label"),
                        ui.div("none" if abs(delta) < 0.05 else f"{g['home']['abbr']} {delta:+.1f} pts",
@@ -446,7 +596,7 @@ def server(input, output, session):
                 class_="stats"),
             ui.h3(f"Chance {g['home']['abbr']} covers each spread"),
             cover_chart(g, m_spread, m_sd),
-            ui.div(f"Chart uses the Model alone (no Vegas blend), with each team's past-error adjustment. "
+            ui.div(f"Chart uses {MODEL} alone (no Vegas blend), with each team's past-error adjustment. "
                    f"Final margin modeled as normal around it with SD {m_sd:.1f} points "
                    "(the model's out-of-sample error).", class_="muted"),
             class_="result")
@@ -521,7 +671,7 @@ def server(input, output, session):
                               onclick=f"Shiny.setInputValue('rank_sort', '{key}', {{priority: 'event'}})")
         return ui.div(
             ui.div(ui.h1("Power Rankings"),
-                   ui.p("Ranked by the model's predicted margin against a league-average team on a neutral "
+                   ui.p(f"Ranked by {MODEL}'s predicted margin against a league-average team on a neutral "
                         "court, with no rest edge. Rating leaves out everyone listed Out or Doubtful on the "
                         "team's latest injury report; Healthy assumes everyone plays. Click a column to sort.",
                         class_="muted"),
@@ -533,5 +683,242 @@ def server(input, output, session):
                 ui.tags.tbody(*rows), class_="rank-table"),
             class_="card")
 
+    # ---------------------------------------------------------------- about page
+    def about_page():
+        a = about()
+        nl, s1 = a["no_line"], a["stage1"]
+        c, d = nl["coef"]["my_line"], nl["coef"]["bias_diff"]
+        first, last = s1["seasons"]
+        def coef_rows(items, coefs, ses):
+            return [ui.tags.tr(ui.tags.td(ui.div(label, class_="strong"), ui.div(desc, class_="muted")),
+                               ui.tags.td(fmt_coef(coefs[key]), class_="num"),
+                               ui.tags.td(f"{ses[key]:.3f}", class_="num"))
+                    for key, label, desc in items]
+        head = ui.tags.thead(ui.tags.tr(ui.tags.th("Variable"), ui.tags.th("Coefficient"), ui.tags.th("Std. error")))
+        def tile(label, value, sub):
+            return ui.div(ui.div(label, class_="label"), ui.div(value, class_="big"), ui.div(sub, class_="sub"),
+                          class_="tile")
+        n = a["n"]
+        return ui.TagList(
+            ui.div(
+                ui.div(ui.h1(f"About {MODEL}"), class_="card-head col"),
+                ui.p(f"{MODEL} predicts each NBA game's final margin: home points minus away points. It is two "
+                     "linear regressions stacked together, and every input is something known before tip-off."),
+                ui.p(ui.span("1. Base line. ", class_="strong"),
+                     f"An ordinary least-squares regression on {s1['n']:,} regular-season games from {first} to "
+                     f"{last}, with the inputs below, each measured as home team minus away team. It is refit "
+                     "once a season, so this season's games are never used to fit it."),
+                ui.p(ui.span("2. Vegas gap. ", class_="strong"),
+                     f"{MODEL} = {c:.2f} x base line {'-' if d < 0 else '+'} {abs(d):.2f} x Vegas gap. The gap "
+                     "tracks how far the base line has drifted from the betting market on each team this "
+                     "season, so a team the base line keeps overrating gets pulled back. Vegas lines are "
+                     "inputs to this term only; the prediction itself never copies the line."),
+                ui.p(ui.span("Win probability. ", class_="strong"),
+                     f"Actual margins scatter around the prediction roughly like a bell curve with a standard "
+                     f"deviation of {nl['sd']:.1f} points (the backtest's error), so the chance the home team "
+                     f"wins is the share of that curve above zero."),
+                class_="card about"),
+            ui.div(
+                ui.div(ui.h2(f"How it's doing: {a['season']}"), class_="card-head col"),
+                ui.div(
+                    tile("Standard error", f"{a['rmse']:.1f} pts" if n else "-",
+                         f"root-mean-square miss, {n} games"),
+                    tile("Average miss", f"{a['mae']:.1f} pts" if n else "-", "mean absolute error"),
+                    tile("Winners picked", f"{a['picked_pct']:.1f}%" if n else "-", "favorite won"),
+                    tile("Average bias", f"{a['mean_error']:+.1f} pts" if n else "-",
+                         "predicted minus actual (home)"),
+                    class_="tiles"),
+                ui.p(f"Backtest for comparison, out of sample over 2019-20 to 2022-23 (the seasons with "
+                     f"historical Vegas lines): standard error {nl['sd']:.1f} pts, average miss "
+                     f"{nl['mae']:.1f} pts.", class_="muted"),
+                ui.h3("Predicted vs actual margins"),
+                ui.div(ui.span(ui.span(class_="sw h-pred"), MODEL + " prediction", class_="key"),
+                       ui.span(ui.span(class_="sw h-act"), "Actual result", class_="key"), class_="legend"),
+                histogram_svg(a["pairs"]),
+                ui.p("Predictions bunch closer to zero than results do: the model predicts the average outcome, "
+                     "and single games add a lot of noise on top. Past games use the players who actually "
+                     "played. Vegas lines have been collected since Dec 15, 2026, so the Vegas gap is zero "
+                     f"for earlier games this season ({a['n_with_line']} finished games have a line so far).",
+                     class_="muted"),
+                class_="card about"),
+            ui.div(
+                ui.div(ui.h2("The variables"), class_="card-head col"),
+                ui.p(f"Base line inputs, home minus away. A coefficient is the points of margin per unit: "
+                     f"for example {coef_txt(s1['coef']['home_court'])} points for playing at home.",
+                     class_="muted"),
+                ui.tags.table(head, ui.tags.tbody(*coef_rows(FEATURES, s1["coef"], s1["se"])), class_="vars"),
+                ui.h3(f"{MODEL} = base line, adjusted"),
+                ui.tags.table(head, ui.tags.tbody(*coef_rows(STAGE2, nl["coef"], nl["se"])), class_="vars"),
+                class_="card about"),
+        )
+
+    # ---------------------------------------------------------------- game simulator
+    sim_reset = reactive.value(0)
+
+    def team_choices():
+        t = sim_teams()
+        return {tid: f"{x['city']} {x['name']}" for tid, x in sorted(t.items(), key=lambda kv: kv[1]["city"])}
+
+    def sim_page():
+        rk = rankings()
+        top = sorted(rk, key=lambda r: r["rank"])
+        choices = team_choices()
+        return ui.TagList(
+            ui.div(
+                ui.div(ui.h1("Game Simulator"),
+                       ui.p(f"Pick any two teams, choose who is home, and mark players out. {MODEL} uses each "
+                            "team's current ratings; players listed Out or Doubtful on the latest injury report "
+                            "start out checked.", class_="muted"),
+                       class_="card-head col"),
+                ui.div(
+                    ui.input_select("sim_away", "Away team", choices, selected=str(top[1]["id"])),
+                    ui.tags.button("Swap", class_="pill small swap",
+                                   onclick="Shiny.setInputValue('sim_swap', Date.now(), {priority: 'event'})"),
+                    ui.input_select("sim_home", "Home team", choices, selected=str(top[0]["id"])),
+                    class_="sim-pick"),
+                ui.div(ui.input_checkbox("sim_neutral", "Neutral court"),
+                       ui.input_checkbox("sim_b2b_away", "Away team on a back-to-back"),
+                       ui.input_checkbox("sim_b2b_home", "Home team on a back-to-back"),
+                       class_="sim-opts"),
+                ui.output_ui("sim_result"),
+                class_="card"),
+            ui.div(ui.div(ui.h2("Players"), ui.tags.button(
+                       "Reset to injury report", class_="pill small",
+                       onclick="Shiny.setInputValue('sim_reset', Date.now(), {priority: 'event'})"),
+                       class_="card-head"),
+                   ui.output_ui("sim_rosters"), class_="card"),
+            ui.div(ui.div(ui.h2("Team comparison"), class_="card-head"),
+                   ui.output_ui("sim_compare"), class_="card"),
+        )
+
+    @reactive.effect
+    @reactive.event(input.sim_swap)
+    def _swap():
+        h, a = input.sim_home(), input.sim_away()
+        ui.update_select("sim_home", selected=a)
+        ui.update_select("sim_away", selected=h)
+
+    @reactive.effect
+    @reactive.event(input.sim_reset)
+    def _sim_reset():
+        sim_reset.set(sim_reset() + 1)
+
+    @render.ui
+    def sim_rosters():
+        sim_reset()
+        t = sim_teams()
+        def group(side, tid):
+            team = t[tid]
+            ps = sorted(team["players"], key=lambda p: (not p.get("recent", True), -p["mpg"]))
+            return ui.div(
+                ui.div(badge(team, "sm"), ui.span(f"{team['city']} {team['name']}", class_="side-name"),
+                       ui.span(f"({side})", class_="muted"), class_="side-head"),
+                ui.input_checkbox_group(f"sim_out_{side}", "Checked = out",
+                                        {str(p["id"]): player_label(p) for p in ps},
+                                        selected=[str(p["id"]) for p in ps if p["out"]]),
+                class_="side")
+        return ui.div(group("away", input.sim_away()), group("home", input.sim_home()), class_="sides")
+
+    def sim_inputs():
+        t = sim_teams()
+        home, away = t[input.sim_home()], t[input.sim_away()]
+        try:
+            oh, oa = input.sim_out_home(), input.sim_out_away()
+        except Exception:  # noqa: BLE001  roster checkboxes not created yet
+            oh = oa = None
+        if oh is None or oa is None:
+            oh = [str(p["id"]) for p in home["players"] if p["out"]]
+            oa = [str(p["id"]) for p in away["players"] if p["out"]]
+        return home, away, set(oh), set(oa)
+
+    @render.ui
+    def sim_result():
+        home, away, oh, oa = sim_inputs()
+        if home["id"] == away["id"]:
+            return ui.div("Pick two different teams.", class_="empty-note")
+        m = meta()["model"]
+        spread, rows = simulate(home, away, input.sim_neutral(), int(input.sim_b2b_home()),
+                                int(input.sim_b2b_away()), oh, oa, m["stage1"], m["no_line"])
+        p_home = ncdf(spread / m["no_line"]["sd"])
+        g = {"home": home, "away": away}
+        def pts(v):
+            return "" if abs(v) < 0.005 else f"{v:+.1f}"
+        table = ui.tags.table(
+            ui.tags.thead(ui.tags.tr(ui.tags.th("Factor"), ui.tags.th(home["abbr"]), ui.tags.th(away["abbr"]),
+                                     ui.tags.th(f"Points to {home['abbr']}"))),
+            ui.tags.tbody(*[ui.tags.tr(ui.tags.td(lbl), ui.tags.td(hv, class_="num"), ui.tags.td(av, class_="num"),
+                                       ui.tags.td(pts(v), class_="num"),
+                                       class_="subtotal" if lbl == "Base line" else None)
+                            for lbl, hv, av, v in rows]),
+            ui.tags.tfoot(ui.tags.tr(ui.tags.td(MODEL), ui.tags.td(""), ui.tags.td(""),
+                                     ui.tags.td(f"{spread:+.1f}", class_="num"))),
+            class_="breakdown")
+        return ui.div(
+            ui.div(
+                ui.div(ui.div(MODEL, class_="label"), ui.div(spread_text(g, spread), class_="big xl"),
+                       ui.div(f"Home margin {spread:+.1f}, standard error {m['no_line']['sd']:.1f} pts", class_="sub"),
+                       class_="sim-spread"),
+                ui.div(donut_svg(home, away, p_home),
+                       ui.div(ui.span(ui.span(class_="sw", style=f"background:{AWAY_COLOR}"), badge(away, "sm"),
+                                      f"{away['abbr']} {1 - p_home:.0%}", class_="key"),
+                              ui.span(ui.span(class_="sw", style=f"background:{HOME_COLOR}"), badge(home, "sm"),
+                                      f"{home['abbr']} {p_home:.0%}", class_="key"),
+                              class_="legend"),
+                       class_="sim-donut"),
+                class_="sim-top"),
+            ui.h3("Where the spread comes from"),
+            table,
+            class_="sim-result")
+
+    @render.ui
+    def sim_compare():
+        t = sim_teams()
+        home, away, oh, oa = sim_inputs()
+        rk = {r["id"]: r for r in rankings()}
+        all_t = list(t.values())
+        def wpct(rec):
+            return rec[0] / max(1, rec[0] + rec[1])
+        STATS = [  # label, value function, format, higher is better (None = no better side)
+            ("Record", lambda x: wpct(x["record"]), lambda x: f"{x['record'][0]}-{x['record'][1]}", True),
+            ("Home record", lambda x: wpct(x["home"]), lambda x: f"{x['home'][0]}-{x['home'][1]}", True),
+            ("Away record", lambda x: wpct(x["away"]), lambda x: f"{x['away'][0]}-{x['away'][1]}", True),
+            (f"{MODEL} rating", lambda x: rk[x["id"]]["rating"], lambda x: f"{rk[x['id']]['rating']:+.1f}", True),
+            ("Offensive rating", lambda x: x["stats"]["off"], lambda x: f"{x['stats']['off']:.1f}", True),
+            ("Defensive rating", lambda x: x["stats"]["def"], lambda x: f"{x['stats']['def']:.1f}", False),
+            ("Net rating", lambda x: x["feat"]["net"], lambda x: f"{x['feat']['net']:+.1f}", True),
+            ("Effective FG%", lambda x: x["stats"]["efg"], lambda x: f"{x['stats']['efg']:.1f}", True),
+            ("Opponent eFG%", lambda x: x["stats"]["d_efg"], lambda x: f"{x['stats']['d_efg']:.1f}", False),
+            ("Turnover rate", lambda x: x["stats"]["tov"], lambda x: f"{x['stats']['tov']:.1f}", False),
+            ("Forced turnover rate", lambda x: x["stats"]["d_tov"], lambda x: f"{x['stats']['d_tov']:.1f}", True),
+            ("Offensive rebound %", lambda x: x["stats"]["orb"], lambda x: f"{x['stats']['orb']:.1f}", True),
+            ("Opponent off. rebound %", lambda x: x["stats"]["d_orb"], lambda x: f"{x['stats']['d_orb']:.1f}", False),
+            ("Free throws per FGA", lambda x: x["stats"]["ftr"], lambda x: f"{x['stats']['ftr']:.1f}", True),
+            ("Opponent FT per FGA", lambda x: x["stats"]["d_ftr"], lambda x: f"{x['stats']['d_ftr']:.1f}", False),
+            ("Strength of schedule", lambda x: x["feat"]["sos"], lambda x: f"{x['feat']['sos']:+.1f}", None),
+            ("Momentum", lambda x: x["feat"]["momentum"], lambda x: f"{x['feat']['momentum']:+.1f}", True),
+        ]
+        def ordinal(n):
+            return f"{n}{'th' if 10 <= n % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"
+        rows = []
+        for label, val, fmt, high in STATS:
+            vals = sorted((val(x) for x in all_t), reverse=high is not False)
+            def cell(x, other):
+                v = val(x)
+                better = high is not None and v != val(other) and ((v > val(other)) == bool(high))
+                return ui.tags.td(ui.span(fmt(x), class_="strong" if better else None),
+                                  ui.span(ordinal(vals.index(v) + 1), class_="muted rank-of"), class_="num")
+            rows.append(ui.tags.tr(cell(away, home), ui.tags.td(label, class_="stat-name"), cell(home, away)))
+        rv_h, rv_a = roster(home["players"], oh), roster(away["players"], oa)
+        rows.append(ui.tags.tr(ui.tags.td(f"{rv_a:.1f}", class_="num"),
+                               ui.tags.td("Roster strength, players available", class_="stat-name"),
+                               ui.tags.td(f"{rv_h:.1f}", class_="num")))
+        return ui.TagList(
+            ui.tags.table(
+                ui.tags.thead(ui.tags.tr(ui.tags.th(ui.div(badge(away, "sm"), away["abbr"], class_="th-team")),
+                                         ui.tags.th(""),
+                                         ui.tags.th(ui.div(badge(home, "sm"), home["abbr"], class_="th-team")))),
+                ui.tags.tbody(*rows), class_="compare"),
+            ui.p("Ratings are per 100 possessions with recent games weighted more; rank among 30 teams is in grey, "
+                 "and the better side of each row is bold.", class_="muted"))
 
 app = App(app_ui, server)

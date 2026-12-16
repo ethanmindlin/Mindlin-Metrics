@@ -27,12 +27,34 @@
    "race_diff": 1.004714,
    "secure_diff": -0.607543
   },
+  "se": {
+   "net_edge_dc": 0.034996,
+   "rvor_edge": 0.029207,
+   "home_court": 0.128159,
+   "no_fans": 0.407553,
+   "b2b_diff": 0.240584,
+   "sos_diff": 0.102525,
+   "momentum_diff": 0.022706,
+   "eliminated_diff": 0.594803,
+   "tank_diff": 0.635808,
+   "race_diff": 0.468499,
+   "secure_diff": 0.609134
+  },
+  "n": 11979,
+  "seasons": [
+   "2016-17",
+   "2025-26"
+  ],
   "insample_sd": 13.219177369109172
  },
  "with_line": {
   "coef": {
    "my_line": 0.17974,
    "vegas_home_margin": 0.81496
+  },
+  "se": {
+   "my_line": 0.087637,
+   "vegas_home_margin": 0.079517
   },
   "sd": 13.223
  },
@@ -41,7 +63,13 @@
    "my_line": 0.963533,
    "bias_diff": -1.211447
   },
-  "sd": 13.302
+  "se": {
+   "my_line": 0.030438,
+   "bias_diff": 0.177024
+  },
+  "n": 5276,
+  "sd": 13.302,
+  "mae": 10.432
  },
  "bias": {
   "decay": 0.9,

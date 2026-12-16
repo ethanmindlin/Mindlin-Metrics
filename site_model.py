@@ -24,8 +24,13 @@ OUT = ROOT / "site_data" / "model.json"
 
 
 def ols(X, y):
-    coef, *_ = np.linalg.lstsq(X.to_numpy(float), y.to_numpy(float), rcond=None)
-    return dict(zip(X.columns, coef.round(6).tolist()))
+    """Least squares without an intercept: (coefficients, standard errors), keyed by column."""
+    A, b = X.to_numpy(float), y.to_numpy(float)
+    coef, *_ = np.linalg.lstsq(A, b, rcond=None)
+    resid = b - A @ coef
+    s2 = resid @ resid / (len(b) - A.shape[1])
+    se = np.sqrt(np.diag(s2 * np.linalg.inv(A.T @ A)))
+    return dict(zip(X.columns, coef.round(6).tolist())), dict(zip(X.columns, se.round(6).tolist()))
 
 
 def main():
@@ -34,7 +39,7 @@ def main():
 
     tr, _ = add_fold_features(past, past.iloc[:1])
     cols = MODELS[VEGAS_BASE]
-    stage1 = ols(tr[cols], tr.margin)
+    stage1, stage1_se = ols(tr[cols], tr.margin)
     resid = tr.margin - tr[cols].to_numpy(float) @ np.array([stage1[c] for c in cols])
 
     # stage 2 on the walk-forward (out-of-sample) lines
@@ -44,15 +49,20 @@ def main():
     h["my_line"] = h.game_id.map(preds.set_index("game_id")[f"{VEGAS_BASE}|1.0"])
     h["bias_diff"] = team_bias(h)
     ok = h.vegas_home_margin.notna() & h.bias_diff.notna() & h.my_line.notna()
-    with_line = ols(h.loc[ok, ["my_line", "vegas_home_margin"]], h.loc[ok, "margin"])
-    no_line = ols(h.loc[ok, ["my_line", "bias_diff"]], h.loc[ok, "margin"])
+    with_line, with_line_se = ols(h.loc[ok, ["my_line", "vegas_home_margin"]], h.loc[ok, "margin"])
+    no_line, no_line_se = ols(h.loc[ok, ["my_line", "bias_diff"]], h.loc[ok, "margin"])
     comp = pd.read_csv(RESULTS / "vegas_comparison.csv").set_index("model").rmse
 
     model = {
         "trained_through": past.season.max(),
-        "stage1": {"features": cols, "coef": stage1, "insample_sd": float(np.sqrt((resid ** 2).mean()))},
-        "with_line": {"coef": with_line, "sd": round(float(comp["my line + vegas"]), 3)},
-        "no_line": {"coef": no_line, "sd": round(float(comp["my line + team bias (no Vegas)"]), 3)},
+        "stage1": {"features": cols, "coef": stage1, "se": stage1_se, "n": int(len(tr)),
+                   "seasons": [tr.season.min(), tr.season.max()],
+                   "insample_sd": float(np.sqrt((resid ** 2).mean()))},
+        "with_line": {"coef": with_line, "se": with_line_se, "sd": round(float(comp["my line + vegas"]), 3)},
+        "no_line": {"coef": no_line, "se": no_line_se, "n": int(ok.sum()),
+                    "sd": round(float(comp["my line + team bias (no Vegas)"]), 3),
+                    "mae": round(float(pd.read_csv(RESULTS / "vegas_comparison.csv").set_index("model")
+                                       .mae["my line + team bias (no Vegas)"]), 3)},
         "bias": {"decay": 0.9, "shrink": 5.0},
     }
     OUT.parent.mkdir(exist_ok=True)
