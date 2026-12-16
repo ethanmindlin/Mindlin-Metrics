@@ -266,13 +266,31 @@ FEATURES = [
     ("race_diff", "Seeding race", "Final 20 games: 1 if within 3 games of a playoff or play-in line."),
     ("secure_diff", "Clinched", "Final 20 games: 1 once a playoff spot is locked up (rest risk)."),
 ]
-STAGE2 = [
-    ("my_line", "Base line", "The prediction from the variables above."),
-    ("bias_diff", "Vegas gap",
-     "How far the base line has been from the Vegas line in each team's games this season, recent games "
-     "counting more. If the base line keeps rating a team above Vegas, the team gets marked down."),
-]
-HOME_COLOR, AWAY_COLOR = "#257de0", "#f47230"   # reference palette slots 1 and 2
+VEGAS_GAP = ("bias_diff", "Vegas gap",
+             "How far the model's predictions have run above the Vegas line in the team's games this season, "
+             "recent games counting more. A team the model keeps rating above Vegas gets marked down.")
+VARIABLES = FEATURES[:7] + [VEGAS_GAP] + FEATURES[7:]
+
+
+def model_coefs(stage1, no_line):
+    """Coefficients (and standard errors) of the single regression the site describes:
+    each input's coefficient is its base coefficient times the my-line scale, plus the Vegas gap."""
+    c = no_line["coef"]["my_line"]
+    coefs = {k: c * v for k, v in stage1["coef"].items()}
+    ses = {k: c * v for k, v in stage1["se"].items()}
+    coefs["bias_diff"], ses["bias_diff"] = no_line["coef"]["bias_diff"], no_line["se"]["bias_diff"]
+    return coefs, ses
+def _rgb(h):
+    return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
+
+
+def matchup_colors(home, away):
+    """Each team's own color; when the two are hard to tell apart (e.g. two navies or two reds),
+    the away team's color is lightened toward white."""
+    hc, ac = TEAM_COLORS.get(home["abbr"], "#257de0"), TEAM_COLORS.get(away["abbr"], "#f47230")
+    if math.dist(_rgb(hc), _rgb(ac)) < 110:
+        ac = "#" + "".join(f"{round(v + (255 - v) * 0.55):02x}" for v in _rgb(ac))
+    return hc, ac
 
 
 def coef_txt(x):
@@ -327,7 +345,8 @@ def histogram_svg(pairs):
 
 
 def donut_svg(home, away, p_home):
-    """Win probability as a two-slice donut: home in slot-1 blue, away in slot-2 orange."""
+    """Win probability as a two-slice donut in the teams' colors."""
+    home_color, away_color = matchup_colors(home, away)
     size, r, w = 200, 78, 26
     circ = 2 * math.pi * r
     gap = 2.0
@@ -341,37 +360,34 @@ def donut_svg(home, away, p_home):
     return ui.HTML(
         f'<svg viewBox="0 0 {size} {size}" class="donut" role="img" '
         f'aria-label="{home["abbr"]} {p_home:.0%}, {away["abbr"]} {1 - p_home:.0%}">'
-        + arc(p_home, 0, HOME_COLOR, f'{home["abbr"]} wins: {p_home:.1%}')
-        + arc(1 - p_home, p_home, AWAY_COLOR, f'{away["abbr"]} wins: {1 - p_home:.1%}')
+        + arc(p_home, 0, home_color, f'{home["abbr"]} wins: {p_home:.1%}')
+        + arc(1 - p_home, p_home, away_color, f'{away["abbr"]} wins: {1 - p_home:.1%}')
         + f'<text x="{size / 2}" y="{size / 2 - 4}" text-anchor="middle" class="donut-big">{pf:.0%}</text>'
         f'<text x="{size / 2}" y="{size / 2 + 20}" text-anchor="middle" class="donut-sub">{fav["abbr"]} win</text>'
         '</svg>')
 
 
 def simulate(home, away, neutral, b2b_h, b2b_a, out_h, out_a, coef, nl):
-    """Grayson Alpha for any matchup: (home margin, breakdown rows of (label, home, away, points))."""
+    """Grayson Alpha for any matchup: (home margin, breakdown rows of (label, home, away, points)).
+    Each input's points use the combined coefficient (base coefficient x my-line scale)."""
+    c, d = nl["coef"]["my_line"], nl["coef"]["bias_diff"]
+    k = {f: c * v for f, v in coef.items()}
     fh, fa = home["feat"], away["feat"]
     rv_h, rv_a = roster(home["players"], out_h), roster(away["players"], out_a)
-    standings = sum(coef[f"{f}_diff"] * (fh[f] - fa[f]) for f in ("eliminated", "tank", "race", "secure"))
+    standings = sum(k[f"{f}_diff"] * (fh[f] - fa[f]) for f in ("eliminated", "tank", "race", "secure"))
     rows = [
-        ("Net rating", f"{fh['net']:+.1f}", f"{fa['net']:+.1f}", coef["net_edge_dc"] * (fh["net"] - fa["net"])),
-        ("Roster strength", f"{rv_h:.1f}", f"{rv_a:.1f}", coef["rvor_edge"] * (rv_h - rv_a)),
+        ("Net rating", f"{fh['net']:+.1f}", f"{fa['net']:+.1f}", k["net_edge_dc"] * (fh["net"] - fa["net"])),
+        ("Roster strength", f"{rv_h:.1f}", f"{rv_a:.1f}", k["rvor_edge"] * (rv_h - rv_a)),
         ("Home court", "neutral" if neutral else "home", "neutral" if neutral else "away",
-         0.0 if neutral else coef["home_court"]),
-        ("Back-to-back", "yes" if b2b_h else "no", "yes" if b2b_a else "no", coef["b2b_diff"] * (b2b_h - b2b_a)),
-        ("Strength of schedule", f"{fh['sos']:+.1f}", f"{fa['sos']:+.1f}", coef["sos_diff"] * (fh["sos"] - fa["sos"])),
+         0.0 if neutral else k["home_court"]),
+        ("Back-to-back", "yes" if b2b_h else "no", "yes" if b2b_a else "no", k["b2b_diff"] * (b2b_h - b2b_a)),
+        ("Strength of schedule", f"{fh['sos']:+.1f}", f"{fa['sos']:+.1f}", k["sos_diff"] * (fh["sos"] - fa["sos"])),
         ("Momentum", f"{fh['momentum']:+.1f}", f"{fa['momentum']:+.1f}",
-         coef["momentum_diff"] * (fh["momentum"] - fa["momentum"])),
+         k["momentum_diff"] * (fh["momentum"] - fa["momentum"])),
+        ("Vegas gap", f"{home['bias']:+.2f}", f"{away['bias']:+.2f}", d * (home["bias"] - away["bias"])),
         ("Late-season standings", "", "", standings),
     ]
-    base = sum(r[3] for r in rows)
-    c, d = nl["coef"]["my_line"], nl["coef"]["bias_diff"]
-    gap = d * (home["bias"] - away["bias"])
-    spread = c * base + gap
-    rows += [("Base line", "", "", base),
-             (f"Scaled by {c:.2f}", "", "", (c - 1) * base),
-             ("Vegas gap", f"{home['bias']:+.2f}", f"{away['bias']:+.2f}", gap)]
-    return spread, rows
+    return sum(r[3] for r in rows), rows
 
 
 # ---------------------------------------------------------------- layout
@@ -596,9 +612,6 @@ def server(input, output, session):
                 class_="stats"),
             ui.h3(f"Chance {g['home']['abbr']} covers each spread"),
             cover_chart(g, m_spread, m_sd),
-            ui.div(f"Chart uses {MODEL} alone (no Vegas blend), with each team's past-error adjustment. "
-                   f"Final margin modeled as normal around it with SD {m_sd:.1f} points "
-                   "(the model's out-of-sample error).", class_="muted"),
             class_="result")
 
     # ---------------------------------------------------------------- rankings page
@@ -672,9 +685,7 @@ def server(input, output, session):
         return ui.div(
             ui.div(ui.h1("Power Rankings"),
                    ui.p(f"Ranked by {MODEL}'s predicted margin against a league-average team on a neutral "
-                        "court, with no rest edge. Rating leaves out everyone listed Out or Doubtful on the "
-                        "team's latest injury report; Healthy assumes everyone plays. Click a column to sort.",
-                        class_="muted"),
+                        "court.", class_="muted"),
                    class_="card-head col"),
             ui.tags.table(
                 ui.tags.thead(ui.tags.tr(th("rank", "#"), th("team", "Team"), th("record", "Record"),
@@ -687,8 +698,8 @@ def server(input, output, session):
     def about_page():
         a = about()
         nl, s1 = a["no_line"], a["stage1"]
-        c, d = nl["coef"]["my_line"], nl["coef"]["bias_diff"]
         first, last = s1["seasons"]
+        coefs, ses = model_coefs(s1, nl)
         def coef_rows(items, coefs, ses):
             return [ui.tags.tr(ui.tags.td(ui.div(label, class_="strong"), ui.div(desc, class_="muted")),
                                ui.tags.td(fmt_coef(coefs[key]), class_="num"),
@@ -702,17 +713,11 @@ def server(input, output, session):
         return ui.TagList(
             ui.div(
                 ui.div(ui.h1(f"About {MODEL}"), class_="card-head col"),
-                ui.p(f"{MODEL} predicts each NBA game's final margin: home points minus away points. It is two "
-                     "linear regressions stacked together, and every input is something known before tip-off."),
-                ui.p(ui.span("1. Base line. ", class_="strong"),
-                     f"An ordinary least-squares regression on {s1['n']:,} regular-season games from {first} to "
-                     f"{last}, with the inputs below, each measured as home team minus away team. It is refit "
-                     "once a season, so this season's games are never used to fit it."),
-                ui.p(ui.span("2. Vegas gap. ", class_="strong"),
-                     f"{MODEL} = {c:.2f} x base line {'-' if d < 0 else '+'} {abs(d):.2f} x Vegas gap. The gap "
-                     "tracks how far the base line has drifted from the betting market on each team this "
-                     "season, so a team the base line keeps overrating gets pulled back. Vegas lines are "
-                     "inputs to this term only; the prediction itself never copies the line."),
+                ui.p(f"{MODEL} predicts each NBA game's final margin: home points minus away points. It is a "
+                     "linear regression, and every input is something known before tip-off."),
+                ui.p(ui.span("The regression. ", class_="strong"),
+                     f"Ordinary least squares on regular-season games from {first} to {last}, with the inputs "
+                     "below, each measured as home team minus away team."),
                 ui.p(ui.span("Win probability. ", class_="strong"),
                      f"Actual margins scatter around the prediction roughly like a bell curve with a standard "
                      f"deviation of {nl['sd']:.1f} points (the backtest's error), so the chance the home team "
@@ -743,12 +748,9 @@ def server(input, output, session):
                 class_="card about"),
             ui.div(
                 ui.div(ui.h2("The variables"), class_="card-head col"),
-                ui.p(f"Base line inputs, home minus away. A coefficient is the points of margin per unit: "
-                     f"for example {coef_txt(s1['coef']['home_court'])} points for playing at home.",
-                     class_="muted"),
-                ui.tags.table(head, ui.tags.tbody(*coef_rows(FEATURES, s1["coef"], s1["se"])), class_="vars"),
-                ui.h3(f"{MODEL} = base line, adjusted"),
-                ui.tags.table(head, ui.tags.tbody(*coef_rows(STAGE2, nl["coef"], nl["se"])), class_="vars"),
+                ui.p(f"Inputs are home minus away. A coefficient is the points of margin per unit: for example "
+                     f"{coef_txt(coefs['home_court'])} points for playing at home.", class_="muted"),
+                ui.tags.table(head, ui.tags.tbody(*coef_rows(VARIABLES, coefs, ses)), class_="vars"),
                 class_="card about"),
         )
 
@@ -765,11 +767,7 @@ def server(input, output, session):
         choices = team_choices()
         return ui.TagList(
             ui.div(
-                ui.div(ui.h1("Game Simulator"),
-                       ui.p(f"Pick any two teams, choose who is home, and mark players out. {MODEL} uses each "
-                            "team's current ratings; players listed Out or Doubtful on the latest injury report "
-                            "start out checked.", class_="muted"),
-                       class_="card-head col"),
+                ui.div(ui.h1("Game Simulator"), class_="card-head col"),
                 ui.div(
                     ui.input_select("sim_away", "Away team", choices, selected=str(top[1]["id"])),
                     ui.tags.button("Swap", class_="pill small swap",
@@ -847,8 +845,7 @@ def server(input, output, session):
             ui.tags.thead(ui.tags.tr(ui.tags.th("Factor"), ui.tags.th(home["abbr"]), ui.tags.th(away["abbr"]),
                                      ui.tags.th(f"Points to {home['abbr']}"))),
             ui.tags.tbody(*[ui.tags.tr(ui.tags.td(lbl), ui.tags.td(hv, class_="num"), ui.tags.td(av, class_="num"),
-                                       ui.tags.td(pts(v), class_="num"),
-                                       class_="subtotal" if lbl == "Base line" else None)
+                                       ui.tags.td(pts(v), class_="num"))
                             for lbl, hv, av, v in rows]),
             ui.tags.tfoot(ui.tags.tr(ui.tags.td(MODEL), ui.tags.td(""), ui.tags.td(""),
                                      ui.tags.td(f"{spread:+.1f}", class_="num"))),
@@ -859,9 +856,9 @@ def server(input, output, session):
                        ui.div(f"Home margin {spread:+.1f}, standard error {m['no_line']['sd']:.1f} pts", class_="sub"),
                        class_="sim-spread"),
                 ui.div(donut_svg(home, away, p_home),
-                       ui.div(ui.span(ui.span(class_="sw", style=f"background:{AWAY_COLOR}"), badge(away, "sm"),
+                       ui.div(ui.span(ui.span(class_="sw", style=f"background:{matchup_colors(home, away)[1]}"), badge(away, "sm"),
                                       f"{away['abbr']} {1 - p_home:.0%}", class_="key"),
-                              ui.span(ui.span(class_="sw", style=f"background:{HOME_COLOR}"), badge(home, "sm"),
+                              ui.span(ui.span(class_="sw", style=f"background:{matchup_colors(home, away)[0]}"), badge(home, "sm"),
                                       f"{home['abbr']} {p_home:.0%}", class_="key"),
                               class_="legend"),
                        class_="sim-donut"),
