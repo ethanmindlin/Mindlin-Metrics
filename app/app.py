@@ -422,8 +422,11 @@ def server(input, output, session):
             oa = [str(p["id"]) for p in g["players"]["away"] if p["out"]]
         spread, wp = project(g, meta()["coef_roster"], oh, oa)
         m_spread, m_sd = model_only(g, meta()["coef_roster"], meta()["model"], oh, oa)
-        base = g["spread"]
-        delta = spread - base
+        # the spread shown here is the Model alone (no Vegas blend), the same number the chart uses;
+        # its change is measured against the Model with the default players out
+        dh = [str(p["id"]) for p in g["players"]["home"] if p["out"]]
+        da = [str(p["id"]) for p in g["players"]["away"] if p["out"]]
+        delta = m_spread - model_only(g, meta()["coef_roster"], meta()["model"], dh, da)[0]
         fav = g["home"] if spread >= 0 else g["away"]
         fav_wp = wp if spread >= 0 else 1 - wp
         actual = None
@@ -432,7 +435,7 @@ def server(input, output, session):
             actual = f"Actual: {g['home']['abbr']} {m:+d}"
         return ui.div(
             ui.div(
-                ui.div(ui.div("Projected spread", class_="label"), ui.div(spread_text(g, spread), class_="big")),
+                ui.div(ui.div("Model", class_="label"), ui.div(spread_text(g, m_spread), class_="big")),
                 ui.div(ui.div("Win probability", class_="label"), ui.div(f"{fav['abbr']} {fav_wp:.0%}", class_="big")),
                 ui.div(ui.div("Change from default", class_="label"),
                        ui.div("none" if abs(delta) < 0.05 else f"{g['home']['abbr']} {delta:+.1f} pts",
