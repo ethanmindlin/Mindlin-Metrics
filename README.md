@@ -84,7 +84,7 @@ neutral court). It only reads `app/data/`, so it needs nothing but `shiny`.
 |---|---|---|
 | Past (final) | those who did not play | 0.20 x my line + 0.80 x closing Vegas line (if one was collected), else the bias version |
 | Today | Out / Doubtful on the latest official injury report, plus long absences not yet back | 0.20 x my line + 0.80 x latest Vegas line |
-| Future | nobody in the current rotation (long absences stay out) | 0.97 x my line - 1.16 x team bias |
+| Future | Out / Doubtful on each team's most recent injury report until the game's own report is out, plus long absences | 0.20 x my line + 0.80 x Vegas line once one is posted, else 0.97 x my line - 1.16 x team bias |
 
 My line is the rvor+x+s model fit on past seasons only. A long absence is a player who has not
 played for his team in its last 15 games (e.g. injured since October); he stays listed, out by

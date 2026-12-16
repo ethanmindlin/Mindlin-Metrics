@@ -4,8 +4,9 @@ name: live-update
 
 on:
   schedule:
-    - cron: "*/30 14-23 * * *"
-    - cron: "*/30 0-6 * * *"
+    # off the hour and half hour: GitHub delays or drops scheduled runs at those busy minutes
+    - cron: "7,37 14-23 * * *"
+    - cron: "7,37 0-6 * * *"
   workflow_dispatch:
 
 permissions:

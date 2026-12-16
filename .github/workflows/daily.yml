@@ -6,7 +6,7 @@ name: daily-update
 
 on:
   schedule:
-    - cron: "0 13 * * *"   # 8 a.m. ET (9 a.m. during daylight time)
+    - cron: "17 13 * * *"   # 8:17 a.m. ET (9:17 during daylight time); off the busy top of the hour
   workflow_dispatch:
 
 permissions:

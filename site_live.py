@@ -14,7 +14,8 @@ Output:
 How a game is predicted:
   final    -> players who actually played, the closing line if one was collected
   today    -> latest line, Out/Doubtful players from the latest injury report
-  future   -> no line, healthy rosters, team-bias adjustment
+  future   -> latest line if one is posted (else team-bias adjustment); Out/Doubtful players
+              from each team's most recent report until the game's own report is out
   with a line:  spread = a*my_line + b*vegas      (+ roster coef x change from toggles)
   no line:      spread = c*my_line + d*team_bias  (+ c * roster coef x change from toggles)
 
@@ -177,6 +178,18 @@ def predict(state, model, lines, injuries, scoreboard=None):
         if pd.notna(r.player_id):   # match by id too: name spellings differ between sources
             inj[r.game_id][(int(r.team_id), int(r.player_id))] = val
     live = {g["gameId"]: g for g in (scoreboard or [])}
+    # each team's most recent report (whatever game it was for): the default for games whose own
+    # report is not out yet, e.g. tomorrow's slate
+    team_last = {}
+    if len(injuries):
+        last_time = injuries.groupby("team_id").report_time.transform("max")
+        for r in injuries[injuries.report_time == last_time].itertuples():
+            val = (r.status, r.reason if isinstance(r.reason, str) else "",
+                   int(r.player_id) if pd.notna(r.player_id) else None)
+            tid = int(r.team_id)
+            team_last[(tid, r.player_name)] = val
+            if pd.notna(r.player_id):
+                team_last[(tid, int(r.player_id))] = val
     # when each (team, player) first appeared on an injury report, to spot returns from long absences
     listed = {}
     for r in injuries.itertuples():
@@ -206,9 +219,10 @@ def predict(state, model, lines, injuries, scoreboard=None):
         for side, tid in (("home", hid), ("away", aid)):
             plist = g["players"][side] if g["players"] else teams[str(tid)]["players"]
             reported = any(t == tid for t, _ in game_inj)   # this team's report is in
+            src = game_inj if reported or category == "final" else team_last
             rows = []
             for pl in plist:
-                st, reason, _ = game_inj.get((tid, pl["id"]), game_inj.get((tid, pl["name"]), ("", "", None)))
+                st, reason, _ = src.get((tid, pl["id"]), src.get((tid, pl["name"]), ("", "", None)))
                 if category == "final" and g["played"]:
                     out = not pl.get("played", True)
                 elif not pl.get("recent", True):
@@ -218,10 +232,8 @@ def predict(state, model, lines, injuries, scoreboard=None):
                     returned = st in BACK or (category == "today" and reported and not st
                                               and first is not None and first < g["tip_et"])
                     out = not returned
-                elif category in ("today", "final"):
-                    out = st in DEFAULT_OUT
                 else:
-                    out = False
+                    out = st in DEFAULT_OUT
                 rows.append({**pl, "status": st, "reason": reason, "out": out})
             sides[side] = rows
 
@@ -242,10 +254,9 @@ def predict(state, model, lines, injuries, scoreboard=None):
         my_line = g["base"] + coef_r * r_edge
         bias_diff = (bias_s[hid] / (bias_w[hid] + shrink)) - (bias_s[aid] / (bias_w[aid] + shrink))
         vegas = line.get(gid)
-        if vegas is not None and category in ("final", "today"):
+        if vegas is not None:
             mode, spread, k, sd = "with_line", a * my_line + b * vegas, 1.0, model["with_line"]["sd"]
         else:
-            vegas = vegas if category in ("final", "today") else None
             mode, spread, k, sd = "no_line", c * my_line + d * bias_diff, c, model["no_line"]["sd"]
 
         # the season's bias learns from finished games that had a line

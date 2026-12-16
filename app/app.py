@@ -133,7 +133,7 @@ def game_row(game, coef_roster, selected):
     vt = vegas_text(game)
     note = {"with_line": "Model blended with Vegas Line", "no_line": "Model"}[game["mode"]]
     if game["category"] == "future":
-        note += ", healthy rosters"
+        note += ", latest injury report"
     elif game["category"] == "final":
         note += ", players who played"
     else:
@@ -392,7 +392,8 @@ def server(input, output, session):
         explain = {
             "final": "Final: checked players are the ones who did not play. The line is the last one collected before tip-off.",
             "today": "Today: checked players are listed Out or Doubtful on the latest official injury report.",
-            "future": "Upcoming: rosters assumed healthy; the spread uses the team-bias adjustment instead of a Vegas line.",
+            "future": "Upcoming: checked players are listed Out or Doubtful on each team's most recent "
+                      "injury report, until this game's own report is out.",
         }[g["category"]]
         return ui.TagList(
             ui.div(group("away"), group("home"), class_="sides"),
