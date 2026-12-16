@@ -22,7 +22,7 @@ SEASON_WEIGHT_GRID = [1.0, 0.8, 0.6]  # weight per season of age, 1.0 = all seas
 TEST_SEASONS = SEASONS[2:]            # 2018-19 on: at least two seasons of training data
 
 COMMON = ["home_court", "no_fans", "b2b_diff", "inactive_diff", "addback_diff", "sos_diff"]
-EXTRAS = ["momentum_diff", "clutch_diff", "hustle_pc1"]
+EXTRAS = ["momentum_diff"]   # clutch and hustle were dropped: no out-of-sample signal
 
 
 def ff(s):
@@ -59,10 +59,6 @@ BLENDS = {"blend_ff+enet": ("ff_sd+x+s", "enet_dc+x+s"),
           "blend_roster+adjnet": ("roster+x+s", "adjnet+x+s")}
 
 
-def hustle_cols(g, side):
-    return sorted(c for c in g.columns if c.startswith(f"{side}_h_"))
-
-
 def add_fold_features(train, test):
     """PCA features fit on the training seasons only."""
     train, test = train.copy(), test.copy()
@@ -73,25 +69,6 @@ def add_fold_features(train, test):
     for df in (train, test):
         pcs = pca.transform((df[cols] - mu) / sd)
         df["ff_pc1"], df["ff_pc2"] = pcs[:, 0], pcs[:, 1]
-    # hustle: z-score each team rate, first principal component, home minus away
-    hc, ac = hustle_cols(train, "home"), hustle_cols(train, "away")
-    stacked = pd.concat([train[hc].set_axis(range(len(hc)), axis=1),
-                         train[ac].set_axis(range(len(ac)), axis=1)]).dropna()
-    if len(stacked) < 100:  # hustle not available for these seasons
-        for df in (train, test):
-            df["hustle_pc1"] = 0.0
-            df["clutch_diff"] = df["clutch_diff"].fillna(0.0)
-            df["roster_edge"] = df["roster_edge"].fillna(0.0)
-            df["rvor_edge"] = df["rvor_edge"].fillna(0.0)
-        return train, test
-    hmu, hsd = stacked.mean(), stacked.std()
-    hp = PCA(n_components=1).fit((stacked - hmu) / hsd)
-    for df in (train, test):
-        zh = ((df[hc].set_axis(range(len(hc)), axis=1) - hmu) / hsd).fillna(0.0)
-        za = ((df[ac].set_axis(range(len(ac)), axis=1) - hmu) / hsd).fillna(0.0)
-        df["hustle_pc1"] = hp.transform(zh)[:, 0] - hp.transform(za)[:, 0]
-    for df in (train, test):
-        df["clutch_diff"] = df["clutch_diff"].fillna(0.0)
         df["roster_edge"] = df["roster_edge"].fillna(0.0)
         df["rvor_edge"] = df["rvor_edge"].fillna(0.0)
     return train, test

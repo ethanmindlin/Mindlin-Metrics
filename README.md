@@ -43,8 +43,6 @@ about 100 KB.
 | Team box scores, margin, four-factor counts | `TeamGameLogs` (Base) | 1 per season |
 | Per-game actual and estimated ratings, possessions | `TeamGameLogs` (Advanced) | 1 per season |
 | Player games (availability, player value) | `PlayerGameLogs` | 1 per season |
-| Clutch +/- and minutes | `LeagueDashTeamClutch`, one day at a time | 1 per game day |
-| Hustle stats | `LeagueHustleStatsTeam`, one day at a time | 1 per game day |
 
 ## Features (every one uses only games before the game date)
 
@@ -64,8 +62,8 @@ about 100 KB.
   the next man up always lowers the rating. Out-of-sample RMSE 13.46 vs 13.51 for roster_edge,
   better in 8 of 9 test seasons.
 - **momentum_diff**: last-10 net rating minus season net rating.
-- **clutch_diff**: clutch +/- per 48 beyond the team's overall rate, shrunk toward 0.
-- **hustle_pc1**: first principal component of per-48 hustle rates (fit on training seasons only).
+- Clutch +/- and hustle stats were tried and dropped: together they lowered out-of-sample RMSE by
+  only 0.004, not significant.
 - **b2b_diff, rest_diff, home_court, no_fans** (2019-20 bubble and 2020-21).
 
 ## Evaluation
@@ -97,8 +95,12 @@ change in roster edge.
 | Step | Script | Where it runs | Writes (tracked in git) |
 |---|---|---|---|
 | Refit the site model (each season) | `features.py`, `models.py`, `site_model.py` | home PC | `site_data/priors.json`, `site_data/model.json` |
-| Daily: pull this season, rebuild every game's inputs | `pull_data.py --refresh-current`, `site_build.py` | GitHub Actions `daily.yml`; `update_daily.py` on the PC if stats.nba.com blocks the cloud | `site_data/state.json` |
+| Daily: pull this season, rebuild every game's inputs | `pull_data.py --refresh-current`, `site_build.py` (home PC, `update_daily.py`); in the cloud, where stats.nba.com does not answer, `cdn_pull.py`, `site_build.py --no-stats` | GitHub Actions `daily.yml`, and the PC when it runs | `site_data/state.json`, `schedule.csv` |
 | Every 30 min: Vegas lines, injury report, scores, predictions | `site_live.py` | GitHub Actions `live.yml` | `site_data/lines.csv`, `site_data/injuries.csv`, `app/data/` |
+
+`cdn_pull.py` rebuilds the season's team and player box scores from cdn.nba.com. Against
+stats.nba.com it gives the same games and players; projected lines differ by at most 0.02
+points (possessions are estimated, about 1.5 per game).
 
 Each push to GitHub makes Connect Cloud republish the app with the new data.
 

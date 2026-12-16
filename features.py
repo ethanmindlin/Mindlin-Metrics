@@ -27,9 +27,6 @@ PLAYER_PRIOR_MIN = 400  # minutes of weight on a player's prior BPM
 TEAM_MINUTES = 240.0   # regulation player-minutes per team, filled by the depth chart in rvor
 ROTATION_MPG = 12.0    # players below this (last-10 MPG) are ignored for availability
 RECENT_TEAM_GAMES = 15  # a player must have played for the team within this many team games to count as "out"
-CLUTCH_SHRINK_MIN = 30.0  # clutch minutes of shrinkage toward the team's overall rate
-HUSTLE_STATS = ["CONTESTED_SHOTS", "DEFLECTIONS", "CHARGES_DRAWN", "SCREEN_ASSISTS",
-                "LOOSE_BALLS_RECOVERED"]  # box-outs were not tracked in 2016-17
 
 EAST = {"ATL", "BOS", "BKN", "CHA", "CHI", "CLE", "DET", "IND", "MIA", "MIL", "NYK", "ORL",
         "PHI", "TOR", "WAS"}
@@ -291,60 +288,6 @@ def standings_features(t, season, current=False):
     return t[["game_id", "team_id"]].merge(out, on=["game_id", "team_id"], how="left").set_index(t.index)
 
 
-def daily_frame(season, kind):
-    files = sorted((RAW / kind / season).glob("*.csv"))
-    frames = []
-    for f in files:
-        df = pd.read_csv(f)
-        if len(df):
-            df["date"] = pd.Timestamp(f.stem)
-            frames.append(df)
-    return pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
-
-
-def clutch_feature(t, season):
-    c = daily_frame(season, "clutch")
-    out = pd.Series(np.nan, index=t.index, name="clutch")
-    if c.empty:
-        return out
-    c = c.rename(columns={"TEAM_ID": "team_id", "MIN": "cmin", "PLUS_MINUS": "cpm"})
-    m = t[["team_id", "date", "margin", "min"]].merge(
-        c[["team_id", "date", "cmin", "cpm"]], on=["team_id", "date"], how="left")
-    m.index = t.index
-    m[["cmin", "cpm"]] = m[["cmin", "cpm"]].fillna(0.0)
-    g = m.groupby(t.team_id)
-    s_cmin = g.cmin.cumsum() - m.cmin
-    s_cpm = g.cpm.cumsum() - m.cpm
-    s_pm = g.margin.cumsum() - m.margin
-    s_min = g["min"].cumsum() - m["min"]
-    rate = np.where(s_min > 0, s_pm / s_min.replace(0, np.nan), 0.0)
-    # clutch +/- per 48 clutch minutes beyond what the team's overall rate predicts, shrunk
-    out[:] = 48 * (s_cpm - rate * s_cmin) / (s_cmin + CLUTCH_SHRINK_MIN)
-    # the daily files only exist through the last pulled day
-    last = c.date.max()
-    out[t.date > last + pd.Timedelta(days=1)] = np.nan
-    return out
-
-
-def hustle_features(t, season):
-    cols = [f"h_{s.lower()}" for s in HUSTLE_STATS]
-    out = pd.DataFrame(np.nan, index=t.index, columns=cols)
-    h = daily_frame(season, "hustle")
-    if h.empty:
-        return out
-    h = h.rename(columns={"TEAM_ID": "team_id", "MIN": "hmin"})
-    h = h[["team_id", "date", "hmin"] + HUSTLE_STATS]
-    m = t[["team_id", "date"]].merge(h, on=["team_id", "date"], how="left")
-    m.index = t.index
-    m = m.fillna({c: 0.0 for c in ["hmin"] + HUSTLE_STATS})
-    g = m.groupby(t.team_id)
-    s_min = g.hmin.cumsum() - m.hmin
-    for s, c in zip(HUSTLE_STATS, cols):
-        s_stat = g[s].cumsum() - m[s]
-        out[c] = np.where(s_min >= 3 * 48, 48 * s_stat / s_min.replace(0, np.nan), np.nan)
-    return out
-
-
 # --- players: box-score BPM approximation and availability ------------------
 def player_frame(season, t, lg_pps):
     p = _read(RAW / "player_logs" / f"{season}_base.csv").rename(columns=str.lower)
@@ -489,9 +432,6 @@ def season_features(season, priors, synthetic_date=None):
     p = player_frame(season, t, lg_pps_prev or lg_pps)
     pf, player_prior_next, snap = player_features(t, p, player_prior)
     feats.append(pf)
-    if season in SEASONS:
-        feats.append(clutch_feature(t, season))
-        feats.append(hustle_features(t, season))
     tt = pd.concat(feats, axis=1)
     tt = tt.loc[:, ~tt.columns.duplicated()]
 
@@ -567,12 +507,8 @@ def to_game_rows(tt, season):
     g["roster_edge"] = h.roster - a.roster
     g["rvor_edge"] = h.rvor - a.rvor
     g["momentum_diff"] = h.momentum - a.momentum
-    g["clutch_diff"] = h.clutch - a.clutch
     for f in ["eliminated", "tank", "race", "secure"]:
         g[f"{f}_diff"] = h[f] - a[f]
-    for c in [c for c in tt.columns if c.startswith("h_")]:
-        g[f"home_{c}"] = h[c]
-        g[f"away_{c}"] = a[c]
     return g.reset_index()
 
 

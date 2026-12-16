@@ -12,27 +12,28 @@ team's state after its last game (placeholder games, see features._add_synthetic
 the schedule (home court, back-to-backs).
 
 Usage:
-    python site_build.py
+    python site_build.py              # home PC, after pull_data.py
+    python site_build.py --no-stats   # cloud, after cdn_pull.py
 """
 import json
+import sys
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
-import numpy as np
 import pandas as pd
 
 from config import CURRENT_SEASON, RAW, REQUEST_SLEEP, ROOT
-from features import REPLACEMENT, ROTATION_MPG, SYNTHETIC_PREFIX, current_state, load_priors, to_game_rows
+from features import REPLACEMENT, SYNTHETIC_PREFIX, current_state, load_priors, to_game_rows
 
 SITE = ROOT / "site_data"
 ET = ZoneInfo("America/New_York")
-SCHEDULE = RAW / "schedule" / f"{CURRENT_SEASON}.csv"
+SCHEDULE = ROOT / "site_data" / "schedule.csv"   # tracked, so the cloud has it (cdn_pull.py updates scores)
 
 
-def fetch_schedule():
+def fetch_schedule(use_stats=True):
     from nba_api.stats.endpoints import scheduleleaguev2
     import time
-    for attempt in range(4):
+    for attempt in range(4 if use_stats else 0):
         try:
             s = scheduleleaguev2.ScheduleLeagueV2(league_id="00", season=CURRENT_SEASON, timeout=60).get_data_frames()[0]
             break
@@ -66,13 +67,6 @@ def fetch_schedule():
     return out
 
 
-def hustle_pc(rates, h):
-    """First hustle principal component from team rate columns h_<stat> (see site_model.py)."""
-    z = (rates[h["stats"]].to_numpy(float) - np.array(h["mean"])) / np.array(h["sd"])
-    z = np.nan_to_num(z, nan=0.0)
-    return (z - np.array(h["pca_mean"])) @ np.array(h["loadings"])
-
-
 def base_line(X, coef):
     """Stage-1 prediction without the roster term."""
     return sum(coef[f] * X[f].astype(float) for f in coef if f != "rvor_edge")
@@ -92,8 +86,9 @@ def current_entry(r, names):
 
 def main():
     model = json.loads((SITE / "model.json").read_text())
-    coef, hust = model["stage1"]["coef"], model["hustle"]
-    sched = fetch_schedule()
+    coef = model["stage1"]["coef"]
+    no_stats = "--no-stats" in sys.argv   # cloud: stats.nba.com is unreachable, use cdn_pull.py output
+    sched = fetch_schedule(use_stats=not no_stats)
 
     today = datetime.now(ET).date()
     logs = pd.read_csv(RAW / "team_logs" / f"{CURRENT_SEASON}_base.csv", usecols=["GAME_DATE"])
@@ -106,10 +101,6 @@ def main():
 
     # ---- played games: the backtest's own features
     g = to_game_rows(tt[real], CURRENT_SEASON)
-    for side in ("home", "away"):
-        g[f"{side}_pc"] = hustle_pc(g.rename(columns=lambda c: c.replace(f"{side}_h_", "h_")), hust)
-    g["hustle_pc1"] = g.home_pc - g.away_pc
-    g["clutch_diff"] = g.clutch_diff.fillna(0.0)
     g["base"] = base_line(g, coef)
     played_base = g.set_index("game_id").base
 
@@ -129,8 +120,6 @@ def main():
     # ---- each team's current state (placeholder rows)
     cur = tt[~real].set_index("team_id")
     cur["net"] = cur.off_dc - cur.def_dc
-    cur["pc"] = hustle_pc(cur, hust)
-    cur["clutch"] = cur.clutch.fillna(0.0)
     # everyone whose latest team is this one: the recent rotation plus long absences (e.g. injured
     # since October), flagged so the site can leave them out by default until they return
     cs = snap[snap.game_id.str.startswith(SYNTHETIC_PREFIX) & (snap.cur_team == snap.team_id)]
@@ -177,7 +166,6 @@ def main():
             x = {"net_edge_dc": h.net - a.net, "home_court": 1 - r.neutral, "no_fans": 0,
                  "b2b_diff": b2b.get((r.game_id, r.home_id), 0) - b2b.get((r.game_id, r.away_id), 0),
                  "sos_diff": h.sos - a.sos, "momentum_diff": h.momentum - a.momentum,
-                 "clutch_diff": h.clutch - a.clutch, "hustle_pc1": h.pc - a.pc,
                  **{f"{f}_diff": h[f] - a[f] for f in ("eliminated", "tank", "race", "secure")}}
             entry["base"] = round(float(sum(coef[f] * x[f] for f in x)), 4)
             entry["players"] = None  # each team's current roster: teams[<id>]["players"]
@@ -187,8 +175,7 @@ def main():
 
     # ---- power-ranking inputs: every non-roster term against a league-average team, neutral court
     comp = pd.DataFrame({
-        "net_edge_dc": cur.net, "sos_diff": cur.sos, "momentum_diff": cur.momentum,
-        "clutch_diff": cur.clutch, "hustle_pc1": cur.pc})
+        "net_edge_dc": cur.net, "sos_diff": cur.sos, "momentum_diff": cur.momentum})
     comp = comp - comp.mean()
     teams_csv = pd.read_csv(SCHEDULE.with_name("teams.csv")).set_index("team_id")
     teams = {}

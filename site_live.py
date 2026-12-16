@@ -171,9 +171,11 @@ def predict(state, model, lines, injuries, scoreboard=None):
     line = lines.set_index("game_id").vegas_home_margin.to_dict() if len(lines) else {}
     inj = {}
     for r in injuries.itertuples():
-        inj.setdefault(r.game_id, {})[(int(r.team_id), r.player_name)] = (
-            r.status, r.reason if isinstance(r.reason, str) else "",
-            int(r.player_id) if pd.notna(r.player_id) else None)
+        val = (r.status, r.reason if isinstance(r.reason, str) else "",
+               int(r.player_id) if pd.notna(r.player_id) else None)
+        inj.setdefault(r.game_id, {})[(int(r.team_id), r.player_name)] = val
+        if pd.notna(r.player_id):   # match by id too: name spellings differ between sources
+            inj[r.game_id][(int(r.team_id), int(r.player_id))] = val
     live = {g["gameId"]: g for g in (scoreboard or [])}
     # when each (team, player) first appeared on an injury report, to spot returns from long absences
     listed = {}
@@ -206,7 +208,7 @@ def predict(state, model, lines, injuries, scoreboard=None):
             reported = any(t == tid for t, _ in game_inj)   # this team's report is in
             rows = []
             for pl in plist:
-                st, reason, _ = game_inj.get((tid, pl["name"]), ("", "", None))
+                st, reason, _ = game_inj.get((tid, pl["id"]), game_inj.get((tid, pl["name"]), ("", "", None)))
                 if category == "final" and g["played"]:
                     out = not pl.get("played", True)
                 elif not pl.get("recent", True):

@@ -9,78 +9,37 @@
    "b2b_diff",
    "sos_diff",
    "momentum_diff",
-   "clutch_diff",
-   "hustle_pc1",
    "eliminated_diff",
    "tank_diff",
    "race_diff",
    "secure_diff"
   ],
   "coef": {
-   "net_edge_dc": 0.280957,
-   "rvor_edge": 0.641573,
-   "home_court": 2.052792,
-   "no_fans": -1.112569,
-   "b2b_diff": -1.841985,
-   "sos_diff": 0.283331,
-   "momentum_diff": 0.039438,
-   "clutch_diff": -0.01091,
-   "hustle_pc1": 0.057629,
-   "eliminated_diff": -2.01912,
-   "tank_diff": -0.064663,
-   "race_diff": 0.965027,
-   "secure_diff": -0.587322
+   "net_edge_dc": 0.278716,
+   "rvor_edge": 0.638698,
+   "home_court": 2.05347,
+   "no_fans": -1.111605,
+   "b2b_diff": -1.839376,
+   "sos_diff": 0.28889,
+   "momentum_diff": 0.04062,
+   "eliminated_diff": -1.971653,
+   "tank_diff": -0.051857,
+   "race_diff": 1.004714,
+   "secure_diff": -0.607543
   },
-  "insample_sd": 13.21794253081348
- },
- "hustle": {
-  "stats": [
-   "h_charges_drawn",
-   "h_contested_shots",
-   "h_deflections",
-   "h_loose_balls_recovered",
-   "h_screen_assists"
-  ],
-  "mean": [
-   0.525343,
-   52.461727,
-   15.046842,
-   6.248242,
-   8.869607
-  ],
-  "sd": [
-   0.288712,
-   9.710127,
-   2.203784,
-   1.507566,
-   1.613335
-  ],
-  "pca_mean": [
-   0.0,
-   -0.0,
-   0.0,
-   0.0,
-   0.0
-  ],
-  "loadings": [
-   0.293914,
-   0.620991,
-   -0.345939,
-   0.564808,
-   0.298835
-  ]
+  "insample_sd": 13.219177369109172
  },
  "with_line": {
   "coef": {
-   "my_line": 0.199091,
-   "vegas_home_margin": 0.798557
+   "my_line": 0.17974,
+   "vegas_home_margin": 0.81496
   },
-  "sd": 13.221
+  "sd": 13.223
  },
  "no_line": {
   "coef": {
-   "my_line": 0.966876,
-   "bias_diff": -1.161864
+   "my_line": 0.963533,
+   "bias_diff": -1.211447
   },
   "sd": 13.302
  },

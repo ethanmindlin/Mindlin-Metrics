@@ -1,6 +1,7 @@
-# Each morning: pull the current season from stats.nba.com, rebuild every game's model
-# inputs and the predictions. stats.nba.com often blocks cloud servers; if it does, this
-# job stops without changing anything and update_daily.py on the home PC does the work.
+# Each morning: pull the current season, rebuild every game's model inputs and the predictions.
+# stats.nba.com usually blocks cloud servers, so when it does not answer, the box scores come
+# from cdn.nba.com instead (cdn_pull.py). update_daily.py on the home PC still refreshes
+# everything from stats.nba.com when it runs.
 name: daily-update
 
 on:
@@ -27,32 +28,37 @@ jobs:
           cache: pip
           cache-dependency-path: requirements-update.txt
       - run: pip install -r requirements-update.txt
-      - name: Restore cached daily clutch and hustle files
+      - name: Restore cached box scores
         uses: actions/cache@v4
         with:
-          path: |
-            data/raw/clutch
-            data/raw/hustle
-          key: raw-daily-${{ github.run_id }}
-          restore-keys: raw-daily-
+          path: data/raw/cdn_box
+          key: cdn-box-${{ github.run_id }}
+          restore-keys: cdn-box-
       - name: Check that stats.nba.com answers
         id: probe
         run: |
-          if python -c "
+          if timeout 60 python -c "
           from config import CURRENT_SEASON
           from nba_api.stats.endpoints import scheduleleaguev2
           scheduleleaguev2.ScheduleLeagueV2(league_id='00', season=CURRENT_SEASON, timeout=30)
           "; then echo "ok=true" >> "$GITHUB_OUTPUT"; else
             echo "ok=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::stats.nba.com did not answer from GitHub; the home PC fallback will update."
+            echo "::notice::stats.nba.com did not answer from GitHub; using cdn.nba.com box scores."
           fi
-      - name: Pull the current season and rebuild
+      - name: Pull from stats.nba.com and rebuild
         if: steps.probe.outputs.ok == 'true'
         run: |
           SEASON=$(python -c "from config import CURRENT_SEASON; print(CURRENT_SEASON)")
           python pull_data.py --seasons "$SEASON" --refresh-current
           python site_build.py
           python site_live.py
+          echo "REGEN=python site_build.py && python site_live.py" >> "$GITHUB_ENV"
+      - name: Pull from cdn.nba.com and rebuild
+        if: steps.probe.outputs.ok != 'true'
+        run: |
+          python cdn_pull.py
+          python site_build.py --no-stats
+          python site_live.py
+          echo "REGEN=python cdn_pull.py && python site_build.py --no-stats && python site_live.py" >> "$GITHUB_ENV"
       - name: Commit changed data
-        if: steps.probe.outputs.ok == 'true'
-        run: bash .github/commit_data.sh "Daily update" "python site_build.py && python site_live.py"
+        run: bash .github/commit_data.sh "Daily update" "$REGEN"

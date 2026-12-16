@@ -7,7 +7,7 @@ RAW = DATA / "raw"
 PROCESSED = DATA / "processed"
 RESULTS = ROOT / "results"
 
-# 2016-17 is the first full season of hustle stats. 2015-16 is pulled only to
+# 2016-17 is the first modeled season. 2015-16 is pulled only to
 # seed priors (last-season ratings and player values) for 2016-17.
 PRIOR_SEASON_START = 2015
 FIRST_SEASON_START = 2016

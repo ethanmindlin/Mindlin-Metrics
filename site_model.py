@@ -16,10 +16,9 @@ import json
 
 import numpy as np
 import pandas as pd
-from sklearn.decomposition import PCA
 
 from config import CURRENT_SEASON, PROCESSED, RESULTS, ROOT, season_start
-from models import MODELS, VEGAS_BASE, add_fold_features, hustle_cols, team_bias
+from models import MODELS, VEGAS_BASE, add_fold_features, team_bias
 
 OUT = ROOT / "site_data" / "model.json"
 
@@ -32,13 +31,6 @@ def ols(X, y):
 def main():
     g = pd.read_csv(PROCESSED / "games.csv")
     past = g[g.season.map(season_start) < season_start(CURRENT_SEASON)].copy()
-
-    # hustle PCA, the same construction as models.add_fold_features
-    hc, ac = hustle_cols(past, "home"), hustle_cols(past, "away")
-    stats = [c[len("home_"):] for c in hc]
-    stacked = pd.concat([past[hc].set_axis(stats, axis=1), past[ac].set_axis(stats, axis=1)]).dropna()
-    hmu, hsd = stacked.mean(), stacked.std()
-    pca = PCA(n_components=1).fit((stacked - hmu) / hsd)
 
     tr, _ = add_fold_features(past, past.iloc[:1])
     cols = MODELS[VEGAS_BASE]
@@ -59,8 +51,6 @@ def main():
     model = {
         "trained_through": past.season.max(),
         "stage1": {"features": cols, "coef": stage1, "insample_sd": float(np.sqrt((resid ** 2).mean()))},
-        "hustle": {"stats": stats, "mean": hmu.round(6).tolist(), "sd": hsd.round(6).tolist(),
-                   "pca_mean": pca.mean_.round(6).tolist(), "loadings": pca.components_[0].round(6).tolist()},
         "with_line": {"coef": with_line, "sd": round(float(comp["my line + vegas"]), 3)},
         "no_line": {"coef": no_line, "sd": round(float(comp["my line + team bias (no Vegas)"]), 3)},
         "bias": {"decay": 0.9, "shrink": 5.0},
