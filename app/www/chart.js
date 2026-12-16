@@ -18,12 +18,16 @@
     var label = d.abbr + " " + (line > 0 ? "+" : line === 0 ? "-" : "") + line.toFixed(1) +
                 ": covers " + (p * 100).toFixed(1) + "%";
     var t = g.querySelector(".cur-text"); t.textContent = label;
+    // the label is drawn larger on phones (styles.css), so size its box from the font
+    var fs = parseFloat(getComputedStyle(t).fontSize) || 12, bh = fs + 10;
     var w = t.getComputedTextLength() + 14;
     var bx = x + 10 + w > d.W - d.R ? x - 10 - w : x + 10;   // keep the label inside the plot
-    var by = Math.min(Math.max(y - 30, d.T), d.H - d.B - 22);
+    bx = Math.max(bx, d.L);
+    var by = Math.min(Math.max(y - bh - 8, d.T), d.H - d.B - bh);
     var box = g.querySelector(".cur-box");
     box.setAttribute("x", bx); box.setAttribute("y", by); box.setAttribute("width", w);
-    t.setAttribute("x", bx + 7); t.setAttribute("y", by + 15);
+    box.setAttribute("height", bh);
+    t.setAttribute("x", bx + 7); t.setAttribute("y", by + fs + 3);
   }
   document.addEventListener("pointermove", function (evt) {
     var svg = evt.target.closest && evt.target.closest("svg.cover-chart");

@@ -205,7 +205,7 @@ def cover_chart(game, spread, sd):
         parts.append(f'<line x1="{L}" x2="{W - R}" y1="{py(p):.1f}" y2="{py(p):.1f}" class="grid"/>'
                      f'<text x="{L - 8}" y="{py(p) + 4:.1f}" class="axis" text-anchor="end">{p:.0%}</text>')
     for x in range(30, -31, -10):
-        parts.append(f'<text x="{px(x):.1f}" y="{H - B + 18}" class="axis" text-anchor="middle">'
+        parts.append(f'<text x="{px(x):.1f}" y="{H - B + 18}" class="axis axis-x" text-anchor="middle">'
                      f'{"+" if x > 0 else ""}{x}</text>')
     parts.append(f'<text x="{(L + W - R) / 2}" y="{H - 4}" class="axis-title" text-anchor="middle">'
                  f'{abbr} spread</text>')
@@ -502,7 +502,7 @@ def server(input, output, session):
             team = {"abbr": r["abbr"], "id": r["id"]}
             rows.append(ui.tags.tr(
                 ui.tags.td(str(place[keys[col](r)]), class_="rank"),
-                ui.tags.td(ui.div(badge(team, "sm"), ui.span(f"{r['city']} {r['name']}", class_="side-name"),
+                ui.tags.td(ui.div(badge(team, "sm"), ui.span(ui.span(f"{r['city']} ", class_="city"), r["name"], class_="side-name"),
                                   class_="side-head")),
                 ui.tags.td(r["record"], class_="num"),
                 ui.tags.td(f"{r['rating']:+.1f}", class_="num strong"),
