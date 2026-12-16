@@ -2,7 +2,7 @@
 
 NBA game-margin predictor built on `nba_api` (stats.nba.com), regular seasons 2016-17 to now.
 
-**Website:** [Mindlin Metrics on Posit Connect Cloud](https://connect.posit.cloud/eem38/content/01a27bf5-ff73-9814-6eef-5d376c9b3748): tonight's games, spreads, win probabilities and power rankings, updated through the day.
+**Website:** [01a27bf5-ff73-9814-6eef-5d376c9b3748.share.connect.posit.cloud](https://01a27bf5-ff73-9814-6eef-5d376c9b3748.share.connect.posit.cloud/): tonight's games, spreads, win probabilities and power rankings, updated through the day.
 
 ## Pipeline
 
