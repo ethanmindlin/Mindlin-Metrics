@@ -75,12 +75,19 @@ def hustle_pc(rates, h):
 
 def base_line(X, coef):
     """Stage-1 prediction without the roster term."""
-    return sum(coef[f] * X[f].astype(float) for f in coef if f != "roster_edge")
+    return sum(coef[f] * X[f].astype(float) for f in coef if f != "rvor_edge")
 
 
 def player_entry(r, names):
     return {"id": int(r.player_id), "name": names.get(int(r.player_id), str(r.player_id)),
             "value": round(float(r.value), 2), "mpg": round(float(r.mpg), 1)}
+
+
+def current_entry(r, names):
+    """A player on a team's current list: also games played for the team this season, his last
+    game, and whether he has played within the recent window (False = long absence)."""
+    return {**player_entry(r, names), "gp": int(r.c_games), "last": str(pd.Timestamp(r.last_date).date()),
+            "recent": bool(r.recent)}
 
 
 def main():
@@ -124,8 +131,11 @@ def main():
     cur["net"] = cur.off_dc - cur.def_dc
     cur["pc"] = hustle_pc(cur, hust)
     cur["clutch"] = cur.clutch.fillna(0.0)
-    cs = snap[snap.game_id.str.startswith(SYNTHETIC_PREFIX) & snap.recent]
-    healthy = {tid: sorted((player_entry(r, names) for r in grp.itertuples()), key=lambda d: -d["mpg"])
+    # everyone whose latest team is this one: the recent rotation plus long absences (e.g. injured
+    # since October), flagged so the site can leave them out by default until they return
+    cs = snap[snap.game_id.str.startswith(SYNTHETIC_PREFIX) & (snap.cur_team == snap.team_id)]
+    healthy = {tid: sorted((current_entry(r, names) for r in grp.itertuples()),
+                           key=lambda d: (not d["recent"], -d["mpg"]))
                for tid, grp in cs.groupby("team_id")}
 
     # ---- every scheduled game
@@ -195,7 +205,7 @@ def main():
 
     state = {"season": CURRENT_SEASON, "built_at": datetime.now(ET).isoformat(timespec="seconds"),
              "state_date": str(synthetic), "last_game_in_data": str(last_logged),
-             "coef_roster": coef["roster_edge"], "teams": teams, "games": games}
+             "coef_roster": coef["rvor_edge"], "teams": teams, "games": games}
     SITE.mkdir(exist_ok=True)
     (SITE / "state.json").write_text(json.dumps(state, separators=(",", ":")))
     n_played = sum(gm["played"] for gm in games)

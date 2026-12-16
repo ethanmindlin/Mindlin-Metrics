@@ -42,6 +42,8 @@ BASE_MODELS = {
     "enet_dc": ["enet_edge_dc"] + COMMON,
     "adjnet": ["adjnet_edge"] + [c for c in COMMON if c != "sos_diff"],
     "roster": ["net_edge_dc", "roster_edge", "home_court", "no_fans", "b2b_diff", "sos_diff"],
+    # same, with the roster term as value over replacement on a depth chart (features.py, rvor)
+    "rvor": ["net_edge_dc", "rvor_edge", "home_court", "no_fans", "b2b_diff", "sos_diff"],
 }
 STANDINGS = ["eliminated_diff", "tank_diff", "race_diff", "secure_diff"]
 
@@ -80,6 +82,7 @@ def add_fold_features(train, test):
             df["hustle_pc1"] = 0.0
             df["clutch_diff"] = df["clutch_diff"].fillna(0.0)
             df["roster_edge"] = df["roster_edge"].fillna(0.0)
+            df["rvor_edge"] = df["rvor_edge"].fillna(0.0)
         return train, test
     hmu, hsd = stacked.mean(), stacked.std()
     hp = PCA(n_components=1).fit((stacked - hmu) / hsd)
@@ -90,6 +93,7 @@ def add_fold_features(train, test):
     for df in (train, test):
         df["clutch_diff"] = df["clutch_diff"].fillna(0.0)
         df["roster_edge"] = df["roster_edge"].fillna(0.0)
+        df["rvor_edge"] = df["rvor_edge"].fillna(0.0)
     return train, test
 
 
@@ -152,7 +156,7 @@ def final_fit(g, name, decay):
     return m, resid_sd
 
 
-VEGAS_BASE = "roster+x+s"
+VEGAS_BASE = "rvor+x+s"
 BIAS_DECAY = 0.9     # per team game
 BIAS_SHRINK = 5.0    # games of weight pulling the bias toward 0
 

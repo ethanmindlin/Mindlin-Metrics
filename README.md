@@ -57,7 +57,12 @@ about 100 KB.
   team's minutes-weighted sum equals its net rating), shrunk toward last season's value.
 - **inactive_diff / addback_diff**: (value - replacement) x MPG/48 for rotation players who are out,
   and for returning players scaled by the share of games they missed.
-- **roster_edge**: minutes-weighted value of the players who actually played.
+- **roster_edge**: minutes-weighted value of the players who actually played (the older roster term).
+- **rvor_edge**: value over replacement on a depth chart. The 240 minutes go to the players in order
+  of minutes per game, each up to his own MPG; minutes nobody covers go to a replacement-level (-2)
+  player. Each player adds (value + 2) x minutes / 48. Unlike the average, losing anyone better than
+  the next man up always lowers the rating. Out-of-sample RMSE 13.46 vs 13.51 for roster_edge,
+  better in 8 of 9 test seasons.
 - **momentum_diff**: last-10 net rating minus season net rating.
 - **clutch_diff**: clutch +/- per 48 beyond the team's overall rate, shrunk toward 0.
 - **hustle_pc1**: first principal component of per-48 hustle rates (fit on training seasons only).
@@ -77,11 +82,13 @@ neutral court). It only reads `app/data/`, so it needs nothing but `shiny`.
 
 | Game | Players counted as out | Spread |
 |---|---|---|
-| Past (final) | those who did not play | 0.12 x my line + 0.87 x closing Vegas line (if one was collected), else the bias version |
-| Today | Out / Doubtful on the latest official injury report | 0.12 x my line + 0.87 x latest Vegas line |
-| Future | nobody (healthy) | 0.96 x my line - 1.15 x team bias |
+| Past (final) | those who did not play | 0.20 x my line + 0.80 x closing Vegas line (if one was collected), else the bias version |
+| Today | Out / Doubtful on the latest official injury report, plus long absences not yet back | 0.20 x my line + 0.80 x latest Vegas line |
+| Future | nobody in the current rotation (long absences stay out) | 0.97 x my line - 1.16 x team bias |
 
-My line is the roster+x+s model fit on past seasons only. Team bias is the recency-weighted
+My line is the rvor+x+s model fit on past seasons only. A long absence is a player who has not
+played for his team in its last 15 games (e.g. injured since October); he stays listed, out by
+default, until the report lists him Available or Probable or drops him after listing him. Team bias is the recency-weighted
 average of (my line - Vegas) over the current season's finished games with a line. Win and
 cover probabilities treat the final margin as normal around the spread, with the model's
 out-of-sample RMSE as the SD. Toggling players changes the spread by roster coefficient x

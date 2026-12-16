@@ -4,7 +4,7 @@ Reads data/meta.json, rankings.json and games/<date>.json, written by site_live.
 baseline spread plus the player values it was built from, so toggling a player in or
 out re-computes the roster term here:
     spread = baseline + k * roster_coef * (roster edge now - roster edge at baseline)
-    roster = 5 * sum(value * mpg) / sum(mpg) over available players
+    roster = sum((value + 2) * minutes / 48), minutes filled down the depth chart to 240
 """
 import json
 import math
@@ -36,10 +36,20 @@ def ncdf(x):
     return 0.5 * (1 + math.erf(x / math.sqrt(2)))
 
 
+REPLACEMENT = -2.0
+
+
 def roster(players, out_ids):
-    avail = [p for p in players if str(p["id"]) not in out_ids]
-    m = sum(p["mpg"] for p in avail)
-    return 5 * sum(p["value"] * p["mpg"] for p in avail) / m if m else 0.0
+    """Value over replacement on a depth chart (features.py, rvor): the 240 minutes go to the
+    available players in order of minutes per game, each up to his own mpg; minutes nobody
+    covers go to a replacement-level player (worth 0 here)."""
+    avail = sorted((p for p in players if str(p["id"]) not in out_ids), key=lambda p: -p["mpg"])
+    left, total = 240.0, 0.0
+    for p in avail:
+        mins = min(p["mpg"], left)
+        total += (p["value"] - REPLACEMENT) * mins / 48
+        left -= mins
+    return total
 
 
 def project(game, coef_roster, out_home=None, out_away=None):
@@ -161,9 +171,19 @@ def player_label(p):
     played = ""
     if "played" in p:
         played = ui.span("played" if p["played"] else "did not play", class_="muted")
+    if p.get("recent", True):
+        usage = f"{p['mpg']:.0f} mpg"
+    else:
+        last = datetime.strptime(p["last"], "%Y-%m-%d").strftime("%b %d").replace(" 0", " ")
+        usage = f"{p['gp']} GP, {p['mpg']:.0f} mpg, last played {last}"
+    worth = p.get("worth")
+    worth_txt = f", worth {worth:+.1f} pts" if worth is not None else ""
     return ui.span(ui.span(p["name"], class_="pname"), chip,
-                   ui.span(f"{p['mpg']:.0f} mpg, value {p['value']:+.1f}", class_="muted"), played,
-                   class_="plabel")
+                   ui.span(usage + worth_txt, class_="muted",
+                           title=f"Box-score value {p['value']:+.1f} per 100 possessions (0 = average player, "
+                                 "-2 = replacement level). Worth = how much the projected margin moves "
+                                 "if he plays instead of sitting."),
+                   played, class_="plabel")
 
 
 def cover_chart(game, spread, sd):
@@ -459,7 +479,8 @@ def server(input, output, session):
                 items.append(ui.span(
                     ui.span(p["name"], class_="pname"),
                     ui.span(p["status"], class_=f"chip {STATUS_CLASS.get(p['status'], '')}"),
-                    ui.span(f"{p['mpg']:.0f} mpg" if p["mpg"] else "no minutes", class_="muted"),
+                    ui.span((f"{p['gp']} GP, {p['mpg']:.0f} mpg" if p.get("gp", 0) < 10 else f"{p['mpg']:.0f} mpg")
+                            if p["mpg"] else "has not played", class_="muted"),
                     class_="out-item"))
             when = datetime.strptime(r["report"], "%Y-%m-%d %H:%M")
             return ui.tags.td(ui.div(*items, class_="out-list"),

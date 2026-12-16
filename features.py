@@ -24,6 +24,7 @@ DECAY = 0.97           # per-game decay for the "decay" ratings (half-life ~23 g
 ADJ_ALPHA = 10.0       # ridge penalty (in games) pulling adjusted net ratings toward the prior
 REPLACEMENT = -2.0     # replacement-level BPM
 PLAYER_PRIOR_MIN = 400  # minutes of weight on a player's prior BPM
+TEAM_MINUTES = 240.0   # regulation player-minutes per team, filled by the depth chart in rvor
 ROTATION_MPG = 12.0    # players below this (last-10 MPG) are ignored for availability
 RECENT_TEAM_GAMES = 15  # a player must have played for the team within this many team games to count as "out"
 CLUTCH_SHRINK_MIN = 30.0  # clutch minutes of shrinkage toward the team's overall rate
@@ -424,6 +425,13 @@ def player_features(t, p, prior_val):
     pl["rv"] = pl.value * pl.w
     roster = pl.groupby(["game_id", "team_id"]).rv.sum().rename("roster")
     feats = feats.join(roster, how="outer")
+    # value over replacement with a depth chart: the 240 minutes go to the players in order of
+    # minutes per game (each up to his own mpg); minutes nobody covers go to replacement level
+    pl = pl.sort_values(["game_id", "team_id", "mpg"], ascending=[True, True, False])
+    before = pl.groupby(["game_id", "team_id"]).mpg.cumsum() - pl.mpg
+    pl["alloc"] = (TEAM_MINUTES - before).clip(lower=0, upper=pl.mpg)
+    pl["vor"] = (pl.value - REPLACEMENT) * pl.alloc / 48
+    feats = feats.join(pl.groupby(["game_id", "team_id"]).vor.sum().rename("rvor"), how="outer")
 
     out = t[["game_id", "team_id"]].merge(feats.reset_index(), on=["game_id", "team_id"], how="left")
     out = out.fillna({"inactive": 0.0, "addback": 0.0}).set_index(t.index)
@@ -441,7 +449,7 @@ def player_features(t, p, prior_val):
     next_prior = (bpm * agg.c_min + REPLACEMENT * 500) / (agg.c_min + 500)
     snap["in_pool"] = in_pool
     snap["recent"] = (snap.cur_team == snap.team_id) & (snap.last_date >= snap.cutoff_date)
-    return out[["inactive", "addback", "roster"]], next_prior.to_dict(), snap
+    return out[["inactive", "addback", "roster", "rvor"]], next_prior.to_dict(), snap
 
 
 # --- assemble ---------------------------------------------------------------
@@ -557,6 +565,7 @@ def to_game_rows(tt, season):
     g["inactive_diff"] = h.inactive - a.inactive
     g["addback_diff"] = h.addback - a.addback
     g["roster_edge"] = h.roster - a.roster
+    g["rvor_edge"] = h.rvor - a.rvor
     g["momentum_diff"] = h.momentum - a.momentum
     g["clutch_diff"] = h.clutch - a.clutch
     for f in ["eliminated", "tank", "race", "secure"]:

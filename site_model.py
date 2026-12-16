@@ -1,6 +1,6 @@
 """Fit the models the website uses and save them to site_data/model.json.
 
-Stage 1 ("my line"): the best backtest model, roster+x+s, fit on every completed season
+Stage 1 ("my line"): the best backtest model, rvor+x+s, fit on every completed season
 before the current one, so current-season predictions are out of sample.
 Stage 2, fit on past games' out-of-sample lines (results/oos_predictions.csv):
   with a Vegas line:     margin ~ my_line + vegas
