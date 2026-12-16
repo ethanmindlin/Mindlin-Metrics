@@ -239,6 +239,8 @@ app_ui = ui.page_fluid(
     ui.head_content(
         ui.tags.title("Mindlin Metrics"),
         ui.tags.meta(name="viewport", content="width=device-width, initial-scale=1"),
+        # the page is English; without this Chrome guesses (often Hungarian) and offers to translate
+        ui.tags.meta(name="google", content="notranslate"),
         ui.include_css(HERE / "www" / "styles.css"),
         ui.include_js(HERE / "www" / "chart.js"),
     ),
@@ -251,6 +253,7 @@ app_ui = ui.page_fluid(
     ui.div(ui.div(ui.span("Mindlin", class_="b1"), ui.span(" Metrics", class_="b2"), class_="brand small"),
            ui.output_text("updated", inline=True), class_="footer"),
     class_="app",
+    lang="en",
 )
 
 
@@ -468,6 +471,13 @@ def server(input, output, session):
                 "record": win_pct, "rating": lambda r: r["rating"],
                 "healthy": lambda r: r["rating_healthy"], "out": n_out}
         data = sorted(rankings(), key=keys[col], reverse=desc)
+        # "#" ranks teams by the sorted column, counted from that column's first-click direction
+        # (best rating, most wins, most minutes out first; teams A-Z); ties share a number
+        first_desc = col != "team"
+        vals = sorted((keys[col](r) for r in data), reverse=first_desc)
+        place = {}
+        for i, v in enumerate(vals, 1):
+            place.setdefault(v, i)
 
         def out_cell(r):
             if r["report"] is None:
@@ -491,7 +501,7 @@ def server(input, output, session):
         for r in data:
             team = {"abbr": r["abbr"], "id": r["id"]}
             rows.append(ui.tags.tr(
-                ui.tags.td(str(r["rank"]), class_="rank"),
+                ui.tags.td(str(place[keys[col](r)]), class_="rank"),
                 ui.tags.td(ui.div(badge(team, "sm"), ui.span(f"{r['city']} {r['name']}", class_="side-name"),
                                   class_="side-head")),
                 ui.tags.td(r["record"], class_="num"),
