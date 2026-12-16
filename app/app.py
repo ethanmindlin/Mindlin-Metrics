@@ -1,4 +1,4 @@
-"""Mindlin Metrics: NBA games and power rankings (Shiny for Python).
+"""Mindlin's Metrics: NBA games and power rankings (Shiny for Python).
 
 Reads data/meta.json, rankings.json and games/<date>.json, written by site_live.py. Each game carries the model's
 baseline spread plus the player values it was built from, so toggling a player in or
@@ -237,20 +237,20 @@ def cover_chart(game, spread, sd):
 
 app_ui = ui.page_fluid(
     ui.head_content(
-        ui.tags.title("Mindlin Metrics"),
+        ui.tags.title("Mindlin's Metrics"),
         ui.tags.meta(name="viewport", content="width=device-width, initial-scale=1"),
         # the page is English; without this Chrome guesses (often Hungarian) and offers to translate
         ui.tags.meta(name="google", content="notranslate"),
         ui.include_css(HERE / "www" / "styles.css"),
         ui.include_js(HERE / "www" / "chart.js"),
     ),
-    ui.div(ui.div(ui.span("Mindlin", class_="b1"), ui.span(" Metrics", class_="b2"), class_="brand"),
+    ui.div(ui.div(ui.span("Mindlin's", class_="b1"), ui.span(" Metrics", class_="b2"), class_="brand"),
            class_="topbar"),
     ui.div(*[ui.span(s, class_="sport" + (" active" if s == "NBA" else " soon"),
                      title=None if s == "NBA" else "Coming soon") for s in SPORTS], class_="sportbar"),
     ui.div(ui.output_ui("page_tabs"), class_="wrap"),
     ui.div(ui.output_ui("page"), class_="wrap"),
-    ui.div(ui.div(ui.span("Mindlin", class_="b1"), ui.span(" Metrics", class_="b2"), class_="brand small"),
+    ui.div(ui.div(ui.span("Mindlin's", class_="b1"), ui.span(" Metrics", class_="b2"), class_="brand small"),
            ui.output_text("updated", inline=True), class_="footer"),
     class_="app",
     lang="en",
@@ -367,7 +367,7 @@ def server(input, output, session):
                        class_="strip"),
                    class_="card"),
             ui.div(ui.div(ui.h2(cur.strftime("%A, %B %d, %Y").replace(" 0", " ")),
-                          ui.span("Predictions: Mindlin Metrics model", class_="muted"), class_="card-head"),
+                          ui.span("Predictions: Mindlin's Metrics model", class_="muted"), class_="card-head"),
                    *body, class_="card"),
         )
 

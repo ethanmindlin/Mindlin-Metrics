@@ -1,4 +1,4 @@
-"""Shared paths and season settings for the Mindlin Metrics game predictor."""
+"""Shared paths and season settings for the Mindlin's Metrics game predictor."""
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent

@@ -1,4 +1,4 @@
-# Mindlin-Metrics
+# Mindlin's Metrics
 
 NBA game-margin predictor built on `nba_api` (stats.nba.com), regular seasons 2016-17 to now.
 
