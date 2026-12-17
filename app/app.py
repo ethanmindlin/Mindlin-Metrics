@@ -1060,28 +1060,25 @@ def server(input, output, session):
                            ui.tags.td(weights(key)), ui.tags.td(picked(key), class_="num"))
                 for key, title, _ in AWARD_INFO]
         steps = [
-            ("What is being predicted. ", "For every season since 1996-97, each award's target is every "
-             "candidate's share of all ballot points that season, including the candidates who got none. "
-             "Shares within a season add up to 100%."),
-            ("The regression. ", "A conditional logit (multinomial logistic regression across a season's "
-             "candidates). Each player gets a score, a weighted sum of his standardized stats, and his "
-             "predicted share is e^score divided by the sum of e^score over that season's candidates. "
-             "Because the vote is split within each season, competition is built in: the same stat line "
-             "earns a big share against a weak field and a small one against a strong field."),
-            ("Fitting. ", f"The weights maximize the likelihood of the actual shares: the sum over seasons and "
-             f"candidates of actual share \u00D7 log(predicted share), with each season weighted by "
-             f"0.5^(seasons ago / {hl}), so recent voting counts more. Seasons {first} to {last}. This beat a "
-             "linear regression on vote share for every award (MVP: 67% of winners picked vs. 53%)."),
-            ("Testing. ", "Leave one season out: each past season is predicted by a model fit on every other "
-             "season, never its own vote. Those are the past ladders on this page."),
-            ("From shares to ballots. ", "4,000 ballots are simulated: each voter picks first place with "
-             "chances equal to the predicted shares, then second from who is left, and so on, scoring "
-             "10-7-5-3-1 for MVP and 5-3-1 for the others. Projected is each player's expected share of "
-             "those points."),
-            ("Inputs. ", "All from box scores, so the ladders update every morning: WAR (wins above "
-             "replacement, from box plus/minus and minutes), team win %, and per-game stats measured in "
-             "standard deviations from the season's candidates. Early in the season box plus/minus is "
-             "blended with last season's."),
+            ("What it predicts. ", f"Each player's share of all the ballot points cast for an award. The model "
+             f"learned from every vote from {first} to {last}: each season's candidates, their stats, and the "
+             "share of points each one actually got (most got none)."),
+            ("How it works. ", "Every player gets a score: his stats multiplied by the weights below and added "
+             "up. The vote is then split among that season's candidates by score, with a higher score getting a "
+             "much bigger slice (a logistic regression across each season's candidates). Because it is a "
+             "split, the field matters: the same stat line wins easily against weak competition and gets a "
+             "small slice against strong competition."),
+            ("How the weights were set. ", f"They are the weights that best reproduce the actual votes, with "
+             f"recent seasons counting more (a season {hl} years back counts half). This picked more winners "
+             "than a straight regression on vote share for every award (MVP: 67% vs. 53%)."),
+            ("From odds to ballots. ", "4,000 voters are simulated, each filling out a ballot from those odds "
+             "(10-7-5-3-1 points for MVP, 5-3-1 for the others). Projected is each player's average share of "
+             "the points."),
+            ("Checking it. ", "Each past season on this page is predicted by a model that never saw that "
+             "season's vote, so the highlighted winners are a fair test."),
+            ("Inputs. ", "Box scores only, refreshed every morning. WAR estimates the wins a player adds over a "
+             "replacement-level player, and per-game stats are measured against the season's other "
+             "candidates."),
         ]
         return ui.div(
             ui.div(ui.h2("Methodology"), class_="card-head col"),
