@@ -1060,17 +1060,16 @@ def server(input, output, session):
                            ui.tags.td(weights(key)), ui.tags.td(picked(key), class_="num"))
                 for key, title, _ in AWARD_INFO]
         steps = [
-            ("What it predicts. ", f"Each player's share of all the ballot points cast for an award. The model "
-             f"learned from every vote from {first} to {last}: each season's candidates, their stats, and the "
-             "share of points each one actually got (most got none)."),
-            ("How it works. ", "Every player gets a score: his stats multiplied by the weights below and added "
-             "up. The vote is then split among that season's candidates by score, with a higher score getting a "
-             "much bigger slice (a logistic regression across each season's candidates). Because it is a "
-             "split, the field matters: the same stat line wins easily against weak competition and gets a "
-             "small slice against strong competition."),
+            ("What it predicts. ", f"Each player's share of all the ballot points cast for an award, learned "
+             f"from the actual vote splits from {first} to {last}. Every player gets a score: his stats "
+             "multiplied by the weights below and added up. The vote is then split among that season's "
+             "candidates by score, with a higher score getting a much bigger slice (a logistic regression "
+             "across each season's candidates). Because it is a split, the field matters: the same stat line "
+             "wins easily against weak competition and gets a small slice against strong competition."),
             ("How the weights were set. ", f"They are the weights that best reproduce the actual votes, with "
              f"recent seasons counting more (a season {hl} years back counts half). This picked more winners "
-             "than a straight regression on vote share for every award (MVP: 67% vs. 53%)."),
+             "than a straight regression on vote share for every award (MVP: the winner picked 67% of the "
+             "time vs. 53%)."),
             ("From odds to ballots. ", "4,000 voters are simulated, each filling out a ballot from those odds "
              "(10-7-5-3-1 points for MVP, 5-3-1 for the others). Projected is each player's average share of "
              "the points."),
