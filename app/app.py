@@ -435,22 +435,24 @@ def hist_distance(a, b, mode, style, custom):
     return math.sqrt((rms(style) ** 2 + rms(["net"]) ** 2) / 2)
 
 
-def hist_map_svg(h, sel, near, style):
-    """Every team-season by play style difference from the selected team (x) and standardized net
-    rating (y); the selected team as its logo at x = 0, its closest matches in blue. Clicking a dot
-    selects that team."""
+def hist_map_svg(h, sel, near, xkey):
+    """Every team-season by one chosen stat (x) and net rating (y), both standardized within the
+    season; the selected team as its logo, its closest matches in blue. Clicking a dot selects it."""
     W, H, L, R, T, B = 760, 440, 46, 16, 16, 52
     teams = h["teams"]
-    sdist = {t["key"]: hist_distance(sel, t, "style", style, None) for t in teams}
-    xlo, xhi = -0.25, max(2, math.ceil(max(sdist.values()) * 2) / 2)   # room for the logo at 0
+    meta_ = {st["key"]: st for st in h["stats"]}[xkey]
+    sdist = {t["key"]: t["z"][xkey] for t in teams}
+    xlo = max(-4, math.floor(min(sdist.values())))
+    xhi = min(4, math.ceil(max(sdist.values())))
     ylo, yhi = -3.5, 3.5
     pw, ph = W - L - R, H - T - B
     def px(v):
-        return L + (v - xlo) / (xhi - xlo) * pw
+        return L + (max(xlo, min(xhi, v)) - xlo) / (xhi - xlo) * pw
     def py(v):
         return T + ph * (1 - (max(ylo, min(yhi, v)) - ylo) / (yhi - ylo))
     def tip(t):
-        return (f'{t["season"]} {t["name"]}, {t["w"]}-{t["l"]}, net rating {t["raw"]["net"]:+.1f}')
+        return (f'{t["season"]} {t["name"]}, {t["w"]}-{t["l"]}, net rating {t["raw"]["net"]:+.1f}, '
+                f'{meta_["label"].lower()} {fmt_stat(t["raw"][xkey], meta_["fmt"])}')
     parts = [f'<svg viewBox="0 0 {W} {H}" class="chart hmap" role="img" aria-label="Map of every team-season '
              'by play style and success" onclick="const k=event.target.dataset.k;'
              'if(k)Shiny.setInputValue(\'hist_pick\',k,{priority:\'event\'})">']
@@ -458,18 +460,19 @@ def hist_map_svg(h, sel, near, style):
         parts.append(f'<line x1="{L}" x2="{W - R}" y1="{py(v):.1f}" y2="{py(v):.1f}" class="grid{" zero" if v == 0 else ""}"/>'
                      f'<text x="{L - 6}" y="{py(v) + 4:.1f}" class="axis" text-anchor="end">{v:+d}</text>'
                      .replace(">+0<", ">0<"))
-    v = 0.0
-    while v <= xhi + 1e-9:
-        parts.append(f'<text x="{px(v):.1f}" y="{H - B + 16}" class="axis" text-anchor="middle">{v:g}</text>')
-        v += 0.5
+    for v in range(xlo, xhi + 1):
+        parts.append(f'<line x1="{px(v):.1f}" x2="{px(v):.1f}" y1="{T}" y2="{H - B}" class="grid{" zero" if v == 0 else ""}"/>'
+                     f'<text x="{px(v):.1f}" y="{H - B + 16}" class="axis" text-anchor="middle">{v:+d}</text>'
+                     .replace(">+0<", ">0<"))
     near_keys = {t["key"] for t, _ in near}
     for t in teams:
         if t["key"] in near_keys or t["key"] == sel["key"]:
             continue
         parts.append(f'<circle cx="{px(sdist[t["key"]]):.1f}" cy="{py(t["y"]):.1f}" r="3" class="hd" '
-                     f'data-k="{t["key"]}"><title>{tip(t)}, style difference {sdist[t["key"]]:.2f}</title></circle>')
-    sx, sy = px(0), py(sel["y"])
-    taken = [(sx - 21, sy - 21, sx + 21, sy + 21)]   # the logo, then each placed label
+                     f'data-k="{t["key"]}"><title>{tip(t)}</title></circle>')
+    sx, sy = px(sdist[sel["key"]]), py(sel["y"])
+    taken = [(sx - 17, sy - 17, sx + 17, sy + 17)]   # the logo, the blue dots, then each placed label
+    taken += [(px(sdist[t["key"]]) - 6, py(t["y"]) - 6, px(sdist[t["key"]]) + 6, py(t["y"]) + 6) for t, _ in near]
     labels = []
     for i, (t, d) in enumerate(near):
         x, y = px(sdist[t["key"]]), py(t["y"])
@@ -478,7 +481,7 @@ def hist_map_svg(h, sel, near, style):
         if i >= 6:
             continue
         txt = f'{t["abbr"]} {t["season"][2:4]}-{t["season"][5:]}'
-        w, hgt = 7.0 * len(txt), 13
+        w, hgt = 7.4 * len(txt) + 4, 13
         for bx, by, anchor in ((x + 8, y - 6, "start"), (x - 8 - w, y - 6, "end"), (x - w / 2, y - 22, "middle"),
                                (x - w / 2, y + 9, "middle")):
             box = (bx, by, bx + w, by + hgt)
@@ -490,13 +493,12 @@ def hist_map_svg(h, sel, near, style):
                 break
     parts += labels
     x, y = sx, sy
-    parts.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="19" class="hd-sel"/>'
-                 f'<image href="{LOGO_URL.format(id=sel["team_id"])}" x="{x - 15:.1f}" y="{y - 15:.1f}" '
+    parts.append(f'<image href="{LOGO_URL.format(id=sel["team_id"])}" x="{x - 15:.1f}" y="{y - 15:.1f}" '
                  f'width="30" height="30"><title>{tip(sel)}</title></image>')
-    parts.append(f'<text x="{L}" y="{H - 8}" class="axis-title">\u2190 more similar style</text>'
-                 f'<text x="{W - R}" y="{H - 8}" class="axis-title" text-anchor="end">less similar \u2192</text>'
-                 f'<text x="{L + pw / 2:.1f}" y="{H - 8}" class="axis-title" text-anchor="middle">Play style '
-                 f'difference (season SDs)</text>'
+    parts.append(f'<text x="{L}" y="{H - 8}" class="axis-title">\u2190 lower</text>'
+                 f'<text x="{W - R}" y="{H - 8}" class="axis-title" text-anchor="end">higher \u2192</text>'
+                 f'<text x="{L + pw / 2:.1f}" y="{H - 8}" class="axis-title" text-anchor="middle">'
+                 f'{meta_["label"]} vs. its season (SD)</text>'
                  f'<text x="14" y="{T + ph / 2:.1f}" class="axis-title" text-anchor="middle" '
                  f'transform="rotate(-90 14 {T + ph / 2:.1f})">Success: net rating vs. its season (SD)</text></svg>')
     return ui.HTML("".join(parts))
@@ -937,7 +939,13 @@ def server(input, output, session):
                     "input.hist_mode === 'custom'",
                     ui.input_checkbox_group("hist_stats", "Stats to compare", stats, selected=style, inline=True)),
                 class_="card"),
-            ui.div(ui.output_ui("hist_map"), class_="card"),
+            ui.div(
+                ui.div(ui.h2("Every team since 1996-97"),
+                       ui.input_select("hist_x", "X-axis", {st["key"]: st["label"] for st in h["stats"]
+                                                            if st["key"] != "net"}, selected="three"),
+                       class_="card-head hist-map-head"),
+                ui.output_ui("hist_map"),
+                class_="card"),
             ui.div(ui.output_ui("hist_table"), class_="card"),
         )
 
@@ -995,18 +1003,15 @@ def server(input, output, session):
     def hist_map():
         h = hist()
         sel, near, mode, _ = hist_neighbors(10)
-        style = [st["key"] for st in h["stats"] if st["group"] == "style"]
+        xkey = (input.hist_x() if "hist_x" in input else None) or "three"
         return ui.TagList(
-            ui.div(ui.h2("Every team since 1996-97"),
-                   ui.div(ui.span(ui.span(class_="sw hd-key-near"), f"10 most similar ({HIST_MODES[mode].lower()})",
-                                  class_="key"),
-                          ui.span(ui.span(class_="sw hd-key"), "Other teams (click to select)", class_="key"),
-                          class_="legend"),
-                   class_="card-head col"),
-            hist_map_svg(h, sel, near, style),
-            ui.p("Every stat is standardized within its own season, so teams are compared by where they stood in "
-                 "their league, not by raw numbers that drift by era. Play style difference is the average gap "
-                 "across the style stats, in season standard deviations.", class_="muted"))
+            ui.div(ui.span(ui.span(class_="sw hd-key-near"), f"10 most similar ({HIST_MODES[mode].lower()})",
+                           class_="key"),
+                   ui.span(ui.span(class_="sw hd-key"), "Other teams (click to select)", class_="key"),
+                   class_="legend"),
+            hist_map_svg(h, sel, near, xkey),
+            ui.p("Both axes are standardized within each season, so teams are placed by where they stood in "
+                 "their league, not by raw numbers that drift by era.", class_="muted"))
 
     @render.ui
     def hist_table():

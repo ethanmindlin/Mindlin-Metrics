@@ -300,7 +300,6 @@ table.compare .rank-of { font-size: 11px; margin: 0 6px; }
 .chart .hd:hover { fill: #6b7280; }
 .chart .hd.near { fill: #257de0; stroke: #fff; stroke-width: 2; }
 .chart .hd.near:hover { fill: #1b5fae; }
-.chart .hd-sel { fill: #fff; stroke: #1d1d1f; stroke-width: 2; }
 .chart .hd-lbl { font-size: 11px; font-weight: 600; fill: #1d1d1f; paint-order: stroke; stroke: #fff;
   stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
 .sw.hd-key-near { background: #257de0; border-radius: 50%; }
@@ -336,3 +335,5 @@ table.hist-table th.sortable { cursor: pointer; user-select: none; }
 table.hist-table th.sortable:hover { color: var(--navy); }
 table.hist-table th.sorted { color: var(--navy); }
 table.hist-table .sort-arrow { font-size: 9px; }
+.hist-map-head { align-items: flex-end; flex-wrap: wrap; gap: 12px; border-bottom: 0; padding-bottom: 4px; }
+.hist-map-head .form-group { margin-bottom: 0; min-width: 190px; }
