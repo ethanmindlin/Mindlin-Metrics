@@ -80,8 +80,10 @@ click a game to toggle players in or out and see the chance of covering every sp
 +30 to -30; past games also mark the final result), **Power Rankings** (predicted margin against
 a league-average team on a neutral court), **Game Simulator** (any two teams, home, away or
 neutral, back-to-backs and players out, with the spread broken down by input and a team stat
-comparison) and **About** (the model in plain words, coefficients with standard errors, and this
-season's accuracy). The NBA model is named **Grayson Alpha**: 0.96 x my line - 1.21 x team bias.
+comparison), **Historical Comparison** (any team since 1996-97 and its nearest neighbors by play
+style and success, with every stat standardized within its own season; built by `history.py`) and
+**About** (the model in plain words, each variable's effect per standard deviation, coefficients
+with standard errors, and the distribution of this season's errors). The NBA model is named **Grayson Alpha**: 0.96 x my line - 1.21 x team bias.
 It only reads `app/data/`, so it needs nothing but `shiny`.
 
 | Game | Players counted as out | Spread |

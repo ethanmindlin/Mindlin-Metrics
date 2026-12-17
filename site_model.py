@@ -57,10 +57,15 @@ def main():
         "trained_through": past.season.max(),
         "stage1": {"features": cols, "coef": stage1, "se": stage1_se, "n": int(len(tr)),
                    "seasons": [tr.season.min(), tr.season.max()],
-                   "insample_sd": float(np.sqrt((resid ** 2).mean()))},
+                   "insample_sd": float(np.sqrt((resid ** 2).mean())),
+                   # spread of each input, for the site's standardized (per 1 SD) effects
+                   "x_sd": {c: round(float(tr[c].std()), 4) for c in cols},
+                   "x_mean_abs": {c: round(float(tr[c].abs().mean()), 4) for c in cols}},
         "with_line": {"coef": with_line, "se": with_line_se, "sd": round(float(comp["my line + vegas"]), 3)},
         "no_line": {"coef": no_line, "se": no_line_se, "n": int(ok.sum()),
                     "sd": round(float(comp["my line + team bias (no Vegas)"]), 3),
+                    "x_sd": {"bias_diff": round(float(h.loc[ok, "bias_diff"].std()), 4)},
+                    "x_mean_abs": {"bias_diff": round(float(h.loc[ok, "bias_diff"].abs().mean()), 4)},
                     "mae": round(float(pd.read_csv(RESULTS / "vegas_comparison.csv").set_index("model")
                                        .mae["my line + team bias (no Vegas)"]), 3)},
         "bias": {"decay": 0.9, "shrink": 5.0},

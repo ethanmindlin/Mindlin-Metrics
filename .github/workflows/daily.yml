@@ -52,13 +52,17 @@ jobs:
           python pull_data.py --seasons "$SEASON" --refresh-current
           python site_build.py
           python site_live.py
-          echo "REGEN=python site_build.py && python site_live.py" >> "$GITHUB_ENV"
+          python history.py shots
+          python history.py build
+          echo "REGEN=python site_build.py && python site_live.py && python history.py build" >> "$GITHUB_ENV"
       - name: Pull from cdn.nba.com and rebuild
         if: steps.probe.outputs.ok != 'true'
         run: |
           python cdn_pull.py
           python site_build.py --no-stats
           python site_live.py
-          echo "REGEN=python cdn_pull.py && python site_build.py --no-stats && python site_live.py" >> "$GITHUB_ENV"
+          python history.py shots
+          python history.py build
+          echo "REGEN=python cdn_pull.py && python site_build.py --no-stats && python site_live.py && python history.py build" >> "$GITHUB_ENV"
       - name: Commit changed data
         run: bash .github/commit_data.sh "Daily update" "$REGEN"

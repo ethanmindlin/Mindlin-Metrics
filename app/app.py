@@ -19,7 +19,7 @@ DATA = HERE / "data"
 SPORTS = ["NBA", "CBB", "WNBA", "NFL", "CFB"]
 MODEL = "Grayson Alpha"   # the NBA model's name
 PAGES = [("games", "Games Today"), ("rankings", "Power Rankings"), ("sim", "Game Simulator"),
-         ("awards", "Award Leaders"), ("about", "About")]
+         ("history", "Historical Comparison"), ("awards", "Award Leaders"), ("about", "About")]
 TEAM_COLORS = {
     "ATL": "#C8102E", "BOS": "#007A33", "BKN": "#000000", "CHA": "#1D1160", "CHI": "#CE1141",
     "CLE": "#860038", "DAL": "#00538C", "DEN": "#0E2240", "DET": "#C8102E", "GSW": "#1D428A",
@@ -272,6 +272,15 @@ VEGAS_GAP = ("bias_diff", "Vegas gap",
 VARIABLES = FEATURES[:7] + [VEGAS_GAP] + FEATURES[7:]
 
 
+def std_effects(stage1, no_line, coefs):
+    """Points of margin for a 1-standard-deviation change in each input (home minus away).
+    Home court is 1 in nearly every game (its SD is about 0.03), so it gets its full effect."""
+    sd = dict(stage1.get("x_sd", {}), **no_line.get("x_sd", {}))
+    out = {k: (coefs[k] * sd[k], sd[k]) for k in coefs if k in sd}
+    out["home_court"] = (coefs["home_court"], None)
+    return out
+
+
 def model_coefs(stage1, no_line):
     """Coefficients (and standard errors) of the single regression the site describes:
     each input's coefficient is its base coefficient times the my-line scale, plus the Vegas gap."""
@@ -301,46 +310,51 @@ def fmt_coef(x):
     return f"{x:+.3f}" if abs(x) < 1 else f"{x:+.2f}"
 
 
-def histogram_svg(pairs):
-    """Grouped histogram of predicted and actual home margins, 4-point bins from -40 to +40."""
-    W, H, L, R, T, B = 720, 256, 38, 10, 12, 44
-    lo, width, nb = -40, 4, 20
-    def counts(vals):
-        c = [0] * nb
-        for v in vals:
-            c[min(nb - 1, max(0, int((v - lo) // width)))] += 1
-        return c
-    pred, act = counts(p for p, _ in pairs), counts(a for _, a in pairs)
-    top = max(pred + act + [1])
+def error_hist_svg(pairs, sd):
+    """Histogram of errors (actual minus predicted home margin), 3-point bins from -45 to +45,
+    with the bell curve the model assumes (mean 0, standard deviation sd) scaled to the counts."""
+    W, H, L, R, T, B = 720, 256, 38, 10, 14, 44
+    lo, width, nb = -45, 3, 30
+    errs = [act - pred for pred, act in pairs]
+    c = [0] * nb
+    for e in errs:
+        c[min(nb - 1, max(0, int((e - lo) // width)))] += 1
+    n = len(errs)
+    def curve(x):
+        return n * width * math.exp(-0.5 * (x / sd) ** 2) / (sd * math.sqrt(2 * math.pi))
+    top = max(c + [curve(0), 1])
     step = next(s for s in (5, 10, 20, 25, 50, 100, 200) if top / s <= 5)
     ymax = step * math.ceil(top / step)
     pw, ph = W - L - R, H - T - B
     bw = pw / nb
+    def px(v):
+        return L + (v - lo) / (nb * width) * pw
     def py(v):
         return T + ph * (1 - v / ymax)
     parts = [f'<svg viewBox="0 0 {W} {H}" class="chart hist" role="img" '
-             'aria-label="Histogram of predicted and actual home margins">']
+             'aria-label="Histogram of actual minus predicted home margins">']
     for v in range(0, ymax + 1, step):
         parts.append(f'<line x1="{L}" x2="{W - R}" y1="{py(v):.1f}" y2="{py(v):.1f}" class="grid"/>'
                      f'<text x="{L - 6}" y="{py(v) + 4:.1f}" class="axis" text-anchor="end">{v}</text>')
-    for i in range(nb):
-        x0 = L + i * bw
+    for i, v in enumerate(c):
+        if v == 0:
+            continue
         lo_i = lo + i * width
         rng = (f"{lo_i:+d} to {lo_i + width:+d}" if 0 < i < nb - 1
                else (f"{lo + width:+d} or less" if i == 0 else f"{lo_i:+d} or more"))
-        barw = (bw - 6) / 2
-        for j, (vals, cls, who) in enumerate(((pred, "h-pred", MODEL), (act, "h-act", "Actual"))):
-            v = vals[i]
-            if v == 0:
-                continue
-            x = x0 + 2 + j * (barw + 2)
-            parts.append(f'<rect x="{x:.1f}" y="{py(v):.1f}" width="{barw:.1f}" height="{py(0) - py(v):.1f}" '
-                         f'rx="2" class="{cls}"><title>{who}: {v} games with a home margin of {rng}</title></rect>')
-    for v in range(-40, 41, 10):
-        x = L + (v - lo) / (nb * width) * pw
-        parts.append(f'<text x="{x:.1f}" y="{H - B + 16}" class="axis" text-anchor="middle">{v:+d}</text>'.replace(">+0<", ">0<"))
+        parts.append(f'<rect x="{L + i * bw + 1:.1f}" y="{py(v):.1f}" width="{bw - 2:.1f}" '
+                     f'height="{py(0) - py(v):.1f}" rx="2" class="h-pred"><title>{v} games where the home team '
+                     f'did {rng} points vs. the prediction</title></rect>')
+    pts = " ".join(f"{px(x):.1f},{py(curve(x)):.1f}" for x in [lo + i * 0.5 for i in range(int(nb * width / 0.5) + 1)])
+    parts.append(f'<polyline points="{pts}" class="h-curve" fill="none"/>')
+    lx = sd * 1.15
+    parts.append(f'<text x="{px(lx) + 6:.1f}" y="{py(curve(lx)) - 6:.1f}" class="mark">Bell curve the model '
+                 f'assumes (SD {sd:.1f})</text>')
+    for v in range(-45, 46, 15):
+        parts.append(f'<text x="{px(v):.1f}" y="{H - B + 16}" class="axis" text-anchor="middle">{v:+d}</text>'
+                     .replace(">+0<", ">0<"))
     parts.append(f'<text x="{L + pw / 2:.1f}" y="{H - 6}" class="axis-title" text-anchor="middle">'
-                 'Home team margin (points)</text></svg>')
+                 'Actual minus predicted home margin (points)</text></svg>')
     return ui.HTML("".join(parts))
 
 
@@ -390,6 +404,103 @@ def simulate(home, away, neutral, b2b_h, b2b_a, out_h, out_a, coef, nl):
     return sum(r[3] for r in rows), rows
 
 
+# --------------------------------------------------------------------- historical comparison
+HIST_MODES = {"overall": "Overall", "style": "Play style", "success": "Success", "custom": "Custom stats"}
+
+
+def fmt_stat(v, fmt):
+    if v is None:
+        return "-"
+    if fmt == "pct":
+        return f"{v * 100:.1f}%" if v < 1.5 else f"{v:.1f}%"
+    if fmt == "height":
+        ft, inch = divmod(v, 12)
+        return f"{int(ft)}' {inch:.1f}\""
+    if fmt == "+1":
+        return f"{v:+.1f}"
+    return f"{v:.1f}"
+
+
+def hist_distance(a, b, mode, style, custom):
+    """Gap between two team-seasons in season standard deviations: the root-mean-square difference
+    of their standardized stats. Overall gives play style and success equal weight."""
+    def rms(keys):
+        return math.sqrt(sum((a["z"][k] - b["z"][k]) ** 2 for k in keys) / len(keys)) if keys else 0.0
+    if mode == "style":
+        return rms(style)
+    if mode == "success":
+        return rms(["net"])
+    if mode == "custom":
+        return rms(custom)
+    return math.sqrt((rms(style) ** 2 + rms(["net"]) ** 2) / 2)
+
+
+def hist_map_svg(h, sel, near):
+    """Every team-season by style score (x) and standardized net rating (y); the selected team as
+    its logo, its closest matches in blue. Clicking a dot selects that team."""
+    W, H, L, R, T, B = 760, 440, 46, 16, 16, 52
+    teams = h["teams"]
+    xs = [t["x"] for t in teams]
+    xlo, xhi = math.floor(min(xs)), math.ceil(max(xs))
+    ylo, yhi = -3.5, 3.5
+    pw, ph = W - L - R, H - T - B
+    def px(v):
+        return L + (v - xlo) / (xhi - xlo) * pw
+    def py(v):
+        return T + ph * (1 - (max(ylo, min(yhi, v)) - ylo) / (yhi - ylo))
+    def tip(t):
+        return (f'{t["season"]} {t["name"]}, {t["w"]}-{t["l"]}, net rating {t["raw"]["net"]:+.1f}')
+    parts = [f'<svg viewBox="0 0 {W} {H}" class="chart hmap" role="img" aria-label="Map of every team-season '
+             'by play style and success" onclick="const k=event.target.dataset.k;'
+             'if(k)Shiny.setInputValue(\'hist_pick\',k,{priority:\'event\'})">']
+    for v in range(-3, 4):
+        parts.append(f'<line x1="{L}" x2="{W - R}" y1="{py(v):.1f}" y2="{py(v):.1f}" class="grid{" zero" if v == 0 else ""}"/>'
+                     f'<text x="{L - 6}" y="{py(v) + 4:.1f}" class="axis" text-anchor="end">{v:+d}</text>'
+                     .replace(">+0<", ">0<"))
+    for v in range(xlo, xhi + 1):
+        parts.append(f'<text x="{px(v):.1f}" y="{H - B + 16}" class="axis" text-anchor="middle">{v:+d}</text>'
+                     .replace(">+0<", ">0<"))
+    near_keys = {t["key"] for t, _ in near}
+    for t in teams:
+        if t["key"] in near_keys or t["key"] == sel["key"]:
+            continue
+        parts.append(f'<circle cx="{px(t["x"]):.1f}" cy="{py(t["y"]):.1f}" r="3" class="hd" data-k="{t["key"]}">'
+                     f'<title>{tip(t)}</title></circle>')
+    sx, sy = px(sel["x"]), py(sel["y"])
+    taken = [(sx - 21, sy - 21, sx + 21, sy + 21)]   # the logo, then each placed label
+    labels = []
+    for i, (t, d) in enumerate(near):
+        x, y = px(t["x"]), py(t["y"])
+        parts.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="5.5" class="hd near" data-k="{t["key"]}">'
+                     f'<title>#{i + 1}: {tip(t)}, distance {d:.2f}</title></circle>')
+        if i >= 6:
+            continue
+        txt = f'{t["abbr"]} {t["season"][2:4]}-{t["season"][5:]}'
+        w, hgt = 7.0 * len(txt), 13
+        for bx, by, anchor in ((x + 8, y - 6, "start"), (x - 8 - w, y - 6, "end"), (x - w / 2, y - 22, "middle"),
+                               (x - w / 2, y + 9, "middle")):
+            box = (bx, by, bx + w, by + hgt)
+            if L <= bx and bx + w <= W - R and all(box[2] < o[0] or box[0] > o[2] or box[3] < o[1] or box[1] > o[3]
+                                                     for o in taken):
+                taken.append(box)
+                tx = {"start": bx, "end": bx + w, "middle": bx + w / 2}[anchor]
+                labels.append(f'<text x="{tx:.1f}" y="{by + 10:.1f}" class="hd-lbl" text-anchor="{anchor}">{txt}</text>')
+                break
+    parts += labels
+    x, y = sx, sy
+    parts.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="19" class="hd-sel"/>'
+                 f'<image href="{LOGO_URL.format(id=sel["team_id"])}" x="{x - 15:.1f}" y="{y - 15:.1f}" '
+                 f'width="30" height="30"><title>{tip(sel)}</title></image>')
+    ax = h["style_axis"]
+    lo_txt, hi_txt = " and ".join(ax["low"]).lower(), " and ".join(ax["high"]).lower()
+    parts.append(f'<text x="{L}" y="{H - 8}" class="axis-title">\u2190 more {lo_txt}</text>'
+                 f'<text x="{W - R}" y="{H - 8}" class="axis-title" text-anchor="end">more {hi_txt} \u2192</text>'
+                 f'<text x="{L + pw / 2:.1f}" y="{H - 8}" class="axis-title" text-anchor="middle">Play style score</text>'
+                 f'<text x="14" y="{T + ph / 2:.1f}" class="axis-title" text-anchor="middle" '
+                 f'transform="rotate(-90 14 {T + ph / 2:.1f})">Success: net rating vs. its season (SD)</text></svg>')
+    return ui.HTML("".join(parts))
+
+
 # ---------------------------------------------------------------- layout
 
 app_ui = ui.page_fluid(
@@ -431,6 +542,12 @@ def server(input, output, session):
     def about():
         return json.loads((DATA / "about.json").read_text(encoding="utf-8"))
 
+    @reactive.file_reader(DATA / "history.json", interval_secs=300)
+    def hist():
+        h = json.loads((DATA / "history.json").read_text(encoding="utf-8"))
+        h["by_key"] = {t["key"]: t for t in h["teams"]}
+        return h
+
     def day_games(d):
         meta()  # re-read when the data refreshes
         path = DATA / "games" / f"{d}.json"
@@ -443,7 +560,7 @@ def server(input, output, session):
     @reactive.effect
     @reactive.event(input.nav)
     def _nav():
-        if input.nav() in ("games", "rankings", "sim", "about"):
+        if input.nav() in ("games", "rankings", "sim", "history", "about"):
             current_page.set(input.nav())
 
     @reactive.effect
@@ -499,7 +616,7 @@ def server(input, output, session):
 
     @render.ui
     def page():
-        return {"games": games_page, "rankings": rankings_page, "sim": sim_page,
+        return {"games": games_page, "rankings": rankings_page, "sim": sim_page, "history": history_page,
                 "about": about_page}[current_page()]()
 
     # ---------------------------------------------------------------- games page
@@ -700,12 +817,24 @@ def server(input, output, session):
         nl, s1 = a["no_line"], a["stage1"]
         first, last = s1["seasons"]
         coefs, ses = model_coefs(s1, nl)
+        eff = std_effects(s1, nl, coefs)
+        biggest = max(abs(e) for e, _ in eff.values())
+        def effect_cell(key):
+            e, sd = eff[key]
+            note = "home edge, on in nearly every game" if sd is None else f"1 SD = {sd:.2f}".rstrip("0").rstrip(".")
+            return ui.tags.td(
+                ui.div(ui.span(class_="eff-bar", style=f"width:{abs(e) / biggest * 100:.0f}%"), class_="eff-track"),
+                ui.div(ui.span(f"{e:+.2f}", class_="strong"), " ", ui.span(note, class_="muted")),
+                class_="eff")
         def coef_rows(items, coefs, ses):
+            items = sorted(items, key=lambda it: -abs(eff[it[0]][0]))
             return [ui.tags.tr(ui.tags.td(ui.div(label, class_="strong"), ui.div(desc, class_="muted")),
+                               effect_cell(key),
                                ui.tags.td(fmt_coef(coefs[key]), class_="num"),
                                ui.tags.td(f"{ses[key]:.3f}", class_="num"))
                     for key, label, desc in items]
-        head = ui.tags.thead(ui.tags.tr(ui.tags.th("Variable"), ui.tags.th("Coefficient"), ui.tags.th("Std. error")))
+        head = ui.tags.thead(ui.tags.tr(ui.tags.th("Variable"), ui.tags.th("Points per 1 SD"),
+                                        ui.tags.th("Coefficient"), ui.tags.th("Std. error")))
         def tile(label, value, sub):
             return ui.div(ui.div(label, class_="label"), ui.div(value, class_="big"), ui.div(sub, class_="sub"),
                           class_="tile")
@@ -736,23 +865,165 @@ def server(input, output, session):
                 ui.p(f"Backtest for comparison, out of sample over 2019-20 to 2022-23 (the seasons with "
                      f"historical Vegas lines): standard error {nl['sd']:.1f} pts, average miss "
                      f"{nl['mae']:.1f} pts.", class_="muted"),
-                ui.h3("Predicted vs actual margins"),
-                ui.div(ui.span(ui.span(class_="sw h-pred"), MODEL + " prediction", class_="key"),
-                       ui.span(ui.span(class_="sw h-act"), "Actual result", class_="key"), class_="legend"),
-                histogram_svg(a["pairs"]),
-                ui.p("Predictions bunch closer to zero than results do: the model predicts the average outcome, "
-                     "and single games add a lot of noise on top. Past games use the players who actually "
-                     "played. Vegas lines have been collected since Dec 15, 2026, so the Vegas gap is zero "
-                     f"for earlier games this season ({a['n_with_line']} finished games have a line so far).",
-                     class_="muted"),
+                ui.h3("How far off: actual minus predicted"),
+                error_hist_svg(a["pairs"], nl["sd"]),
+                ui.p("Each bar counts games by how much better (right) or worse (left) the home team did than "
+                     f"{MODEL} predicted. Past games use the players who actually played. Vegas lines have been "
+                     "collected since Dec 15, 2026, so the Vegas gap is zero for earlier games this season "
+                     f"({a['n_with_line']} finished games have a line so far).", class_="muted"),
                 class_="card about"),
             ui.div(
                 ui.div(ui.h2("The variables"), class_="card-head col"),
-                ui.p(f"Inputs are home minus away. A coefficient is the points of margin per unit: for example "
-                     f"{coef_txt(coefs['home_court'])} points for playing at home.", class_="muted"),
+                ui.p("Sorted by importance. Inputs are home minus away, and they come in different units, so "
+                     "the first column puts them on one scale: how many points of margin a typical gap "
+                     "between two teams (one standard deviation, SD) is worth. The coefficient is the points "
+                     f"per unit, for example {coef_txt(coefs['home_court'])} points for playing at home.",
+                     class_="muted"),
                 ui.tags.table(head, ui.tags.tbody(*coef_rows(VARIABLES, coefs, ses)), class_="vars"),
                 class_="card about"),
         )
+
+    # ---------------------------------------------------------------- historical comparison
+    hist_key = reactive.value(None)
+
+    def hist_sel():
+        h = hist()
+        k = hist_key()
+        if k not in h["by_key"]:
+            top = min(rankings(), key=lambda r: r["rank"])
+            k = f'{h["current_season"]}|{top["id"]}'
+            if k not in h["by_key"]:
+                k = h["teams"][-1]["key"]
+        return h["by_key"][k]
+
+    def season_teams(season):
+        return {str(t["team_id"]): t["name"] for t in sorted(hist()["teams"], key=lambda t: t["name"])
+                if t["season"] == season}
+
+    def history_page():
+        h = hist()
+        sel = hist_sel()
+        cur = h["current_season"]
+        seasons = {s_: (f"{s_} (so far)" if s_ == cur else s_) for s_ in h["seasons"]}
+        stats = {st["key"]: st["label"] for st in h["stats"]}
+        style = [st["key"] for st in h["stats"] if st["group"] == "style"]
+        return ui.TagList(
+            ui.div(
+                ui.div(ui.h1("Historical Comparison"), class_="card-head col"),
+                ui.div(
+                    ui.input_select("hist_season", "Season", seasons, selected=sel["season"]),
+                    ui.input_select("hist_team", "Team", season_teams(sel["season"]), selected=str(sel["team_id"])),
+                    ui.input_radio_buttons("hist_mode", "Compare by", HIST_MODES, selected="overall", inline=True),
+                    class_="sim-pick hist-pick"),
+                ui.panel_conditional(
+                    "input.hist_mode === 'custom'",
+                    ui.input_checkbox_group("hist_stats", "Stats to compare", stats, selected=style, inline=True)),
+                class_="card"),
+            ui.div(ui.output_ui("hist_map"), class_="card"),
+            ui.div(ui.output_ui("hist_table"), class_="card"),
+        )
+
+    @reactive.effect
+    @reactive.event(input.hist_season)
+    def _hist_season():
+        season = input.hist_season()
+        teams = season_teams(season)
+        prev = hist_key() or f"|{hist_sel()['team_id']}"
+        tid = prev.split("|")[1]
+        if tid not in teams:
+            tid = next(iter(teams))
+        hist_key.set(f"{season}|{tid}")
+        ui.update_select("hist_team", choices=teams, selected=tid)
+
+    @reactive.effect
+    @reactive.event(input.hist_team)
+    def _hist_team():
+        k = f"{input.hist_season()}|{input.hist_team()}"
+        if k in hist()["by_key"]:
+            hist_key.set(k)
+
+    @reactive.effect
+    @reactive.event(input.hist_pick)
+    def _hist_pick():
+        k = input.hist_pick()
+        if k not in hist()["by_key"]:
+            return
+        hist_key.set(k)
+        season, tid = k.split("|")
+        ui.update_select("hist_season", selected=season)
+        ui.update_select("hist_team", choices=season_teams(season), selected=tid)
+
+    def hist_neighbors(n=15):
+        h = hist()
+        sel = hist_sel()
+        style = [st["key"] for st in h["stats"] if st["group"] == "style"]
+        mode = (input.hist_mode() if "hist_mode" in input else None) or "overall"
+        custom = list(input.hist_stats() or []) if "hist_stats" in input else style
+        if mode == "custom" and not custom:
+            custom = style
+        ranked = sorted(((t, hist_distance(sel, t, mode, style, custom)) for t in h["teams"] if t["key"] != sel["key"]),
+                        key=lambda td: td[1])
+        if mode == "overall":
+            cols = style + ["net"]
+        elif mode == "style":
+            cols = style
+        elif mode == "success":
+            cols = ["net", "win_pct", "ortg", "drtg"]
+        else:
+            cols = custom
+        return sel, ranked[:n], mode, cols
+
+    @render.ui
+    def hist_map():
+        h = hist()
+        sel, near, mode, _ = hist_neighbors(10)
+        return ui.TagList(
+            ui.div(ui.h2("Every team since 1996-97"),
+                   ui.div(ui.span(ui.span(class_="sw hd-key-near"), f"10 most similar ({HIST_MODES[mode].lower()})",
+                                  class_="key"),
+                          ui.span(ui.span(class_="sw hd-key"), "Other teams (click to select)", class_="key"),
+                          class_="legend"),
+                   class_="card-head col"),
+            hist_map_svg(h, sel, near),
+            ui.p("Every stat is standardized within its own season, so teams are compared by where they stood in "
+                 "their league, not by raw numbers that drift by era. The style score is the single direction that "
+                 f"best summarizes the style stats ({h['style_axis']['explained']:.0%} of their variation).",
+                 class_="muted"))
+
+    @render.ui
+    def hist_table():
+        h = hist()
+        sel, near, mode, cols = hist_neighbors(15)
+        meta_ = {st["key"]: st for st in h["stats"]}
+        def row(t, rank, d, cls=None):
+            cells = [ui.tags.td(rank, class_="num rank"),
+                     ui.tags.td(ui.div(badge({"id": t["team_id"], "abbr": t["abbr"]}, "sm"),
+                                       ui.div(ui.div(t["name"], class_="strong"),
+                                              ui.div(t["season"] + (" (so far)" if t["season"] == h["current_season"] else ""),
+                                                     class_="muted")),
+                                       class_="th-team")),
+                     ui.tags.td(f'{t["w"]}-{t["l"]}', class_="num"),
+                     ui.tags.td("-" if d is None else f"{d:.2f}", class_="num strong")]
+            for k in cols:
+                z = t["z"][k]
+                cells.append(ui.tags.td(fmt_stat(t["raw"][k], meta_[k]["fmt"]),
+                                        ui.div(f"{z:+.1f} SD", class_="zsub"), class_="num",
+                                        title=f"{z:+.2f} standard deviations from the {t['season']} average"))
+            return ui.tags.tr(*cells, class_=cls)
+        head = ui.tags.tr(ui.tags.th("#"), ui.tags.th("Team"), ui.tags.th("Record"),
+                          ui.tags.th("Distance", title="Average gap per stat, in season standard deviations"),
+                          *[ui.tags.th(meta_[k]["label"], title=meta_[k]["desc"]) for k in cols])
+        return ui.TagList(
+            ui.div(ui.h2(f"Most similar to the {sel['season']} {sel['name']}"),
+                   ui.p(f"Compared by {HIST_MODES[mode].lower()}. Distance is the average gap per stat in standard "
+                        "deviations (0 = identical). Grey numbers show each stat against its season's average.",
+                        class_="muted"),
+                   class_="card-head col"),
+            ui.div(ui.tags.table(ui.tags.thead(head),
+                                 ui.tags.tbody(row(sel, "", None, "sel-row"),
+                                               *[row(t, i + 1, d) for i, (t, d) in enumerate(near)]),
+                                 class_="hist-table"),
+                   class_="table-scroll"))
 
     # ---------------------------------------------------------------- game simulator
     sim_reset = reactive.value(0)

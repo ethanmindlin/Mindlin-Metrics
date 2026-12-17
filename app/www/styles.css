@@ -28,6 +28,9 @@ body { background: var(--bg); color: var(--ink); font-family: "Segoe UI", system
 .tab:hover { color: var(--navy); }
 .tab.active { color: var(--navy); font-weight: 600; border-bottom-color: var(--navy); }
 .tab.soon { color: #9aa0ad; cursor: default; }
+.tabs { overflow-x: auto; scrollbar-width: none; }
+.tab { white-space: nowrap; }
+@media (max-width: 1250px) { .tab { padding: 12px 14px; font-size: 16px; } }
 
 /* cards */
 .card { background: var(--card); border-radius: 14px; padding: 22px 22px 8px; margin: 18px 0; box-shadow: 0 1px 2px rgba(20,30,60,.06); }
@@ -239,6 +242,12 @@ table.vars th { text-align: left; font-size: 12px; color: var(--muted); text-tra
                 padding: 8px; border-bottom: 1px solid var(--line); }
 table.vars td { padding: 9px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
 table.vars td.num { white-space: nowrap; font-variant-numeric: tabular-nums; width: 110px; }
+table.vars { max-width: 960px; }
+table.vars td.eff { width: 200px; font-variant-numeric: tabular-nums; }
+table.vars td.eff .muted { font-size: 12px; }
+.eff-track { height: 8px; background: var(--line); border-radius: 4px; margin: 5px 0 5px; overflow: hidden; }
+.eff-bar { display: block; height: 100%; background: #257de0; border-radius: 4px; }
+.chart .h-curve { stroke: #1d1d1f; stroke-width: 2; stroke-dasharray: 5 4; }
 
 /* game simulator */
 .sim-pick { display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap; margin-top: 14px; }
@@ -271,6 +280,7 @@ table.compare .rank-of { font-size: 11px; margin: 0 6px; }
   .tiles { grid-template-columns: 1fr 1fr; }
   .about p { font-size: 14px; }
   table.vars td.num { width: auto; }
+  table.vars td.eff { width: 120px; }
   .chart.hist .axis { font-size: 20px; }
   .chart.hist .axis-title { display: block; font-size: 20px; }
   .sim-pick .form-group { min-width: 0; flex: 1 1 100%; }
@@ -279,4 +289,34 @@ table.compare .rank-of { font-size: 11px; margin: 0 6px; }
   .big.xl { font-size: 28px; }
   table.compare td, table.breakdown td { padding: 6px 4px; font-size: 13px; }
   table.compare .rank-of { display: block; margin: 0; }
+}
+
+/* historical comparison */
+.hist-pick { align-items: flex-end; flex-wrap: wrap; }
+.hist-pick .shiny-input-radiogroup { margin-bottom: 0; }
+.chart.hmap { width: 100%; max-width: 980px; height: auto; display: block; }
+.chart.hmap .grid.zero { stroke: #b9bcc4; }
+.chart .hd { fill: #c3c7cf; stroke: #fff; stroke-width: 1; cursor: pointer; }
+.chart .hd:hover { fill: #6b7280; }
+.chart .hd.near { fill: #257de0; stroke: #fff; stroke-width: 2; }
+.chart .hd.near:hover { fill: #1b5fae; }
+.chart .hd-sel { fill: #fff; stroke: #1d1d1f; stroke-width: 2; }
+.chart .hd-lbl { font-size: 11px; font-weight: 600; fill: #1d1d1f; paint-order: stroke; stroke: #fff;
+  stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
+.sw.hd-key-near { background: #257de0; border-radius: 50%; }
+.sw.hd-key { background: #c3c7cf; border-radius: 50%; }
+.table-scroll { overflow-x: auto; }
+table.hist-table { border-collapse: collapse; width: 100%; font-size: 14px; }
+table.hist-table th { text-align: left; font-size: 12px; color: var(--muted); text-transform: uppercase;
+  letter-spacing: .4px; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+table.hist-table td { padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+table.hist-table td.num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+table.hist-table td.rank { color: var(--muted); }
+table.hist-table .th-team { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+table.hist-table .th-team .muted { font-size: 12px; }
+table.hist-table tr.sel-row td { background: #eef5fd; }
+.zsub { font-size: 11px; color: var(--muted); }
+@media (max-width: 600px) {
+  table.hist-table { font-size: 13px; }
+  .chart .hd-lbl { display: none; }
 }

@@ -45,7 +45,33 @@
    "2016-17",
    "2025-26"
   ],
-  "insample_sd": 13.219177369109172
+  "insample_sd": 13.219177369109172,
+  "x_sd": {
+   "net_edge_dc": 6.6638,
+   "rvor_edge": 7.4878,
+   "home_court": 0.0289,
+   "no_fans": 0.2967,
+   "b2b_diff": 0.5048,
+   "sos_diff": 1.2612,
+   "momentum_diff": 5.4373,
+   "eliminated_diff": 0.3225,
+   "tank_diff": 0.2654,
+   "race_diff": 0.3107,
+   "secure_diff": 0.237
+  },
+  "x_mean_abs": {
+   "net_edge_dc": 5.2889,
+   "rvor_edge": 6.0191,
+   "home_court": 0.9992,
+   "no_fans": 0.0975,
+   "b2b_diff": 0.2579,
+   "sos_diff": 0.8032,
+   "momentum_diff": 3.9429,
+   "eliminated_diff": 0.104,
+   "tank_diff": 0.0705,
+   "race_diff": 0.0965,
+   "secure_diff": 0.0562
+  }
  },
  "with_line": {
   "coef": {
@@ -69,6 +95,12 @@
   },
   "n": 5276,
   "sd": 13.302,
+  "x_sd": {
+   "bias_diff": 1.0789
+  },
+  "x_mean_abs": {
+   "bias_diff": 0.8446
+  },
   "mae": 10.432
  },
  "bias": {
