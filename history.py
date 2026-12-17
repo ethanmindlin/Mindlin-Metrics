@@ -29,7 +29,11 @@ CACHE = RAW / "history"
 PAST = SITE / "history_seasons.csv"
 HEIGHTS = SITE / "heights.csv"
 SHOTS = SITE / "shot_zones.csv"
+ROSTERS = SITE / "history_rosters.csv"
+PLAYOFFS = SITE / "history_playoffs.csv"
 OUT = ROOT / "app" / "data" / "history.json"
+OUT_ROSTERS = ROOT / "app" / "data" / "rosters.json"
+ROSTER_SIZE = 12
 FIRST = 1996
 
 # key, label, group, description, display format
@@ -88,17 +92,54 @@ def zone_shares(z):
                          "three": three / tot})
 
 
-def season_minutes(season):
-    """Minutes per player per team (traded players count for each team they played for)."""
+LOG_COLS = ["PLAYER_ID", "PLAYER_NAME", "TEAM_ID", "GAME_ID", "MIN", "PTS", "REB", "AST"]
+
+
+def player_logs(season):
+    """Regular-season player game logs: the project's own copy when it has one (2015-16 on, and
+    this season in the cloud), otherwise stats.nba.com."""
     local = RAW / "player_logs" / f"{season}_base.csv"
     if local.exists():
-        logs = pd.read_csv(local, usecols=["PLAYER_ID", "TEAM_ID", "MIN"])
-    else:
-        from nba_api.stats.endpoints import playergamelogs
-        logs = cached(f"{season}_plogs", lambda: playergamelogs.PlayerGameLogs(
-            season_nullable=season, season_type_nullable="Regular Season", timeout=60)
-            .get_data_frames()[0][["PLAYER_ID", "TEAM_ID", "MIN"]])
-    return logs.groupby(["TEAM_ID", "PLAYER_ID"], as_index=False).MIN.sum()
+        return pd.read_csv(local, usecols=LOG_COLS)
+    from nba_api.stats.endpoints import playergamelogs
+    return cached(f"{season}_plogs_full", lambda: playergamelogs.PlayerGameLogs(
+        season_nullable=season, season_type_nullable="Regular Season", timeout=60)
+        .get_data_frames()[0][LOG_COLS])
+
+
+def season_minutes(season):
+    """Minutes per player per team (traded players count for each team they played for)."""
+    return player_logs(season).groupby(["TEAM_ID", "PLAYER_ID"], as_index=False).MIN.sum()
+
+
+def roster(season):
+    """Each team's top players by minutes: games, minutes, points, rebounds, assists."""
+    logs = player_logs(season)
+    r = logs.groupby(["TEAM_ID", "PLAYER_ID"], as_index=False).agg(
+        name=("PLAYER_NAME", "last"), gp=("GAME_ID", "nunique"), min=("MIN", "sum"), pts=("PTS", "sum"),
+        reb=("REB", "sum"), ast=("AST", "sum"))
+    r = r.sort_values(["TEAM_ID", "min"], ascending=[True, False]).groupby("TEAM_ID").head(ROSTER_SIZE)
+    r.insert(0, "season", season)
+    return r.rename(columns={"TEAM_ID": "team_id", "PLAYER_ID": "player_id"})
+
+
+def playoff_runs(season):
+    """Round each playoff team reached (1-4) and the champion. Older game IDs don't encode the
+    round, so a team's n-th playoff opponent (by date) is its n-th round."""
+    from nba_api.stats.endpoints import leaguegamelog
+    g = cached(f"{season}_po", lambda: leaguegamelog.LeagueGameLog(
+        season=season, season_type_all_star="Playoffs", timeout=60)
+        .get_data_frames()[0][["TEAM_ID", "GAME_ID", "GAME_DATE", "WL"]])
+    opp = g[["GAME_ID", "TEAM_ID"]].rename(columns={"TEAM_ID": "OPP"})
+    g = g.merge(opp, on="GAME_ID").query("TEAM_ID != OPP").sort_values("GAME_DATE")
+    rows = []
+    for tid, t in g.groupby("TEAM_ID"):
+        opps = list(dict.fromkeys(t.OPP))
+        last = t[t.OPP == opps[-1]]
+        won_last = (last.WL == "W").sum() > (last.WL == "L").sum()
+        rows.append({"season": season, "team_id": int(tid), "round": len(opps),
+                     "champion": int(len(opps) == 4 and won_last)})
+    return pd.DataFrame(rows)
 
 
 def minutes_height(mins, heights):
@@ -145,6 +186,12 @@ def pull():
     out = pd.DataFrame(rows)
     out[RAW_COLS] = out[RAW_COLS].round(5)
     out.to_csv(PAST, index=False)
+    pd.concat([roster(s) for s in seasons[:-1]]).to_csv(ROSTERS, index=False)
+    po = pd.concat([playoff_runs(s) for s in seasons[:-1]])
+    po.to_csv(PLAYOFFS, index=False)
+    bad = po.groupby("season").champion.sum()
+    if (bad != 1).any():
+        print("check playoff seasons:", bad[bad != 1].to_dict())
     print(f"{len(out)} team-seasons, {out.season.nunique()} seasons -> {PAST}")
 
 
@@ -245,6 +292,10 @@ def build():
     order = np.argsort(load)
     neg = [label[STYLE[i]] for i in order[:2] if load[i] < -0.25]   # only stats that clearly drive it
     pos = [label[STYLE[i]] for i in order[::-1][:2] if load[i] > 0.25]
+    stars = {}
+    if PLAYOFFS.exists():
+        for r in pd.read_csv(PLAYOFFS).itertuples():
+            stars[f"{r.season}|{r.team_id}"] = 3 if r.champion else (2 if r.round == 4 else (1 if r.round == 3 else 0))
     teams = []
     for i, r in df.iterrows():
         teams.append({
@@ -252,7 +303,8 @@ def build():
             "abbr": r.abbr if isinstance(r.abbr, str) else "", "name": r["name"], "w": int(r.w), "l": int(r.l),
             "raw": {k: (None if pd.isna(r[k]) else round(float(r[k]), 4)) for k in keys},
             "z": {k: round(float(z.at[i, k]), 3) for k in keys},
-            "x": round(float(r.x), 3), "y": round(float(z.at[i, "net"]), 3)})
+            "x": round(float(r.x), 3), "y": round(float(z.at[i, "net"]), 3),
+            "stars": stars.get(f"{r.season}|{int(r.team_id)}", 0)})
     out = {
         "current_season": CURRENT_SEASON,
         "seasons": sorted(df.season.unique().tolist(), reverse=True),
@@ -262,6 +314,14 @@ def build():
         "teams": teams,
     }
     OUT.write_text(json.dumps(out, separators=(",", ":")), encoding="utf-8")
+    past_ros = pd.read_csv(ROSTERS) if ROSTERS.exists() else pd.DataFrame(columns=["season"])
+    ros = pd.concat([past_ros[past_ros.season != CURRENT_SEASON], roster(CURRENT_SEASON)])
+    rosters = {}
+    for (season, tid), t in ros.groupby(["season", "team_id"], sort=False):
+        rosters[f"{season}|{int(tid)}"] = [
+            [r["name"], int(r.gp), round(r["min"] / r.gp, 1), round(r.pts / r.gp, 1), round(r.reb / r.gp, 1),
+             round(r.ast / r.gp, 1)] for _, r in t.sort_values("min", ascending=False).iterrows()]
+    OUT_ROSTERS.write_text(json.dumps(rosters, separators=(",", ":")), encoding="utf-8")
     print(f"{len(teams)} team-seasons -> {OUT}; style axis explains {explained:.0%} "
           f"(low: {', '.join(neg)}; high: {', '.join(pos)})")
 

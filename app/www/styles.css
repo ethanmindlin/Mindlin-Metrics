@@ -320,3 +320,19 @@ table.hist-table tr.sel-row td { background: #eef5fd; }
   table.hist-table { font-size: 13px; }
   .chart .hd-lbl { display: none; }
 }
+table.hist-table tr.clickable { cursor: pointer; }
+table.hist-table tr.clickable:hover td { background: #f6f8fb; }
+table.hist-table tr.sel-row.clickable:hover td { background: #e3eefb; }
+table.hist-table .caret { color: var(--muted); font-size: 11px; width: 10px; }
+.po-star { color: #b7791f; margin-left: 3px; letter-spacing: 1px; }
+table.hist-table tr.roster-row > td { background: #fafbfc; padding: 4px 8px 10px 52px; }
+table.roster-mini { border-collapse: collapse; font-size: 12.5px; }
+table.roster-mini th { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .3px;
+  text-align: right; padding: 3px 8px; border-bottom: 1px solid var(--line); font-weight: 600; }
+table.roster-mini td { text-align: right; padding: 2px 8px; border: 0; font-variant-numeric: tabular-nums; }
+table.roster-mini th:first-child, table.roster-mini td.pname { text-align: left; padding-left: 0; white-space: nowrap; }
+@media (max-width: 600px) { table.hist-table tr.roster-row > td { padding-left: 8px; } }
+table.hist-table th.sortable { cursor: pointer; user-select: none; }
+table.hist-table th.sortable:hover { color: var(--navy); }
+table.hist-table th.sorted { color: var(--navy); }
+table.hist-table .sort-arrow { font-size: 9px; }
