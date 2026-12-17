@@ -506,7 +506,11 @@ def build():
     f["rookie"] = ~f.player_id.isin(pd.read_csv(VETERANS).player_id)
     f = add_prev(f, pd.read_csv(PREV_FILE))
     names = team_names()
-    out = {"season": CURRENT_SEASON, "games": int(lg.GAME_ID.nunique()), "awards": {}}
+    # each award's fitted weights (per standard deviation of the input), for the page's methodology
+    weights = {a: sorted(([LABELS[k], round(c, 3)] for k, c in zip(m["features"], m["coef"])), key=lambda x: -abs(x[1]))
+               for a, m in spec["models"].items()}
+    out = {"season": CURRENT_SEASON, "games": int(lg.GAME_ID.nunique()), "awards": {}, "weights": weights,
+           "half_life": spec["half_life"], "fit_seasons": spec["seasons"]}
     for award in AWARDS:
         d = prepare(award, f, live=True)
         rows = ladder_rows(award, d, score(spec["models"][award], d)) if len(d) else []

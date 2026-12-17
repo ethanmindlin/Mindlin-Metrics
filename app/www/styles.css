@@ -388,3 +388,6 @@ table.hist-table .sort-arrow { font-size: 9px; }
   .aw-table .pname { font-size: 13px; }
 }
 .aw-method td:nth-child(2), .aw-method td:nth-child(3) { white-space: normal; min-width: 200px; }
+.aw-weights { display: grid; grid-template-columns: max-content max-content; gap: 2px 14px; }
+.aw-w-val { font-variant-numeric: tabular-nums; text-align: right; }
+.aw-weights > div { display: contents; }

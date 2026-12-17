@@ -1041,40 +1041,62 @@ def server(input, output, session):
         )
 
     def awards_method():
+        now = awards_now()
+        first, last = now.get("fit_seasons", ["1996-97", ""])
+        hl = now.get("half_life", 10)
+
         def picked(key):
             seasons = [s_ for s_ in awards_past if key in awards_past[s_]]
             hits = sum(any(r["rank"] == 1 and r["won"] for r in awards_past[s_][key]) for s_ in seasons)
             return f"{hits} of {len(seasons)}"
+
+        def weights(key):
+            items = now.get("weights", {}).get(key, [])
+            return ui.div(*[ui.div(ui.span(label.replace(" (z)", ""), class_="aw-w-name"),
+                                   ui.span(f"\u00D7{math.exp(c):.2f}", class_="aw-w-val strong" if abs(c) >= 0.5
+                                           else "aw-w-val"))
+                            for label, c in items], class_="aw-weights")
         rows = [ui.tags.tr(ui.tags.td(title, class_="strong"), ui.tags.td(AWARD_METHOD[key][0]),
-                           ui.tags.td(AWARD_METHOD[key][1]), ui.tags.td(picked(key), class_="num"))
+                           ui.tags.td(weights(key)), ui.tags.td(picked(key), class_="num"))
                 for key, title, _ in AWARD_INFO]
         steps = [
-            ("Stats. ", "Everything comes from box scores, so the ladders update every morning. BPM (box "
-             "plus/minus) rates a player's points per 100 possessions above average from his box score, "
-             "adjusted so each team's players add up to its point differential. WAR turns BPM and minutes "
-             "into wins above a replacement-level player over a full season. Early in the season BPM is "
-             "blended with last season's, so one hot month doesn't look like an all-time year."),
-            ("Standing out. ", "Box-score stats are measured against the season's other candidates "
-             "(standard deviations above their average), so 25 points a game counts more in a "
-             "low-scoring year."),
-            ("Splitting the vote. ", "Each candidate gets a score: a weighted sum of the stats below. The "
-             "votes are then split among that season's candidates by score, so a player's share depends on "
-             "who he is up against. A 3-WAR season wins easily against a weak field and gets a sliver "
-             "against three 5-WAR players. Ballots (10-7-5-3-1 points for MVP, 5-3-1 for the others) are "
-             "simulated to get each player's share of all points."),
-            ("Fitting. ", "The weights are fit to every award vote since 1996-97, with recent seasons "
-             "counting more (a season 10 years back counts half)."),
+            ("What is being predicted. ", "For every season since 1996-97, each award's target is every "
+             "candidate's share of all ballot points that season, including the candidates who got none. "
+             "Shares within a season add up to 100%."),
+            ("The regression. ", "A conditional logit (multinomial logistic regression across a season's "
+             "candidates). Each player gets a score, a weighted sum of his standardized stats, and his "
+             "predicted share is e^score divided by the sum of e^score over that season's candidates. "
+             "Because the vote is split within each season, competition is built in: the same stat line "
+             "earns a big share against a weak field and a small one against a strong field."),
+            ("Fitting. ", f"The weights maximize the likelihood of the actual shares: the sum over seasons and "
+             f"candidates of actual share \u00D7 log(predicted share), with each season weighted by "
+             f"0.5^(seasons ago / {hl}), so recent voting counts more. Seasons {first} to {last}. This beat a "
+             "linear regression on vote share for every award (MVP: 67% of winners picked vs. 53%)."),
+            ("Testing. ", "Leave one season out: each past season is predicted by a model fit on every other "
+             "season, never its own vote. Those are the past ladders on this page."),
+            ("From shares to ballots. ", "4,000 ballots are simulated: each voter picks first place with "
+             "chances equal to the predicted shares, then second from who is left, and so on, scoring "
+             "10-7-5-3-1 for MVP and 5-3-1 for the others. Projected is each player's expected share of "
+             "those points."),
+            ("Inputs. ", "All from box scores, so the ladders update every morning: WAR (wins above "
+             "replacement, from box plus/minus and minutes), team win %, and per-game stats measured in "
+             "standard deviations from the season's candidates. Early in the season box plus/minus is "
+             "blended with last season's."),
         ]
         return ui.div(
             ui.div(ui.h2("Methodology"), class_="card-head col"),
             *[ui.p(ui.span(a, class_="strong"), b) for a, b in steps],
+            ui.h3("The fitted weights"),
+            ui.p("How much one standard deviation more of each input multiplies a player's predicted share "
+                 "(before the shares are rescaled to add up to 100%). \u00D71 means no effect; below 1 "
+                 "lowers it. Bold: the strongest effects.", class_="muted"),
             ui.div(ui.tags.table(
-                ui.tags.thead(ui.tags.tr(ui.tags.th("Award"), ui.tags.th("Candidates"), ui.tags.th("What it uses"),
+                ui.tags.thead(ui.tags.tr(ui.tags.th("Award"), ui.tags.th("Candidates"),
+                                         ui.tags.th("Weight per 1 SD"),
                                          ui.tags.th("Winner picked", title="Seasons where the model's top pick "
                                                     "won, predicted without seeing that season's vote"))),
                 ui.tags.tbody(*rows), class_="vars aw-method"), class_="aw-scroll"),
-            ui.p("Winner picked: seasons where the model's first choice won, with each season predicted "
-                 "without seeing its vote.", class_="muted"),
+            ui.p("Winner picked: seasons where the model's first choice won, out of sample.", class_="muted"),
             class_="card about")
 
     @render.ui
