@@ -337,3 +337,19 @@ table.hist-table th.sorted { color: var(--navy); }
 table.hist-table .sort-arrow { font-size: 9px; }
 .hist-map-head { align-items: flex-end; flex-wrap: wrap; gap: 12px; border-bottom: 0; padding-bottom: 4px; }
 .hist-map-head .form-group { margin-bottom: 0; min-width: 190px; }
+
+/* power rankings: stat group switch and stat columns */
+.segs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; }
+.segs .muted { font-size: 13px; margin-right: 2px; }
+.seg { text-decoration: none; border: 1px solid var(--line); border-radius: 16px; padding: 4px 12px; font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer; user-select: none; }
+.seg:hover { color: var(--navy); border-color: var(--navy); }
+.seg.active { background: var(--navy); border-color: var(--navy); color: #fff; }
+.rank-table th.stat, .rank-table td.stat { text-align: right; white-space: nowrap; }
+.rank-table th.stat.first, .rank-table td.stat.first { padding-left: 18px; }
+.rank-table .out-list { gap: 2px 12px; }
+@media (max-width: 600px) {
+  /* stats go on a second line under the record and ratings */
+  .rank-table th.stat, .rank-table td.stat { text-align: left; padding: 0 0 4px; font-size: 13px; }
+  .rank-table th.stat { font-size: 11px; }
+  .rank-table th.stat.first, .rank-table td.stat.first { grid-column: 2; padding-left: 0; }
+}

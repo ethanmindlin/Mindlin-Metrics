@@ -18,6 +18,27 @@ DATA = HERE / "data"
 
 SPORTS = ["NBA", "CBB", "WNBA", "NFL", "CFB"]
 MODEL = "Grayson Alpha"   # the NBA model's name
+ROTATION_MPG = 12   # injured players shown on Power Rankings: rotation players only
+# Power Rankings stat groups: (key in history.json raw, column label, tooltip, format)
+RANK_GROUPS = {
+    "ratings": ("Ratings", [
+        ("ortg", "Off. rtg", "Offensive rating: points scored per 100 possessions", "1"),
+        ("drtg", "Def. rtg", "Defensive rating: points allowed per 100 possessions (lower is better)", "1"),
+        ("net", "Net rtg", "Net rating: points scored minus allowed per 100 possessions", "+1"),
+        ("pace", "Pace", "Possessions per 48 minutes", "1")]),
+    "factors": ("Four factors", [
+        ("efg", "eFG%", "Effective field goal %: 3s count 1.5 times", "pct"),
+        ("tov_pct", "TOV%", "Turnovers per possession (lower is better)", "pct"),
+        ("oreb_pct", "OREB%", "Share of their own misses they rebound", "pct"),
+        ("ft_rate", "FT rate", "Free throw attempts per field goal attempt", "pct")]),
+    "style": ("Shot mix", [
+        ("rim", "Rim", "% of shots at the rim", "pct"),
+        ("mid", "Mid", "% of shots mid-range", "pct"),
+        ("three", "3PT", "% of shots from 3", "pct"),
+        ("ast_pct", "AST%", "Share of made baskets that were assisted", "pct")]),
+}
+RANK_STAT_KEYS = [k for _, cols in RANK_GROUPS.values() for k, *_ in cols]
+RANK_ASC = {"team", "drtg", "tov_pct"}   # columns whose first click sorts low to high
 PAGES = [("games", "Games Today"), ("rankings", "Power Rankings"), ("sim", "Game Simulator"),
          ("history", "Historical Comparison"), ("awards", "Award Leaders"), ("about", "About")]
 TEAM_COLORS = {
@@ -740,6 +761,7 @@ def server(input, output, session):
 
     # ---------------------------------------------------------------- rankings page
     rank_sort = reactive.value(("rating", True))   # (column, descending)
+    rank_group = reactive.value("ratings")
 
     @reactive.effect
     @reactive.event(input.rank_sort)
@@ -747,24 +769,43 @@ def server(input, output, session):
         col = input.rank_sort()
         cur, desc = rank_sort()
         # clicking the same column flips the order; a new column starts at its natural order
-        rank_sort.set((col, not desc) if col == cur else (col, col not in ("team",)))
+        rank_sort.set((col, not desc) if col == cur else (col, col not in RANK_ASC))
+
+    @reactive.effect
+    @reactive.event(input.rank_group)
+    def _rank_group():
+        g = input.rank_group()
+        rank_group.set(g)
+        if rank_sort()[0] in RANK_STAT_KEYS and rank_sort()[0] not in {k for k, *_ in RANK_GROUPS[g][1]}:
+            rank_sort.set(("rating", True))
 
     def rankings_page():
         col, desc = rank_sort()
+        group = rank_group()
+        stat_cols = RANK_GROUPS[group][1]
+        h = hist()
+        raw = {t["team_id"]: t["raw"] for t in h["teams"] if t["season"] == h["current_season"]}
 
         def win_pct(r):
             w, l = (int(x) for x in r["record"].split("-"))
             return w / (w + l) if w + l else 0.0
 
-        def n_out(r):
-            return sum(p["mpg"] for p in r["out"])
+        def rotation_out(r):
+            return [p for p in r["out"] if p["mpg"] >= ROTATION_MPG]
+
+        def stat(r, k):
+            v = raw.get(r["id"], {}).get(k)
+            return float("-inf") if v is None else v
         keys = {"rank": lambda r: -r["rank"], "team": lambda r: f"{r['city']} {r['name']}",
                 "record": win_pct, "rating": lambda r: r["rating"],
-                "healthy": lambda r: r["rating_healthy"], "out": n_out}
+                "healthy": lambda r: r["rating_healthy"],
+                "out": lambda r: sum(p["mpg"] for p in rotation_out(r))}
+        for k in RANK_STAT_KEYS:
+            keys[k] = (lambda k: lambda r: stat(r, k))(k)
         data = sorted(rankings(), key=keys[col], reverse=desc)
         # "#" ranks teams by the sorted column, counted from that column's first-click direction
-        # (best rating, most wins, most minutes out first; teams A-Z); ties share a number
-        first_desc = col != "team"
+        # (best rating, most wins, best defense, most minutes out first; teams A-Z); ties share a number
+        first_desc = col not in RANK_ASC
         vals = sorted((keys[col](r) for r in data), reverse=first_desc)
         place = {}
         for i, v in enumerate(vals, 1):
@@ -773,24 +814,15 @@ def server(input, output, session):
         def out_cell(r):
             if r["report"] is None:
                 return ui.tags.td("no report yet", class_="muted")
-            if not r["out"]:
+            out = rotation_out(r)
+            if not out:
                 return ui.tags.td("none", class_="muted")
-            items = []
-            for p in r["out"]:
-                items.append(ui.span(
-                    ui.span(p["name"], class_="pname"),
-                    ui.span(p["status"], class_=f"chip {STATUS_CLASS.get(p['status'], '')}"),
-                    ui.span((f"{p['gp']} GP, {p['mpg']:.0f} mpg" if p.get("gp", 0) < 10 else f"{p['mpg']:.0f} mpg")
-                            if p["mpg"] else "has not played", class_="muted"),
-                    class_="out-item"))
-            when = datetime.strptime(r["report"], "%Y-%m-%d %H:%M")
-            return ui.tags.td(ui.div(*items, class_="out-list"),
-                              ui.div(f"Report {when.strftime('%b %d, %I:%M %p').replace(' 0', ' ')} ET",
-                                     class_="muted small"))
+            return ui.tags.td(ui.div(*[ui.span(p["name"], class_="out-item") for p in out], class_="out-list"))
 
         rows = []
         for r in data:
             team = {"abbr": r["abbr"], "id": r["id"]}
+            tr = raw.get(r["id"], {})
             rows.append(ui.tags.tr(
                 ui.tags.td(str(place[keys[col](r)]), class_="rank"),
                 ui.tags.td(ui.div(badge(team, "sm"), ui.span(ui.span(f"{r['city']} ", class_="city"), r["name"], class_="side-name"),
@@ -798,23 +830,34 @@ def server(input, output, session):
                 ui.tags.td(r["record"], class_="num"),
                 ui.tags.td(f"{r['rating']:+.1f}", class_="num strong"),
                 ui.tags.td(f"{r['rating_healthy']:+.1f}", class_="num"),
+                *[ui.tags.td(fmt_stat(tr.get(k), f), class_="num stat" + (" first" if i == 0 else ""))
+                  for i, (k, _, _, f) in enumerate(stat_cols)],
                 out_cell(r),
             ))
 
-        def th(key, label):
+        def th(key, label, tip="Sort", cls=""):
             arrow = (" \u25BC" if desc else " \u25B2") if key == col else ""
-            return ui.tags.th(label + arrow, class_="sortable" + (" sorted" if key == col else ""),
-                              title="Sort",
+            return ui.tags.th(label + arrow, class_="sortable" + (" sorted" if key == col else "") + cls,
+                              title=tip,
                               onclick=f"Shiny.setInputValue('rank_sort', '{key}', {{priority: 'event'}})")
+        seg = ui.div(ui.span("Team stats:", class_="muted"),
+                     *[ui.tags.a(label, class_="seg" + (" active" if g == group else ""),
+                                 onclick=f"Shiny.setInputValue('rank_group', '{g}', {{priority: 'event'}})")
+                       for g, (label, _) in RANK_GROUPS.items()],
+                     class_="segs")
         return ui.div(
             ui.div(ui.h1("Power Rankings"),
                    ui.p(f"Ranked by {MODEL}'s predicted margin against a league-average team on a neutral "
-                        "court.", class_="muted"),
+                        "court. Click a column heading to sort.", class_="muted"),
+                   seg,
                    class_="card-head col"),
             ui.tags.table(
                 ui.tags.thead(ui.tags.tr(th("rank", "#"), th("team", "Team"), th("record", "Record"),
                                          th("rating", "Rating"), th("healthy", "Healthy"),
-                                         th("out", "Out / Doubtful"))),
+                                         *[th(k, label, tip, " stat" + (" first" if i == 0 else ""))
+                                           for i, (k, label, tip, _) in enumerate(stat_cols)],
+                                         th("out", "Injured", f"Rotation players ({ROTATION_MPG}+ minutes a game) "
+                                            "listed Out or Doubtful. Sort by minutes missing."))),
                 ui.tags.tbody(*rows), class_="rank-table"),
             class_="card")
 
