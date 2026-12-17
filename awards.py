@@ -396,8 +396,9 @@ def score(model, d):
 
 
 def vote_share(p, award, n=4000):
-    """Expected vote share (points / maximum points, as on basketball-reference) if each voter fills a
-    ballot by drawing players in turn with chances p: a share of 1.0 means every first-place vote."""
+    """Expected share of all ballot points if each voter fills a ballot by drawing players in turn with
+    chances p. The shares of a season's players add up to 1; a unanimous winner gets the first-place
+    points over the points on a ballot (10 of 26 for MVP, 5 of 9 for the others)."""
     pts = np.array(BALLOT[award], float)
     k = min(len(pts), len(p))
     keys = np.log(np.asarray(p) + 1e-300) + np.random.default_rng(0).gumbel(size=(n, len(p)))
@@ -405,7 +406,7 @@ def vote_share(p, award, n=4000):
     tot = np.zeros(len(p))
     for j in range(k):
         np.add.at(tot, order[:, j], pts[j])
-    return tot / n / pts[0]
+    return tot / n / pts.sum()
 
 
 def ladder_rows(award, d, share, actual=None):
@@ -468,7 +469,9 @@ def fit():
         for s in sorted(d.season.unique()):
             m = train(award, d[d.season != s])          # out of sample: this season's votes unseen
             te = d[d.season == s]
-            rows = attach_teams(ladder_rows(award, te, score(m, te), te[f"{award}_share"].to_numpy()), s, names)
+            # basketball-reference's share is points / maximum points; as a share of all ballot points:
+            actual = te[f"{award}_share"].to_numpy() * BALLOT[award][0] / sum(BALLOT[award])
+            rows = attach_teams(ladder_rows(award, te, score(m, te), actual), s, names)
             past.setdefault(s, {})[award] = rows
         done = [s for s in past if award in past[s]]
         hits = sum(next(r for r in past[s][award] if r["rank"] == 1)["won"] for s in done)
