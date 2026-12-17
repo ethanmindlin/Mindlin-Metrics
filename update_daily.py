@@ -45,6 +45,7 @@ def main():
         run(PY, "site_live.py")
         run(PY, "history.py", "shots")
         run(PY, "history.py", "build")
+        run(PY, "awards.py", "build")
         run("git", "add", "site_data", "app/data")
         if run("git", "diff", "--cached", "--quiet", "--", "site_data", "app/data", check=False) == 0:
             print("no data changes")

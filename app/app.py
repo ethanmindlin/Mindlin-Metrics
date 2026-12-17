@@ -525,6 +525,49 @@ def hist_map_svg(h, sel, near, xkey):
     return ui.HTML("".join(parts))
 
 
+# Award Leaders: (key, title, stat columns). A column is (row key, label, format, tooltip).
+HEADSHOT_URL = "https://cdn.nba.com/headshots/nba/latest/260x190/{id}.png"
+_PTS = ("pts_pg", "PTS", "1", "Points per game")
+_REB = ("reb_pg", "REB", "1", "Rebounds per game")
+_AST = ("ast_pg", "AST", "1", "Assists per game")
+_MIN = ("mpg", "MIN", "1", "Minutes per game")
+_BPM = ("bpm", "BPM", "+1", "Box plus/minus: points per 100 possessions above an average player")
+_WAR = ("war", "WAR", "1", "Wins above replacement over 82 games at this rate and share of minutes")
+AWARD_INFO = [
+    ("mvp", "Most Valuable Player", [_PTS, _REB, _AST, ("stocks_pg", "STL+BLK", "1", "Steals plus blocks per game"),
+                                     ("ts", "TS%", "pct", "True shooting %"), _BPM, _WAR]),
+    ("dpoy", "Defensive Player of the Year", [
+        ("blk_pg", "BLK", "1", "Blocks per game"), ("stl_pg", "STL", "1", "Steals per game"),
+        ("dreb_pg", "DREB", "1", "Defensive rebounds per game"),
+        ("dbpm", "DBPM", "+1", "Defensive box plus/minus"),
+        ("dwar", "DWAR", "1", "Defensive wins above replacement over 82 games"),
+        ("team_drtg_rel", "Team DRtg", "+1", "Team defensive rating vs. the league (negative is better)")]),
+    ("roy", "Rookie of the Year", [_MIN, _PTS, _REB, _AST, _BPM, _WAR]),
+    ("smoy", "Sixth Man of the Year", [("bench_gp", "Bench G", "0", "Games off the bench"), _MIN, _PTS, _REB, _AST,
+                                       _BPM, _WAR]),
+    ("mip", "Most Improved Player", [("pts_pg", "PTS", "chg:pts_pg_chg", "Points per game (change from last season)"),
+                                     ("mpg", "MIN", "chg:mpg_chg", "Minutes per game (change from last season)"),
+                                     ("war", "WAR", "chg:war_chg", "WAR (change from last season)"), _BPM]),
+]
+AWARD_ASC = {"rank", "team_drtg_rel"}   # columns whose first click sorts low to high
+
+
+def award_cell(r, key, fmt):
+    v = r.get(key)
+    if v is None:
+        return "-"
+    if fmt == "0":
+        return f"{v:.0f}"
+    if fmt == "pct":
+        return f"{v * 100:.1f}"
+    if fmt == "+1":
+        return f"{v:+.1f}"
+    if fmt.startswith("chg:"):
+        c = r.get(fmt[4:])
+        return ui.TagList(f"{v:.1f}", ui.span(f" {c:+.1f}", class_="muted chg") if c is not None else "")
+    return f"{v:.1f}"
+
+
 # ---------------------------------------------------------------- layout
 
 app_ui = ui.page_fluid(
@@ -553,6 +596,12 @@ def server(input, output, session):
     @reactive.file_reader(DATA / "meta.json", interval_secs=60)
     def meta():
         return json.loads((DATA / "meta.json").read_text(encoding="utf-8"))
+
+    @reactive.file_reader(DATA / "awards.json", interval_secs=60)
+    def awards_now():
+        return json.loads((DATA / "awards.json").read_text(encoding="utf-8"))
+
+    awards_past = json.loads((DATA / "awards_past.json").read_text(encoding="utf-8"))
 
     @reactive.file_reader(DATA / "rankings.json", interval_secs=60)
     def rankings():
@@ -588,7 +637,7 @@ def server(input, output, session):
     @reactive.effect
     @reactive.event(input.nav)
     def _nav():
-        if input.nav() in ("games", "rankings", "sim", "history", "about"):
+        if input.nav() in {k for k, _ in PAGES}:
             current_page.set(input.nav())
 
     @reactive.effect
@@ -635,17 +684,14 @@ def server(input, output, session):
     def page_tabs():
         items = []
         for key, label in PAGES:
-            if key == "awards":
-                items.append(ui.span(label, class_="tab soon", title="Coming soon"))
-            else:
-                items.append(ui.tags.a(label, class_="tab" + (" active" if current_page() == key else ""),
-                                       onclick=f"Shiny.setInputValue('nav', '{key}', {{priority: 'event'}})"))
+            items.append(ui.tags.a(label, class_="tab" + (" active" if current_page() == key else ""),
+                                   onclick=f"Shiny.setInputValue('nav', '{key}', {{priority: 'event'}})"))
         return ui.div(*items, class_="tabs")
 
     @render.ui
     def page():
         return {"games": games_page, "rankings": rankings_page, "sim": sim_page, "history": history_page,
-                "about": about_page}[current_page()]()
+                "awards": awards_page, "about": about_page}[current_page()]()
 
     # ---------------------------------------------------------------- games page
     def games_page():
@@ -932,6 +978,126 @@ def server(input, output, session):
                 ui.tags.table(head, ui.tags.tbody(*coef_rows(VARIABLES, coefs, ses)), class_="vars"),
                 class_="card about"),
         )
+
+    # ---------------------------------------------------------------- award leaders
+    aw_open = reactive.value(frozenset())   # awards expanded to the top 20
+    aw_sort = reactive.value({})            # award -> (column, descending)
+
+    @reactive.effect
+    @reactive.event(input.aw_expand)
+    def _aw_expand():
+        k = input.aw_expand()
+        aw_open.set(aw_open() ^ {k})
+
+    @reactive.effect
+    @reactive.event(input.aw_sort)
+    def _aw_sort():
+        award, col = input.aw_sort().split("|")
+        cur = dict(aw_sort())
+        c, desc = cur.get(award, ("rank", False))
+        cur[award] = (col, not desc) if col == c else (col, col not in AWARD_ASC)
+        aw_sort.set(cur)
+
+    @reactive.effect
+    @reactive.event(input.aw_season)
+    def _aw_season():
+        aw_open.set(frozenset())
+        aw_sort.set({})
+
+    def awards_page():
+        cur = awards_now()["season"]
+        seasons = {cur: f"{cur} (so far)", **{s_: s_ for s_ in sorted(awards_past, reverse=True)}}
+        return ui.TagList(
+            ui.div(
+                ui.div(ui.h1("Award Leaders"),
+                       ui.input_select("aw_season", "Season", seasons, selected=cur),
+                       class_="card-head aw-head"),
+                ui.p("Projected vote share: the share of the maximum ballot points each player would get if the "
+                     "season ended today (100% = every first-place vote). The model was fit to every award "
+                     "vote since 1996-97. Past seasons are predicted without seeing that season's vote, with "
+                     "the actual winner highlighted.", class_="muted"),
+                ui.output_ui("aw_rule"),
+                class_="card"),
+            ui.output_ui("aw_body"),
+        )
+
+    @render.ui
+    def aw_rule():
+        season = input.aw_season() if "aw_season" in input else None
+        if season and season != awards_now()["season"]:
+            return None
+        return ui.p("Live ladders leave out players who can no longer reach 65 games of 20+ minutes (two "
+                    "games of 15-20 minutes also count). Rookie of the Year has no minimum.", class_="muted")
+
+    @render.ui
+    def aw_body():
+        now = awards_now()
+        season = (input.aw_season() if "aw_season" in input else None) or now["season"]
+        live = season == now["season"]
+        ladders = now["awards"] if live else awards_past.get(season, {})
+        opened, sorts = aw_open(), aw_sort()
+        cards = []
+        for key, title, cols in AWARD_INFO:
+            rows = ladders.get(key)
+            if rows is None:
+                continue
+            expanded = key in opened
+            shown = [r for r in rows if r["rank"] <= (20 if expanded else 5) or r.get("won")]
+            col, desc = sorts.get(key, ("rank", False))
+            missing = float("-inf") if desc else float("inf")   # players without a value go last
+            shown.sort(key=lambda r: missing if r.get(col) is None else r[col], reverse=desc)
+
+            def th(k, label, tip="Sort", cls="num"):
+                arrow = (" \u25BC" if desc else " \u25B2") if k == col else ""
+                return ui.tags.th(label + arrow, class_=f"sortable {cls}" + (" sorted" if k == col else ""),
+                                  title=tip,
+                                  onclick=f"Shiny.setInputValue('aw_sort', '{key}|{k}', {{priority: 'event'}})")
+            head = [th("rank", "#", cls="rank"), ui.tags.th("Player"), th("win_pct", "Record", "Team record"),
+                    th("gp", "GP", "Games played")]
+            head += [th(k, label, tip) for k, label, _, tip in cols]
+            head += [th("proj", "Projected", "Projected vote share", "num share")]
+            if not live:
+                head += [th("actual", "Actual", "Actual vote share", "num share")]
+            body = []
+            for r in shown:
+                team = {"abbr": r.get("abbr", ""), "id": r["team_id"]}
+                pic = ui.tags.img(src=HEADSHOT_URL.format(id=r["id"]), class_="headshot", alt="", loading="lazy",
+                                  onerror="this.style.visibility='hidden'")
+                who = ui.div(pic, ui.div(ui.div(r["name"], class_="pname"),
+                                         ui.div(badge(team, "xs"), r.get("abbr", ""), class_="aw-team muted")),
+                             class_="aw-player")
+                cells = [ui.tags.td(str(r["rank"]), class_="rank"), ui.tags.td(who),
+                         ui.tags.td(r["rec"], class_="num"), ui.tags.td(str(r["gp"]), class_="num")]
+                cells += [ui.tags.td(award_cell(r, k, f), class_="num") for k, _, f, _ in cols]
+                cells.append(ui.tags.td(ui.div(ui.span(class_="aw-bar", style=f"width:{min(r['proj'], 1) * 100:.0f}%"),
+                                               class_="aw-track"),
+                                        ui.span(f"{r['proj'] * 100:.0f}%"), class_="num share"))
+                if not live:
+                    cells.append(ui.tags.td(f"{r['actual'] * 100:.0f}%" if r["actual"] else "-",
+                                            class_="num share strong" if r.get("won") else "num share"))
+                body.append(ui.tags.tr(*cells, class_="aw-won" if r.get("won") else None,
+                                       title="Won the award" if r.get("won") else None))
+            foot = []
+            if not live:
+                w = next((r for r in rows if r.get("won")), None)
+                if w:
+                    nth = {1: "st", 2: "nd", 3: "rd"}.get(w["rank"] % 10 if w["rank"] not in (11, 12, 13) else 0, "th")
+                    verdict = ("The model picked him first." if w["rank"] == 1 else
+                               f"The model had him {w['rank']}{nth}.")
+                    foot.append(ui.span(ui.span("Winner: ", class_="strong"), f"{w['name']} ({w['actual'] * 100:.0f}% "
+                                        f"of the vote). {verdict}", class_="aw-verdict"))
+            more = len([r for r in rows if r["rank"] <= 20]) > 5
+            if more:
+                foot.append(ui.tags.button("Show top 5" if expanded else "Show top 20", class_="pill small",
+                                           onclick=f"Shiny.setInputValue('aw_expand', '{key}', {{priority: 'event'}})"))
+            cards.append(ui.div(
+                ui.div(ui.h2(title), class_="card-head"),
+                ui.div(ui.tags.table(ui.tags.thead(ui.tags.tr(*head)), ui.tags.tbody(*body),
+                                     class_="aw-table"), class_="aw-scroll")
+                if rows else ui.p("No eligible players yet.", class_="muted"),
+                ui.div(*foot, class_="aw-foot") if foot else None,
+                class_="card"))
+        return ui.TagList(*cards)
 
     # ---------------------------------------------------------------- historical comparison
     hist_key = reactive.value(None)

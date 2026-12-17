@@ -353,3 +353,37 @@ table.hist-table .sort-arrow { font-size: 9px; }
   .rank-table th.stat { font-size: 11px; }
   .rank-table th.stat.first, .rank-table td.stat.first { grid-column: 2; padding-left: 0; }
 }
+
+/* award leaders */
+.aw-head { align-items: flex-end; }
+.aw-head .form-group { margin: 0; min-width: 170px; }
+.aw-scroll { overflow-x: auto; }
+.aw-table { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
+.aw-table th { text-align: left; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .3px; padding: 8px; border-bottom: 1px solid var(--line); }
+.aw-table td { border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.aw-table .rank { font-weight: 700; width: 34px; }
+.aw-table th.sortable { cursor: pointer; user-select: none; }
+.aw-table th.sortable:hover, .aw-table th.sorted { color: var(--navy); }
+.aw-table th, .aw-table td { white-space: nowrap; }
+.aw-table th.num, .aw-table td.num { text-align: right; }
+.aw-table td { padding: 6px 8px; }
+.aw-player { display: flex; align-items: center; gap: 10px; min-width: 190px; }
+.headshot { width: 52px; height: 38px; object-fit: cover; object-position: top; border-radius: 6px; background: #eef1f6; flex: none; }
+.aw-team { display: flex; align-items: center; gap: 5px; font-size: 12px; margin-top: 1px; }
+.logo-xs, .badge-xs { width: 16px; height: 16px; }
+.badge-xs { font-size: 7px; }
+.aw-table .chg { font-size: 12px; }
+.aw-table td.share { min-width: 92px; }
+.aw-track { display: inline-block; width: 46px; height: 8px; background: #eef1f6; border-radius: 4px; margin-right: 8px; vertical-align: middle; overflow: hidden; }
+.aw-bar { display: block; height: 100%; background: var(--navy); border-radius: 4px; }
+.aw-table tr.aw-won td { background: #fdf6dd; }
+.aw-table tr.aw-won td.rank::after { content: " \2605"; color: #b8860b; }
+.aw-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin: 4px 0 8px; }
+.aw-verdict { font-size: 14px; }
+@media (max-width: 600px) {
+  .aw-table td:nth-child(2), .aw-table th:nth-child(2) { position: sticky; left: 0; background: #fff; z-index: 1; }
+  .aw-table tr.aw-won td:nth-child(2) { background: #fdf6dd; }
+  .aw-player { min-width: 150px; gap: 6px; }
+  .headshot { width: 40px; height: 30px; }
+  .aw-table .pname { font-size: 13px; }
+}

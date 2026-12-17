@@ -78,10 +78,14 @@ with older seasons down-weighted (0.6-1.0 per year). The headline metric is out-
 `app/` is the site: **Games Today** (scoreboard by date, predicted spread, win probability;
 click a game to toggle players in or out and see the chance of covering every spread from
 +30 to -30; past games also mark the final result), **Power Rankings** (predicted margin against
-a league-average team on a neutral court), **Game Simulator** (any two teams, home, away or
+a league-average team on a neutral court, sortable team ratings, four factors and shot mix, and the
+rotation players out), **Game Simulator** (any two teams, home, away or
 neutral, back-to-backs and players out, with the spread broken down by input and a team stat
 comparison), **Historical Comparison** (any team since 1996-97 and its nearest neighbors by play
-style and success, with every stat standardized within its own season, playoff runs marked and each team's roster a click away; built by `history.py`) and
+style and success, with every stat standardized within its own season, playoff runs marked and each team's roster a click away; built by `history.py`), **Award Leaders** (MVP, DPOY, ROTY,
+6MOY and MIP ladders: projected vote share from a vote-split model fit to every award vote since
+1996-97, live with the 65-game cut, and past seasons predicted out of sample with the real winner
+highlighted; built by `awards.py`) and
 **About** (the model in plain words, each variable's effect per standard deviation, coefficients
 with standard errors, and the distribution of this season's errors). The NBA model is named **Grayson Alpha**: 0.96 x my line - 1.21 x team bias.
 It only reads `app/data/`, so it needs nothing but `shiny`.
