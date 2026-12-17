@@ -922,7 +922,8 @@ def server(input, output, session):
 
     def history_page():
         h = hist()
-        sel = hist_sel()
+        with reactive.isolate():   # picking a team updates the inputs, not the whole page (keeps the x-axis)
+            sel = hist_sel()
         cur = h["current_season"]
         seasons = {s_: (f"{s_} (so far)" if s_ == cur else s_) for s_ in h["seasons"]}
         stats = {st["key"]: st["label"] for st in h["stats"]}
@@ -1068,13 +1069,7 @@ def server(input, output, session):
                           *[sort_th(k, meta_[k]["label"], f"{meta_[k]['desc']} Click to sort by the closest "
                                                           "to the selected team in this stat.") for k in cols])
         return ui.TagList(
-            ui.div(ui.h2(f"Most similar to the {sel['season']} {sel['name']}"),
-                   ui.p(f"Compared by {HIST_MODES[mode].lower()}. Distance is the average gap per stat in standard "
-                        "deviations (0 = identical). Grey numbers show each stat against its season's average. "
-                        "* conference finals, ** NBA Finals, *** champion. Click a team for its roster, or a stat "
-                        "heading to sort by the closest in that stat.",
-                        class_="muted"),
-                   class_="card-head col"),
+            ui.div(ui.h2(f"Most similar to the {sel['season']} {sel['name']}"), class_="card-head col"),
             ui.div(ui.tags.table(ui.tags.thead(head),
                                  ui.tags.tbody(*row(sel, "", None, "sel-row"),
                                                *[r for i, (t, d) in enumerate(near) for r in row(t, i + 1, d)]),

@@ -38,9 +38,9 @@ FIRST = 1996
 
 # key, label, group, description, display format
 STATS = [
-    ("rim", "At the rim", "style", "Share of shots in the restricted area.", "pct"),
-    ("mid", "Mid-range", "style", "Share of shots that are 2s outside the restricted area.", "pct"),
-    ("three", "3-pointers", "style", "Share of shots that are 3s.", "pct"),
+    ("rim", "% of shots at the rim", "style", "Share of shots in the restricted area.", "pct"),
+    ("mid", "% of shots mid-range", "style", "Share of shots that are 2s outside the restricted area.", "pct"),
+    ("three", "% of shots from 3", "style", "Share of shots that are 3s.", "pct"),
     ("pace", "Pace", "style", "Possessions per 48 minutes.", "1"),
     ("ast_pct", "Assist %", "style", "Share of made baskets that were assisted.", "pct"),
     ("height", "Height", "style", "Average height of everyone who played, weighted by minutes.", "height"),
