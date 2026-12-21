@@ -1,0 +1,190 @@
+# LAMAR (Logistic And Monte-carlo Adjusted Ratings): plan
+
+Status: features, models, drive simulation and the site's NFL tab are built (steps 1-4). Training data: 2016 season onward (NGS era), regular season
+and playoffs, using only information available before kickoff. Evaluation: walk-forward by season,
+2019 on, each season predicted by models fit only on earlier seasons (as the NBA backtest does).
+
+Why not one normal margin: since 2012, 14.5% of games end on exactly 3 points and 8.5% on 7
+(nflverse schedules, 4,051 games). A normal curve around the spread puts a few percent on each
+integer, so cover and win probabilities near 3 and 7 come out wrong. The design separates the
+*center* (regression) from the *shape* (drive simulation).
+
+```
+team ratings, QB, injuries, rest, home/neutral, divisional
+        |                                   |
+  logistic regression                drive-level Monte Carlo
+  (win probability)                  (score and margin distribution)
+        |                                   |
+        +---------- calibrated blend -------+
+                          |
+          + Vegas-bias term (Grayson Alpha style)
+                          |
+   spread, win probability, margin distribution for the selected game
+```
+
+## Outputs
+
+- Predicted margin (home minus away) and home win probability for every game.
+- For the selected game: the full distribution of margins from the simulation (probabilities on
+  every integer, key numbers visible).
+
+## Variables
+
+All are home minus away unless noted. "Pre-game" means built from games before this one only.
+
+### 1. Offensive and defensive EPA ratings (Elo-style)
+
+- Four ratings per team: pass offense, run offense, pass defense, run defense, in EPA/play. The
+  regression uses the combined offense and defense ratings; the simulation uses the run/pass split.
+- After each game, the rating moves toward the game's opponent-adjusted EPA/play:
+  `new = old + K * (game_epa - (old + opp_rating_against))`, with K fitted (likely around 0.1-0.2 per
+  game; pass ratings carry more signal, run ratings need a smaller K).
+- Plays counted: runs and dropbacks with EPA; garbage time down-weighted (win probability
+  outside 10-90%), as is standard for EPA ratings.
+- Variables: `off_rating_diff`, `def_rating_diff` (or one net rating, compared out of sample).
+- Week 1: last season's final rating regressed about 1/3 toward average. The offense part is
+  adjusted when the starting QB changes, by the QB talent difference (section 4).
+
+### 2. Home field
+
+- `home`: 1 at the home team's stadium, 0 at a neutral site (international games, Super Bowl; 81
+  games since 2012). Home edge has fallen to about 1.5 points recently; we'll check whether it
+  needs a recent-season interaction.
+
+### 3. Rest
+
+- `rest_diff`: days since each team's last game (4 after a Thursday game, 7 normal, 13-14 after a
+  bye), capped at 14 and differenced.
+- Dummies for the cases with the clearest effects: short week (4 days), coming off a bye. Mini-bye
+  after Thursday games is covered by the difference.
+
+### 4. QB talent
+
+- Per QB, pre-game: EPA/dropback (shrunk), plus completion % above expectation (NGS).
+- Under pressure: z-score of the QB's EPA on pressured dropbacks relative to the league. Per-play
+  pressure comes only from the participation data, which nflverse posts **after each season ends**.
+  So the in-season value uses prior seasons' pressured EPA, plus this season's pressure rate from
+  PFR (`times_pressured` per dropback) as a rate input.
+- Years of experience (YoE) from the players table, as a small term or as part of the prior.
+- Prior from past seasons: the QB's earlier seasons, weighted by dropbacks and down-weighted by
+  age of season (e.g. 0.6 per year back), make up his prior. This season's EPA updates it:
+  `talent = (n * this_season + k * prior) / (n + k)`, k fitted. Only a QB with little or no NFL history
+  (rookie, career backup) falls back to the **replacement-level prior**, weighted by however few
+  dropbacks he has.
+- Variable: `qb_diff` = starter talent difference, with the starter taken from the schedule's
+  `home_qb_id`/`away_qb_id` for past games and from the injury report and depth chart for upcoming ones.
+
+### 5. Injuries and add-backs (non-QB)
+
+- Out for upcoming games: Out or Doubtful on the final weekly report, plus injured reserve
+  or inactive on the weekly roster. Out for past games: took no snaps.
+- **Tiered dummies by position group**, for players expected to start (snap share above a
+  threshold in his recent games):
+  - Skill: WR, TE, RB, each in tiers by production per snap (for example, WR top 12 / 13-36 / other, by
+    EPA per target times target share, adjusted for snaps and games played).
+  - Defense: EDGE/DL by pressures and sacks per game (a "10-sack DE" sits in the top tier),
+    LB, CB and S by snaps and PFR coverage stats.
+  - Tiers use the same past-season prior as the QB: a player's production per snap is his earlier
+    seasons (weighted by snaps, older seasons down-weighted) updated by this season. An established
+    WR1 hurt in Week 2 still counts as top tier; a rookie starts at replacement level.
+  - Variables: starters out in each position-tier for each team, differenced. Each absence is weighted
+    by w, the share of the team's current rating built from games he played (game j back weighs
+    K(1-K)^(j-1), times CARRY per season crossed, over the last 17 games): about 1 for a player just
+    hurt, near 0 for one out for months, whose absence the ratings already reflect.
+- Add-back: each starter who plays counts 1 - w (the part of the rating built without him), so a
+  return after a long absence counts nearly in full. Replaced a 6-game cutoff: holdout logit log loss
+  0.6120 -> 0.6095, RMSE 12.658 -> 12.656.
+- These coefficients are small and noisy (few absences per tier), so they're fit with ridge
+  shrinkage toward zero.
+
+### 6. Divisional games
+
+- `div_x_margin` = divisional dummy x the model's margin before this adjustment. A negative
+  coefficient shrinks divisional spreads toward zero in proportion (e.g. 10%), whichever team is favored.
+
+### 7. Vegas bias (Grayson Alpha style)
+
+- Per team, the recency-weighted average of (model margin - closing Vegas margin) over its earlier
+  games this season, shrunk toward zero early in the season. `bias_diff` = home - away.
+- Historical closing lines exist for every game (schedules `spread_line`), so unlike the NBA this
+  can be fit and tested over the full training span.
+
+## Model A: logistic regression (win probability)
+
+- `P(home win) = logistic(b0*home + b1*off_rating_diff + b2*def_rating_diff + b3*qb_diff + b4*rest_diff
+  + injuries... + div_x_margin + bias_diff)`. Ties (15 since 2012) count as half a win: the target is
+  1 / 0.5 / 0, fit by maximum likelihood with a fractional outcome (equivalently, a tie is one row with
+  y=1 and one with y=0, each weighted 0.5).
+- A matching linear regression on margin gives the center of the spread.
+
+## Model B: drive-level Monte Carlo (margin distribution)
+
+Each game is simulated drive by drive, about 20,000 times.
+
+- **Number of drives**: from both teams' pace (seconds per play, plays per drive), about 11 each.
+- **Each drive, outside the red zone**: progress is driven by the offense's run and pass success
+  rate and EPA/play against the defense's (the section 1 split ratings), at the team's
+  early-down pass rate. Turnover and sack rates come from the offense's and defense's
+  interception, fumble and pressure rates.
+- **Red zone and 4th down: more granular stats**:
+  - Red-zone TD rate (heavily shrunk toward league average; very noisy).
+  - 4th-down go rate from the team's history versus the league's expected-go model (pbp has `go_boost`
+    and similar fields), plus conversion rate.
+  - Field goal make probability by distance, plus the kicker's history.
+- **Volatility**: pass rate and pace raise the variance (more plays, more possessions,
+  more explosive plays), and so does 4th-down aggressiveness. Both enter as inputs, not as fixed noise.
+- **Game script**: the trailing team's pass rate rises late in the game, which widens the
+  distribution's tails.
+- **Weather/roof**: wind and cold lower passing success and field goal range for outdoor games.
+- **Overtime, under the current rules** for predictions:
+  - Regular season (from 2025): one 10-minute period; both teams get a possession even if the
+    first one ends in a touchdown; after that, the next score wins; a tie if still level after 10 minutes.
+  - Playoffs (from the 2022 postseason): 15-minute periods; both teams get a possession; repeated
+    until someone wins, so no ties.
+  - Backtest seasons are simulated under the rules in force at the time (2017-2024 regular season:
+    10 minutes, a first-possession touchdown wins outright), so calibration is fair to history.
+  - The coin toss winner and the receive/defer choice are simulated too; with both-possession rules
+    teams increasingly defer, which matters for the tie and the 3-point margin share.
+- Output: each team's score distribution, and from it the margin distribution, win probability and cover
+  probabilities.
+- Calibration: the simulated mean margin is tied to the regression's predicted margin (shift
+  the drive inputs or recenter), so the simulation supplies only the shape.
+
+## Blend
+
+- Win probability = weighted average of the logistic regression's and the simulation's win
+  probabilities, with weights fitted walk-forward (log loss). The margin distribution shown for a game is the simulation's,
+  centered on the blended margin.
+
+## Evaluation (walk-forward)
+
+- Every season from 2019 on, predicted by models fit only on 2016 through the season before it.
+- Reported for each season: margin RMSE and MAE (closing line for comparison, about 12.9 points), win probability log loss and
+  Brier score, and the share of margins of exactly 3 and 7 in the simulation versus history.
+
+## Build order
+
+1. **Done.** `nfl/features.py`: EPA ratings, QB talent, rest, home/neutral, divisional, injury tiers;
+   one row per game -> `data/nfl/processed/games.parquet`. Vegas bias needs model margins, so it's built in step 2.
+   Upcoming games: injuries from the weekly report and roster (`injury_report.parquet`).
+2. **Done.** `nfl/models.py`: ridge margin + stage 2 (divisional, Vegas gap), fractional logit; tuned on
+   2019-2022. Holdout 2023+: RMSE 12.66 vs Vegas 12.56, log loss 0.612 vs 0.608.
+3. **Done.** `nfl/simulate.py`: drive-level Monte Carlo (stage A/B multinomials, FG model, real-drive
+   pools, season OT rules), tilted to LAMAR's margin; backtest -> `results/nfl/sim_backtest.csv`.
+4. **Done.** `nfl/site.py` -> `app/data/nfl/*.json`; `app/nfl_pages.py`: Game Slate, Team Rankings,
+   Game Simulator, About. Blend weight (logit vs simulation) is chosen on 2019-2022 log loss.
+5. **Done.** Injury-report reader for upcoming games; `nfl/daily.py` (task MindlinNFL, 7 a.m. and
+   6 p.m.) runs pull -> features -> site -> publish (pushes `app/data/nfl` to main).
+
+## Open questions
+
+- Tier cutoffs for WR/TE/RB and the defensive groups (proposed above; to check against the data).
+- Should YoE be a separate term or only part of the QB prior?
+- How fast should past seasons fade in the player priors? 0.6 per year is a starting guess, to be fitted.
+
+## Decided
+
+- Name: LAMAR.
+- Ties count as half a win in training.
+- The simulation uses the current overtime rules for predictions, and the rules in force at the time for the backtest.
+- QB and skill-player talent use past seasons as their prior; replacement level only for players with little history.

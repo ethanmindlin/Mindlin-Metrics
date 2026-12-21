@@ -1,0 +1,15 @@
+{
+ "features": {
+  "K_pass": 0.06,
+  "K_run": 0.05,
+  "CARRY": 0.67,
+  "QB_K": 250,
+  "SEASON_DECAY": 0.8
+ },
+ "models": {
+  "alpha": 300.0,
+  "bias_decay": 0.7,
+  "bias_shrink": 2.0,
+  "logit_C": 0.01
+ }
+}
