@@ -266,7 +266,9 @@ def cover_chart(game, spread, sd):
 FEATURES = [
     ("net_edge_dc", "Net rating",
      "Points scored minus points allowed per 100 possessions, with recent games counting more "
-     "(each game back counts 3% less)."),
+     "(each game back counts 3% less). 3-point luck is taken out on both ends: made threes are "
+     "replaced by each shooter's attempts times his expected 3P%, from his past seasons (with a "
+     "bump for young players, who improve) and this season, regressed toward the league average."),
     ("rvor_edge", "Roster strength",
      "Each available player's box-score value above a replacement-level player, weighted by the minutes "
      "he's expected to play. Injuries lower it."),
@@ -404,7 +406,8 @@ def simulate(home, away, neutral, b2b_h, b2b_a, out_h, out_a, coef, nl):
     rv_h, rv_a = roster(home["players"], out_h), roster(away["players"], out_a)
     standings = sum(k[f"{f}_diff"] * (fh[f] - fa[f]) for f in ("eliminated", "tank", "race", "secure"))
     rows = [
-        ("Net rating", f"{fh['net']:+.1f}", f"{fa['net']:+.1f}", k["net_edge_dc"] * (fh["net"] - fa["net"])),
+        ("Net rating, 3P luck-adjusted", f"{fh['net']:+.1f}", f"{fa['net']:+.1f}",
+         k["net_edge_dc"] * (fh["net"] - fa["net"])),
         ("Roster strength", f"{rv_h:.1f}", f"{rv_a:.1f}", k["rvor_edge"] * (rv_h - rv_a)),
         ("Home court", "neutral" if neutral else "home", "neutral" if neutral else "away",
          0.0 if neutral else k["home_court"]),
@@ -970,6 +973,7 @@ def server(input, output, session):
         keys = {"rank": lambda r: -r["rank"], "team": lambda r: f"{r['city']} {r['name']}",
                 "record": win_pct, "rating": lambda r: r["rating"],
                 "healthy": lambda r: r["rating_healthy"],
+                "luck": lambda r: r.get("luck", 0.0),
                 "out": lambda r: sum(p["mpg"] for p in rotation_out(r))}
         for k in RANK_STAT_KEYS:
             keys[k] = (lambda k: lambda r: stat(r, k))(k)
@@ -1001,6 +1005,7 @@ def server(input, output, session):
                 ui.tags.td(r["record"], class_="num"),
                 ui.tags.td(f"{r['rating']:+.1f}", class_="num strong"),
                 ui.tags.td(f"{r['rating_healthy']:+.1f}", class_="num"),
+                ui.tags.td(f"{r.get('luck', 0.0):+.1f}", class_="num"),
                 *[ui.tags.td(fmt_stat(tr.get(k), f), class_="num stat" + (" first" if i == 0 else ""))
                   for i, (k, _, _, f) in enumerate(stat_cols)],
                 out_cell(r),
@@ -1021,6 +1026,10 @@ def server(input, output, session):
             ui.tags.table(
                 ui.tags.thead(ui.tags.tr(th("rank", "#"), th("team", "Team"), th("record", "Record"),
                                          th("rating", "Rating"), th("healthy", "Healthy"),
+                                         th("luck", "3P luck", "3-point luck, points per 100 possessions: the "
+                                            "team's net rating minus its net rating with every made three on both "
+                                            "ends replaced by the shooter's expected 3P%. Positive = lucky. Recent "
+                                            "games count more, as in the model."),
                                          *[th(k, label, tip, " stat" + (" first" if i == 0 else ""))
                                            for i, (k, label, tip, _) in enumerate(stat_cols)],
                                          th("out", "Injured", f"Rotation players ({ROTATION_MPG}+ minutes a game) "
@@ -1590,7 +1599,9 @@ def server(input, output, session):
             (f"{MODEL} rating", lambda x: rk[x["id"]]["rating"], lambda x: f"{rk[x['id']]['rating']:+.1f}", True),
             ("Offensive rating", lambda x: x["stats"]["off"], lambda x: f"{x['stats']['off']:.1f}", True),
             ("Defensive rating", lambda x: x["stats"]["def"], lambda x: f"{x['stats']['def']:.1f}", False),
-            ("Net rating", lambda x: x["feat"]["net"], lambda x: f"{x['feat']['net']:+.1f}", True),
+            ("Net rating", lambda x: x["stats"]["off"] - x["stats"]["def"],
+             lambda x: f"{x['stats']['off'] - x['stats']['def']:+.1f}", True),
+            ("Net rating, 3P luck-adjusted", lambda x: x["feat"]["net"], lambda x: f"{x['feat']['net']:+.1f}", True),
             ("Effective FG%", lambda x: x["stats"]["efg"], lambda x: f"{x['stats']['efg']:.1f}", True),
             ("Opponent eFG%", lambda x: x["stats"]["d_efg"], lambda x: f"{x['stats']['d_efg']:.1f}", False),
             ("Turnover rate", lambda x: x["stats"]["tov"], lambda x: f"{x['stats']['tov']:.1f}", False),

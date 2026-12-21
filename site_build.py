@@ -119,7 +119,7 @@ def main():
 
     # ---- each team's current state (placeholder rows)
     cur = tt[~real].set_index("team_id")
-    cur["net"] = cur.off_dc - cur.def_dc
+    cur["net"] = cur.xoff_dc - cur.xdef_dc  # 3P luck-adjusted (features.py, X3_*)
     # everyone whose latest team is this one: the recent rotation plus long absences (e.g. injured
     # since October), flagged so the site can leave them out by default until they return
     cs = snap[snap.game_id.str.startswith(SYNTHETIC_PREFIX) & (snap.cur_team == snap.team_id)]
@@ -192,7 +192,7 @@ def main():
                      for f in ("net", "sos", "momentum", "eliminated", "tank", "race", "secure")},
             # recency-weighted per-100 rates (offense, and what opponents did = defense)
             "stats": {f: round(float(cur.loc[tid, f"{f}_dc"]), 2)
-                      for f in ("off", "def", "efg", "d_efg", "tov", "d_tov", "orb", "d_orb", "ftr", "d_ftr")},
+                      for f in ("off", "def", "xoff", "xdef", "efg", "d_efg", "tov", "d_tov", "orb", "d_orb", "ftr", "d_ftr")},
             "players": healthy.get(tid, []),
         }
 
