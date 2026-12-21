@@ -1,4 +1,4 @@
-"""Daily NFL refresh, run by the MindlinNFL scheduled task (7 AM and 6 PM):
+"""Daily NFL refresh on the PC (GitHub Actions runs the same steps on a schedule: .github/workflows/nfl.yml):
 
     1. nfl.pull      new games, play-by-play, snaps, rosters and injury reports
     2. nfl.features  ratings, QB talent and injuries (incl. the injury report for upcoming games)
