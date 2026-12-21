@@ -692,7 +692,7 @@ def register(input, output, session):
                         "play against league average; for defenses, positive means allowing less. Click a column "
                         "heading to sort.", class_="muted"),
                    class_="card-head col"),
-            ui.div(ui.tags.table(head, ui.tags.tbody(*body), class_="rank-table nfl-rank"), class_="table-scroll"),
+            ui.div(ui.tags.table(head, ui.tags.tbody(*body), class_="rank-table grp-table nfl-rank"), class_="table-scroll"),
             class_="card")
 
     # ---------------------------------------------------------------- team rankings: clutch view
@@ -716,7 +716,7 @@ def register(input, output, session):
                        class_="grp-row"),
             ui.tags.tr(ui.tags.th("#"), *[th(k, label, tip, cls) for k, label, tip, cls, _ in cols]))
         body = [ui.tags.tr(ui.tags.td(str(place[key(r)]), class_="rank"), *[cell(r) for *_, cell in cols]) for r in rows]
-        return ui.div(ui.tags.table(head, ui.tags.tbody(*body), class_="rank-table nfl-rank"), class_="table-scroll")
+        return ui.div(ui.tags.table(head, ui.tags.tbody(*body), class_="rank-table grp-table nfl-rank"), class_="table-scroll")
 
     def team_cell(abbr, name=None):
         t = tm(abbr)
