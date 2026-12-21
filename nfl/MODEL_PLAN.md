@@ -91,9 +91,12 @@ All are home minus away unless noted. "Pre-game" means built from games before t
     by w, the share of the team's current rating built from games he played (game j back weighs
     K(1-K)^(j-1), times CARRY per season crossed, over the last 17 games): about 1 for a player just
     hurt, near 0 for one out for months, whose absence the ratings already reflect.
-- Add-back: each starter who plays counts 1 - w (the part of the rating built without him), so a
-  return after a long absence counts nearly in full. Replaced a 6-game cutoff: holdout logit log loss
-  0.6120 -> 0.6095, RMSE 12.658 -> 12.656.
+- Returns and new starters: each starter who plays splits 1 - w into games he missed while on the
+  team (`back_all_diff`) and games before his first game for the team (`new_all_diff`: rookies,
+  signings, trades). Each is pooled over all positions. Per-tier return terms were noise (some large,
+  wrong-signed) and soaked up the new-starter downgrade; pooled, a full return is worth -0.07 points
+  and a new starter -0.27. Holdout RMSE 12.646, logit log loss 0.6119 (per-tier: 12.656, 0.6095;
+  tuning RMSE 12.912 vs 12.891), within noise of each other.
 - These coefficients are small and noisy (few absences per tier), so they're fit with ridge
   shrinkage toward zero.
 

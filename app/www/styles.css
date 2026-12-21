@@ -97,6 +97,7 @@ body { background: var(--bg); color: var(--ink); font-family: "Segoe UI", system
 .chip.questionable { background: #fef7c3; color: #854a0e; }
 .chip.probable { background: #dcfae6; color: #067647; }
 .chip.available { background: #e0f2fe; color: #026aa2; }
+.chip.new { background: #ede9fe; color: #5925dc; }
 .detail-foot { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin: 6px 0 4px; }
 .stats { display: flex; gap: 40px; flex-wrap: wrap; margin-top: 12px; }
 .chart { width: 100%; max-width: 760px; height: auto; display: block; }

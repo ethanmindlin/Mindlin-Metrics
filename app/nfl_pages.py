@@ -318,6 +318,12 @@ def error_hist_svg(pairs, sd):
 
 def injury_label(f):
     """out_WR1_diff -> ('Top wide receiver out', ...)"""
+    if f == "back_all_diff":
+        return "Starters returning", ("Starters back after missing games, each weighted by the share of the "
+                                      "team's rating built in games he missed while on the team.")
+    if f == "new_all_diff":
+        return "New starters", ("Starters new to the team (rookies, signings, trades), each weighted by the "
+                                "share of the team's rating built before his first game for it.")
     core = f.removesuffix("_diff")
     kind, _, rest = core.partition("_")
     pos = rest.rstrip("0123456789").rstrip("_")
@@ -335,12 +341,15 @@ def injury_label(f):
 
 
 def injury_side(team, players):
-    """One team's expected starters who are out, questionable or returning (upcoming games)."""
+    """One team's expected starters who are out, questionable, returning or new (upcoming games)."""
     rows = []
     for p in players:
         st = p.get("status") or ""
         if p["kind"] == "back":
             chip = ui.span("Returning", class_="chip available")
+        elif p["kind"] == "new":
+            chip = ui.span("New starter", class_="chip new", title="Joined the team or became a starter recently: "
+                           "most of the team's rating was built before his first game for it")
         elif st == "Injured reserve":
             chip = ui.span("IR", class_="chip out")
         elif "last week" in st:
@@ -348,7 +357,7 @@ def injury_side(team, players):
                            "this week's report isn't out yet")
         else:
             chip = ui.span(st, class_=f"chip {st.lower()}")
-        worth = (f"{p['worth']:+.1f} pts" if p.get("worth") else
+        worth = (("≈0 pts" if abs(p["worth"]) < 0.05 else f"{p['worth']:+.1f} pts") if p.get("worth") is not None else
                  "counts as playing" if p["kind"] == "questionable" else "")
         detail = ", ".join(x for x in (p["role"], p.get("injury")) if x)
         if p.get("weight") is not None and p["weight"] < 0.95:
@@ -576,8 +585,10 @@ def register(input, output, session):
                      "injured reserve; Questionable counts as playing. Before a week's report comes out, a player who "
                      "missed the last game while listed Out stays out. An absence counts by how much of the team's "
                      "current rating was built in games he played: in full for a player just hurt, very little for "
-                     "one out for months, whose absence the ratings already reflect. A return counts the rest. Points "
-                     "are what each absence (or return) moves his team's margin.", class_="muted"))
+                     "one out for months, whose absence the ratings already reflect. Returning players and new starters "
+                     "(rookies, signings, trades) count by the part of the rating built without them; a return "
+                     "is worth almost nothing on its own, while a new starter usually means the old one left. "
+                     "Points are what each moves his team's margin.", class_="muted"))
         return ui.TagList(
             ui.div(*stats, class_="stats"),
             inj,
