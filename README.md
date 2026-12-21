@@ -136,7 +136,8 @@ uv pip install --python .venv\Scripts\python.exe -r nfl\requirements.txt
 .venv\Scripts\python -m nfl.pull --list    # what each dataset holds
 ```
 
-Each run re-pulls the current season. nflverse rebuilds play-by-play and stats overnight, and the
+Windows Task Scheduler runs `MindlinNFL` (`-m nfl.pull --log nfl_pull.log`) at 7:00 a.m. and
+6:00 p.m. Each run re-pulls the current season. nflverse rebuilds play-by-play and stats overnight, and the
 NFL's stat corrections arrive by Thursday, so a morning run has the previous day's games. Other
 options: `--first-season`, `--only <datasets>`, and `--no-refresh`, which skips the current season if it is already cached.
 

@@ -16,9 +16,15 @@ Usage:
     python -m nfl.pull --only pbp team_week    # some datasets
     python -m nfl.pull --no-refresh            # don't re-pull the current season
     python -m nfl.pull --list                  # show the datasets
+    python -m nfl.pull --log nfl_pull.log      # append output to a log (scheduled runs)
+
+Scheduled by Windows Task Scheduler as "MindlinNFL": 7:00 a.m. (overnight nflverse rebuild of
+the previous day's games) and 6:00 p.m. (late-week injury reports and practice status).
 """
 import argparse
+import sys
 import time
+from datetime import datetime
 from dataclasses import dataclass, field
 
 import nflreadpy as nfl
@@ -208,7 +214,12 @@ def main():
     ap.add_argument("--only", nargs="*", choices=list(BY_NAME), help="datasets to pull")
     ap.add_argument("--no-refresh", action="store_true", help="skip the current season if cached")
     ap.add_argument("--list", action="store_true", help="list the datasets and exit")
+    ap.add_argument("--log", help="append output to this file (for Task Scheduler, which has no console)")
     args = ap.parse_args()
+
+    if args.log:
+        sys.stdout = sys.stderr = open(args.log, "a", encoding="utf-8", buffering=1)
+        print(f"\n=== {datetime.now():%Y-%m-%d %H:%M} ===")
 
     if args.list:
         for d in DATASETS:
