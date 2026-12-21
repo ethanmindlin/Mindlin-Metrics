@@ -5,7 +5,9 @@ Clutch plays: the last 6 minutes of the 4th quarter, or overtime, with the offen
 EPA per play on every other play.
 
   Teams  this season only. Offense: its clutch change. Defense: the change in EPA/play it allows
-         (negative is better). Net = offense change minus defense change. Plus the record in games
+         (negative is better). Net = offense change minus defense change. Total = clutch EPA/play on
+         offense minus clutch EPA/play allowed (how well the team plays in the clutch, not how much better
+         than usual). Plus the record in games
          decided by 8 points or fewer, and the expected starting QB's clutch change.
   QBs    dropbacks, this season counted fully and each season before it SEASON_DECAY (0.8) times the
          season after it: last season 0.8, the one before 0.64, and so on.
@@ -60,9 +62,9 @@ def team_ratings(p, season):
         w = close.get(o["team"], [0, 0, 0])
         out.append({"team": o["team"], "off_plays": o["n_c"], "off_clutch": r(oc), "off_other": r(oo),
                     "off_change": r(oc - oo), "def_plays": d["n_c"], "def_clutch": r(dc), "def_other": r(do),
-                    "def_change": r(dc - do), "net": r((oc - oo) - (dc - do)),
+                    "def_change": r(dc - do), "net": r((oc - oo) - (dc - do)), "total": r(oc - dc),
                     "close_record": f"{w[0]}-{w[1]}" + (f"-{w[2]}" if w[2] else "")})
-    return sorted(out, key=lambda x: -x["net"])
+    return sorted(out, key=lambda x: -x["total"])
 
 
 def qb_ratings(p, season, names):
