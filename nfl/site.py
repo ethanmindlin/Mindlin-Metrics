@@ -130,7 +130,7 @@ def team_state(sg, qb_names, rates_by, stadium):
                 "def_pass": x[f"{s}_def_pass"], "def_run": x[f"{s}_def_run"],
                 "qb_talent": x[f"{s}_qb_talent"], "qb_cpoe": x[f"{s}_qb_cpoe"], "qb_press_z": x[f"{s}_qb_press_z"],
                 "qb_yoe": min(x[f"{s}_qb_yoe"], 10) if x[f"{s}_qb_yoe"] is not None else None,
-                "qb_vs_team": x[f"{s}_qb_vs_team"], "qb": qb_names.get(qb, qb),
+                "qb_vs_team": x[f"{s}_qb_vs_team"], "qb": qb_names.get(qb, qb), "qb_id": qb,
                 "pace": rate.get("pace"), "aggr": rate.get("aggr"), "rz_off": rate.get("rz_off"),
                 "rz_def": rate.get("rz_def"), "pass_rate": x.get(f"{s}_pass_rate"),
                 **stadium.get(t, {"dome": 0.0, "wind": 8.0}),
@@ -378,7 +378,7 @@ def main():
     (OUT / "teams.json").write_text(json.dumps(teams, indent=1), encoding="utf-8")
     (OUT / "games.json").write_text(json.dumps(game_rows, separators=(",", ":")), encoding="utf-8")
     (OUT / "about.json").write_text(json.dumps(about_data(wf, season, coefs), indent=1), encoding="utf-8")
-    (OUT / "clutch.json").write_text(json.dumps(C.build(season), indent=1), encoding="utf-8")
+    (OUT / "clutch.json").write_text(json.dumps(C.build(season, {t: s["qb_id"] for t, s in state.items()}), indent=1), encoding="utf-8")
     if not args.no_matchups or not (OUT / "matchups.json").exists():
         print("simulating every matchup", flush=True)
         mu = build_matchups(state, dm, season, rng)
