@@ -84,16 +84,6 @@ def project(game, coef_roster, out_home=None, out_away=None):
     return spread, ncdf(spread / game["sd"])
 
 
-def model_only(game, coef_roster, model, out_home, out_away):
-    """The model without the Vegas blend: my line plus the team-bias (past error) adjustment.
-    Same as the spread shown for games with no line. Returns (spread, sd)."""
-    m = model["no_line"]
-    c, d = m["coef"]["my_line"], m["coef"]["bias_diff"]
-    edge = roster(game["players"]["home"], set(out_home)) - roster(game["players"]["away"], set(out_away))
-    my_line = game["my_line"] + coef_roster * (edge - game["edge0"])
-    return c * my_line + d * game["bias_diff"], m["sd"]
-
-
 def spread_text(game, spread):
     """Betting-style line: the favourite laying points, e.g. 'CLE -5.5'."""
     fav = game["home"] if spread > 0 else game["away"]
@@ -154,7 +144,7 @@ def game_row(game, coef_roster, selected):
     fav, dog = ("home", "away") if home_fav else ("away", "home")
     fav_wp = wp if home_fav else 1 - wp
     vt = vegas_text(game)
-    note = {"with_line": f"{MODEL} blended with Vegas Line", "no_line": MODEL}[game["mode"]]
+    note = MODEL
     if game["category"] == "future":
         note += ", latest injury report"
     elif game["category"] == "final":
@@ -797,12 +787,10 @@ def server(input, output, session):
             oh = [str(p["id"]) for p in g["players"]["home"] if p["out"]]
             oa = [str(p["id"]) for p in g["players"]["away"] if p["out"]]
         spread, wp = project(g, meta()["coef_roster"], oh, oa)
-        m_spread, m_sd = model_only(g, meta()["coef_roster"], meta()["model"], oh, oa)
-        # the spread shown here is the Model alone (no Vegas blend), the same number the chart uses;
-        # its change is measured against the Model with the default players out
+        # change measured against the default players out
         dh = [str(p["id"]) for p in g["players"]["home"] if p["out"]]
         da = [str(p["id"]) for p in g["players"]["away"] if p["out"]]
-        delta = m_spread - model_only(g, meta()["coef_roster"], meta()["model"], dh, da)[0]
+        delta = spread - project(g, meta()["coef_roster"], dh, da)[0]
         fav = g["home"] if spread >= 0 else g["away"]
         fav_wp = wp if spread >= 0 else 1 - wp
         actual = None
@@ -811,7 +799,7 @@ def server(input, output, session):
             actual = f"Actual: {g['home']['abbr']} {m:+d}"
         return ui.div(
             ui.div(
-                ui.div(ui.div(MODEL, class_="label"), ui.div(spread_text(g, m_spread), class_="big")),
+                ui.div(ui.div(MODEL, class_="label"), ui.div(spread_text(g, spread), class_="big")),
                 ui.div(ui.div("Win probability", class_="label"), ui.div(f"{fav['abbr']} {fav_wp:.0%}", class_="big")),
                 ui.div(ui.div("Change from default", class_="label"),
                        ui.div("none" if abs(delta) < 0.05 else f"{g['home']['abbr']} {delta:+.1f} pts",
@@ -820,7 +808,7 @@ def server(input, output, session):
                 *([ui.div(ui.div("Result", class_="label"), ui.div(actual, class_="big"))] if actual else []),
                 class_="stats"),
             ui.h3(f"Chance {g['home']['abbr']} covers each spread"),
-            cover_chart(g, m_spread, m_sd),
+            cover_chart(g, spread, g["sd"]),
             class_="result")
 
     # ---------------------------------------------------------------- rankings page

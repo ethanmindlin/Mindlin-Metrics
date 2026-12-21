@@ -2,10 +2,10 @@
 
 Stage 1 ("my line"): the best backtest model, rvor+x+s, fit on every completed season
 before the current one, so current-season predictions are out of sample.
-Stage 2, fit on past games' out-of-sample lines (results/oos_predictions.csv):
-  with a Vegas line:     margin ~ my_line + vegas
-  without a Vegas line:  margin ~ my_line + team bias (recency-weighted my line - Vegas)
-Each stage-2 model's out-of-sample RMSE (results/vegas_comparison.csv) is its spread SD.
+Stage 2 (Grayson Alpha), fit on past games' out-of-sample lines (results/oos_predictions.csv):
+  margin ~ my_line + team bias (recency-weighted my line - Vegas)
+Its out-of-sample RMSE (results/vegas_comparison.csv) is the spread SD. The site never
+blends in the Vegas line itself; it only shows it.
 
 Run after models.py whenever the backtest changes (once a season is plenty).
 
@@ -49,7 +49,6 @@ def main():
     h["my_line"] = h.game_id.map(preds.set_index("game_id")[f"{VEGAS_BASE}|1.0"])
     h["bias_diff"] = team_bias(h)
     ok = h.vegas_home_margin.notna() & h.bias_diff.notna() & h.my_line.notna()
-    with_line, with_line_se = ols(h.loc[ok, ["my_line", "vegas_home_margin"]], h.loc[ok, "margin"])
     no_line, no_line_se = ols(h.loc[ok, ["my_line", "bias_diff"]], h.loc[ok, "margin"])
     comp = pd.read_csv(RESULTS / "vegas_comparison.csv").set_index("model").rmse
 
@@ -61,7 +60,6 @@ def main():
                    # spread of each input, for the site's standardized (per 1 SD) effects
                    "x_sd": {c: round(float(tr[c].std()), 4) for c in cols},
                    "x_mean_abs": {c: round(float(tr[c].abs().mean()), 4) for c in cols}},
-        "with_line": {"coef": with_line, "se": with_line_se, "sd": round(float(comp["my line + vegas"]), 3)},
         "no_line": {"coef": no_line, "se": no_line_se, "n": int(ok.sum()),
                     "sd": round(float(comp["my line + team bias (no Vegas)"]), 3),
                     "x_sd": {"bias_diff": round(float(h.loc[ok, "bias_diff"].std()), 4)},
@@ -72,7 +70,7 @@ def main():
     }
     OUT.parent.mkdir(exist_ok=True)
     OUT.write_text(json.dumps(model, indent=1))
-    print(json.dumps({k: model[k] for k in ("stage1", "with_line", "no_line")}, indent=1))
+    print(json.dumps({k: model[k] for k in ("stage1", "no_line")}, indent=1))
     print(f"saved {OUT}")
 
 

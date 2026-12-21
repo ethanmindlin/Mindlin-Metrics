@@ -73,17 +73,6 @@
    "secure_diff": 0.0562
   }
  },
- "with_line": {
-  "coef": {
-   "my_line": 0.17974,
-   "vegas_home_margin": 0.81496
-  },
-  "se": {
-   "my_line": 0.087637,
-   "vegas_home_margin": 0.079517
-  },
-  "sd": 13.223
- },
  "no_line": {
   "coef": {
    "my_line": 0.963533,

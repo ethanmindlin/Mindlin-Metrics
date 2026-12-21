@@ -14,10 +14,10 @@ Output:
 How a game is predicted:
   final    -> players who actually played, the closing line if one was collected
   today    -> latest line, Out/Doubtful players from the latest injury report
-  future   -> latest line if one is posted (else team-bias adjustment); Out/Doubtful players
-              from each team's most recent report until the game's own report is out
-  with a line:  spread = a*my_line + b*vegas      (+ roster coef x change from toggles)
-  no line:      spread = c*my_line + d*team_bias  (+ c * roster coef x change from toggles)
+  future   -> latest line if one is posted; Out/Doubtful players from each team's most
+              recent report until the game's own report is out
+  Every spread is Grayson Alpha: c*my_line + d*team_bias (+ c * roster coef x change from
+  toggles). The Vegas line is shown next to it, and feeds the team bias once a game is final.
 
 Usage:
     python site_live.py            # fetch odds, injuries and scores, then predict
@@ -163,7 +163,6 @@ def record_str(rec, final_result=None):
 def predict(state, model, lines, injuries, scoreboard=None):
     teams = state["teams"]
     coef_r = state["coef_roster"]
-    a, b = model["with_line"]["coef"]["my_line"], model["with_line"]["coef"]["vegas_home_margin"]
     c, d = model["no_line"]["coef"]["my_line"], model["no_line"]["coef"]["bias_diff"]
     decay, shrink = model["bias"]["decay"], model["bias"]["shrink"]
     now_et = datetime.now(ET).replace(tzinfo=None)
@@ -253,11 +252,8 @@ def predict(state, model, lines, injuries, scoreboard=None):
         worth(sides["away"])
         my_line = g["base"] + coef_r * r_edge
         bias_diff = (bias_s[hid] / (bias_w[hid] + shrink)) - (bias_s[aid] / (bias_w[aid] + shrink))
-        vegas = line.get(gid)
-        if vegas is not None:
-            mode, spread, k, sd = "with_line", a * my_line + b * vegas, 1.0, model["with_line"]["sd"]
-        else:
-            mode, spread, k, sd = "no_line", c * my_line + d * bias_diff, c, model["no_line"]["sd"]
+        vegas = line.get(gid)   # shown only; not part of the spread
+        spread, k, sd = c * my_line + d * bias_diff, c, model["no_line"]["sd"]
 
         # the season's bias learns from finished games that had a line
         if category == "final" and g["played"] and line.get(gid) is not None:
@@ -280,7 +276,7 @@ def predict(state, model, lines, injuries, scoreboard=None):
                      "split": f"{hsplit} {'Neutral' if g['neutral'] else 'Home'}", "score": home_score},
             "away": {"id": aid, "abbr": ta["abbr"], "city": ta["city"], "name": ta["name"], "record": arec,
                      "split": f"{asplit} Away", "score": away_score},
-            "mode": mode, "vegas": None if vegas is None else round(float(vegas), 1),
+            "vegas": None if vegas is None else round(float(vegas), 1),
             "my_line": round(my_line, 2), "bias_diff": round(bias_diff, 2), "spread": round(spread, 2),
             "k": k, "sd": sd, "edge0": round(r_edge, 4), "win_prob": round(ncdf(spread / sd), 4),
             "players": sides,
@@ -373,7 +369,7 @@ def predict(state, model, lines, injuries, scoreboard=None):
 
     return {"updated_at": datetime.now(ET).isoformat(timespec="minutes"), "season": state["season"],
             "state_built_at": state["built_at"], "coef_roster": coef_r, "today": today,
-            "model": {"with_line": model["with_line"], "no_line": model["no_line"],
+            "model": {"no_line": model["no_line"],
                       "stage1": model["stage1"]["coef"]},
             "games": out_games, "rankings": rankings, "sim": sim, "about": about}
 
@@ -423,7 +419,7 @@ def main():
     print(f"{len(lines)} lines, {injuries.game_id.nunique() if len(injuries) else 0} games with injury rows; "
           f"today {len(today)} games -> {OUT}")
     for g in today:
-        print(f"  {g['away']['abbr']} @ {g['home']['abbr']}: spread {g['spread']:+.1f} ({g['mode']}, "
+        print(f"  {g['away']['abbr']} @ {g['home']['abbr']}: spread {g['spread']:+.1f} ("
               f"vegas {g['vegas']}, my {g['my_line']:+.1f}), home win {g['win_prob']:.0%}")
 
 
