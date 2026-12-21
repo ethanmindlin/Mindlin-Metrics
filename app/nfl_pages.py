@@ -326,9 +326,38 @@ def injury_label(f):
     rank = {"1": "Top ", "2": "Second-tier ", "3": "Third-tier "}.get(tier, "")
     if kind == "out":
         return f"{rank}{name} out".capitalize(), (f"Number of expected starters at {name} ranked in the league's "
-                                                  f"tier {tier} by snap-weighted value who miss the game." if tier else
-                                                  f"Number of expected {name} starters who miss the game.")
-    return f"{rank}{name} returning".capitalize(), (f"Number of {name} starters back after missing recent games.")
+                                                  f"tier {tier} by snap-weighted value who miss the game, each weighted "
+                                                  f"by the share of the team's rating built in games he played." if tier
+                                                  else f"Expected {name} starters who miss the game, each weighted by "
+                                                  f"the share of the team's rating built in games he played.")
+    return f"{rank}{name} returning".capitalize(), (f"{name.capitalize()} starters who play, each weighted by the "
+                                                    f"share of the team's rating built in games he missed.")
+
+
+def injury_side(team, players):
+    """One team's expected starters who are out, questionable or returning (upcoming games)."""
+    rows = []
+    for p in players:
+        st = p.get("status") or ""
+        if p["kind"] == "back":
+            chip = ui.span("Returning", class_="chip available")
+        elif st == "Injured reserve":
+            chip = ui.span("IR", class_="chip out")
+        elif "last week" in st:
+            chip = ui.span("Out (carried)", class_="chip doubtful", title="Missed the last game while listed Out; "
+                           "this week's report isn't out yet")
+        else:
+            chip = ui.span(st, class_=f"chip {st.lower()}")
+        worth = (f"{p['worth']:+.1f} pts" if p.get("worth") else
+                 "counts as playing" if p["kind"] == "questionable" else "")
+        detail = ", ".join(x for x in (p["role"], p.get("injury")) if x)
+        if p.get("weight") is not None and p["weight"] < 0.95:
+            detail += f" · counts {p['weight']:.0%}"
+        rows.append(ui.div(ui.span(p["name"], class_="pname"), ui.span(p.get("pos") or "", class_="muted"), chip,
+                           ui.span(f"{detail}{' · ' + worth if worth else ''}", class_="muted"), class_="plabel inj-row"))
+    return ui.div(ui.div(badge(team, "sm"), ui.span(f"{team['city']} {team['name']}", class_="side-name"),
+                         class_="side-head"),
+                  *(rows or [ui.div("No expected starters out.", class_="muted")]), class_="side")
 
 
 def lamar(home, away, neutral, playoff, rest_h, rest_a, meta):
@@ -456,8 +485,9 @@ def register(input, output, session):
             ui.div(ui.div("Win probability", class_="label"), ui.div(f"{fav['abbr']} {pf:.0%}", class_="big"),
                    ui.div(ui.div(class_="bar-fill", style=f"width:{pf * 100:.1f}%;background:{fav['color']}"),
                           class_="bar", style=f"background:{dog['color']}33"),
-                   ui.div(f"{MODEL}: regression + drive simulation", class_="sub"), class_="col-prob"),
-            ui.div(ui.tags.button("Hide" if sel else "Margin odds", class_="pill",
+                   ui.div(f"{MODEL}: regression + drive simulation" + ("" if g["final"] else ", latest injury report"),
+                          class_="sub"), class_="col-prob"),
+            ui.div(ui.tags.button("Hide" if sel else ("Margin odds" if g["final"] else "Injuries & odds"), class_="pill",
                                   onclick=f"Shiny.setInputValue('nfl_game_click', '{g['id']}', {{priority: 'event'}})"),
                    class_="col-actions"),
             class_="game-row" + (" selected" if sel else ""))
@@ -535,8 +565,22 @@ def register(input, output, session):
             ui.tags.tbody(*rows),
             ui.tags.tfoot(ui.tags.tr(ui.tags.td(MODEL), ui.tags.td(f"{g['spread']:+.1f}", class_="num"))),
             class_="breakdown narrow")
+        inj = None
+        if g["home"].get("injuries") is not None:
+            inj = ui.TagList(
+                ui.h3("Injuries: expected starters"),
+                ui.div(injury_side(away, g["away"]["injuries"]), injury_side(home, g["home"]["injuries"]),
+                       class_="sides"),
+                ui.p("Starters are players who took at least half the snaps in the games they played of the team's "
+                     "last 17. Out and Doubtful on the injury report count as missing the game, as do players on "
+                     "injured reserve; Questionable counts as playing. Before a week's report comes out, a player who "
+                     "missed the last game while listed Out stays out. An absence counts by how much of the team's "
+                     "current rating was built in games he played: in full for a player just hurt, very little for "
+                     "one out for months, whose absence the ratings already reflect. A return counts the rest. Points "
+                     "are what each absence (or return) moves his team's margin.", class_="muted"))
         return ui.TagList(
             ui.div(*stats, class_="stats"),
+            inj,
             ui.h3("Chance of each final margin"),
             dist_svg(home, away, pm, g["spread"], g["vegas"], result),
             ui.p(f"{MODEL} simulates the game drive by drive {10000:,} times, then reweights the results so their "

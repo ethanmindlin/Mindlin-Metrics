@@ -87,9 +87,13 @@ All are home minus away unless noted. "Pre-game" means built from games before t
   - Tiers use the same past-season prior as the QB: a player's production per snap is his earlier
     seasons (weighted by snaps, older seasons down-weighted) updated by this season. An established
     WR1 hurt in Week 2 still counts as top tier; a rookie starts at replacement level.
-  - Variables: count of starters out in each position-tier for each team, differenced.
-- Add-back: a player returning after a long absence, scaled by the share of games missed, as on the
-  NBA side.
+  - Variables: starters out in each position-tier for each team, differenced. Each absence is weighted
+    by w, the share of the team's current rating built from games he played (game j back weighs
+    K(1-K)^(j-1), times CARRY per season crossed, over the last 17 games): about 1 for a player just
+    hurt, near 0 for one out for months, whose absence the ratings already reflect.
+- Add-back: each starter who plays counts 1 - w (the part of the rating built without him), so a
+  return after a long absence counts nearly in full. Replaced a 6-game cutoff: holdout logit log loss
+  0.6120 -> 0.6095, RMSE 12.658 -> 12.656.
 - These coefficients are small and noisy (few absences per tier), so they're fit with ridge
   shrinkage toward zero.
 
@@ -162,14 +166,15 @@ Each game is simulated drive by drive, about 20,000 times.
 
 1. **Done.** `nfl/features.py`: EPA ratings, QB talent, rest, home/neutral, divisional, injury tiers;
    one row per game -> `data/nfl/processed/games.parquet`. Vegas bias needs model margins, so it's built in step 2.
-   Injuries for upcoming games are null until the injury-report reader is added (live step).
+   Upcoming games: injuries from the weekly report and roster (`injury_report.parquet`).
 2. **Done.** `nfl/models.py`: ridge margin + stage 2 (divisional, Vegas gap), fractional logit; tuned on
    2019-2022. Holdout 2023+: RMSE 12.66 vs Vegas 12.56, log loss 0.612 vs 0.608.
 3. **Done.** `nfl/simulate.py`: drive-level Monte Carlo (stage A/B multinomials, FG model, real-drive
    pools, season OT rules), tilted to LAMAR's margin; backtest -> `results/nfl/sim_backtest.csv`.
 4. **Done.** `nfl/site.py` -> `app/data/nfl/*.json`; `app/nfl_pages.py`: Game Slate, Team Rankings,
    Game Simulator, About. Blend weight (logit vs simulation) is chosen on 2019-2022 log loss.
-5. Next: injury-report reader for upcoming games; schedule `nfl.site` after the daily pull.
+5. **Done.** Injury-report reader for upcoming games; `nfl/daily.py` (task MindlinNFL, 7 a.m. and
+   6 p.m.) runs pull -> features -> site -> publish (pushes `app/data/nfl` to main).
 
 ## Open questions
 

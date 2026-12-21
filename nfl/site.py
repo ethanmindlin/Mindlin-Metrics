@@ -176,6 +176,37 @@ def breakdown(x, coefs):
     return rows
 
 
+TIER_NAME = {"1": "top", "2": "second-tier", "3": "third-tier"}
+GRP_NAME = {"WR": "WR", "TE": "TE", "RB": "RB", "RUSH": "pass rusher", "OL": "OL", "LB": "LB", "DB": "DB"}
+
+
+def injury_lists(coefs):
+    """game_id -> team -> expected starters who are out, questionable or returning, with what each is
+    worth to his team's margin: stage 1 coefficient times stage 2's base coefficient, times his weight
+    (out: w, the share of the team's rating built with him; returning: 1 - w)."""
+    path = PROCESSED / "injury_report.parquet"
+    if not path.exists():
+        return {}
+    c1, base = coefs["stage1"], coefs["stage2"]["base"]
+    out = defaultdict(lambda: defaultdict(list))
+    rep = pl.read_parquet(path).filter(pl.col("out") | (pl.col("back") & (pl.col("w") <= 0.9))
+                                       | pl.col("status").is_not_null())
+    for row in rep.iter_rows(named=True):
+        kind = "out" if row["out"] else "back" if row["back"] and row["w"] <= 0.9 else "questionable"
+        weight = row["w"] if kind == "out" else 1 - row["w"]
+        coef = c1.get(f"{'back' if row['back'] else 'out'}_{row['key']}_diff", 0.0)
+        grp, _, tier = row["key"].partition("_")
+        out[row["game_id"]][row["team"]].append({
+            "name": row["name"], "pos": row["position"], "status": row["status"], "injury": row["injury"], "kind": kind,
+            "role": f"{TIER_NAME[tier]} {GRP_NAME[grp]}" if tier else f"starting {GRP_NAME[grp]}",
+            "weight": r(weight, 2) if kind != "questionable" else None,
+            "worth": r(base * coef * weight, 2) if kind != "questionable" else None})
+    for teams in out.values():
+        for lst in teams.values():
+            lst.sort(key=lambda p: ({"out": 0, "questionable": 1, "back": 2}[p["kind"]], -abs(p["worth"] or 0)))
+    return out
+
+
 def hist(margins, weights=None, lim=60):
     m = np.clip(margins.astype(int), -lim, lim)
     p = np.bincount(m + lim, weights=weights, minlength=2 * lim + 1)
@@ -198,6 +229,7 @@ def blend_weight():
 
 def build_games(sg, wf_season, coefs, dm, rates_by, info, w_logit, rng):
     rec_all = records(sg)
+    injuries = injury_lists(coefs)
     order = sg.sort(["gameday", "gametime"])
     running = defaultdict(lambda: [0, 0, 0])
     out = []
@@ -219,6 +251,7 @@ def build_games(sg, wf_season, coefs, dm, rates_by, info, w_logit, rng):
         def side(s):
             t = x[f"{s}_team"]
             return {"abbr": t, "score": x[f"{s}_score"], "qb": p[f"{s}_qb"],
+                    "injuries": None if done else injuries.get(x["game_id"], {}).get(t, []),
                     "record": fmt_rec(running[t] if done else rec_all[t]),
                     "rest": x[f"{s}_rest"]}
         out.append({

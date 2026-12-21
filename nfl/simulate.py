@@ -60,6 +60,7 @@ STATE = ["start", "start2", "trail_late", "lead_late", "two_min", "late_tied", "
 # Simulated drives run about 6% shorter than real ones (drawn lengths are not conditioned on game
 # state), which adds ~0.4 drives a team-game; this scale was set on 2021 so drives per game match.
 TIME_SCALE = 1.06
+HURRY_FIT = 0.65  # set on 2021 so simulated points per game match
 OT_PACE = 0.88   # real overtime drives (2017-2025) run 12% shorter than regulation drives
 TALLY = None   # set to {} to count scoring events while simulating (diagnostics)
 SCRIMMAGE = ["run", "pass", "punt", "field_goal", "qb_kneel", "qb_spike", "no_play"]
@@ -377,12 +378,15 @@ def simulate_game(m, side_cov, season, game_type, n=N_SIMS, rng=None):
         if fga.any():
             fi = np.flatnonzero(fga)
             made[fi] = rng.random(len(fi)) < m.fg_prob(np.clip(fgd[fi], 18, 70), *weather)
-        # a field goal can still be tried as time expires; touchdowns and the rest need the time
-        cut = out_of_time & ~(fga & (half_secs >= 8))
+        # short of time, a scoring drive goes hurry-up: it still scores if it fits at HURRY_FIT of its
+        # drawn length (finishing as the half ends); a field goal can still be tried as time expires
+        hurried = out_of_time & (td | fga) & (secs * HURRY_FIT <= half_secs)
+        cut = out_of_time & ~hurried & ~(fga & (half_secs >= 8))
         td &= ~cut; made &= ~cut; opptd &= ~cut; saf &= ~cut
         if TALLY is not None:   # diagnostics: scoring events per drive
             for k_, v_ in (("drives", k), ("td", td.sum()), ("fga", (fga & ~cut).sum()), ("fg", made.sum()),
-                           ("opptd", opptd.sum()), ("cut", cut.sum()),
+                           ("opptd", opptd.sum()), ("cut", cut.sum()), ("eoh", (a == 8).sum()),
+                           ("cut_score", (cut & (a != 8) & ((a == 0) | (a == 1) | (a == 2))).sum()),
                            ("secs_full", np.minimum(secs, half_secs)[~out_of_time].sum()), ("n_full", (~out_of_time).sum()),
                            ("hurry", (hurry & ~real2).sum()), ("milk", (milk & ~real2).sum()), ("tm", (tm & ~real2).sum())):
                 TALLY[k_] = TALLY.get(k_, 0) + int(v_)

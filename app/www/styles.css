@@ -422,3 +422,4 @@ table.breakdown.narrow { max-width: 420px; }
   .nfl-rank tr > :last-child { grid-column: auto; padding: 6px 5px; }
   .nfl-rank .side-name { font-size: 13px; }
 }
+.inj-row { margin: 5px 0; }

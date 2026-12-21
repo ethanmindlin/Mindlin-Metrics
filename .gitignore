@@ -7,3 +7,4 @@ __pycache__/
 injuries_backfill.log
 update_daily.log
 .claude/
+/.site-publish/
