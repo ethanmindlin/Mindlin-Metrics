@@ -23,7 +23,7 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 
 from config import CURRENT_SEASON, RAW, REQUEST_SLEEP, ROOT
-from features import REPLACEMENT, SYNTHETIC_PREFIX, current_state, load_priors, to_game_rows
+from features import REPLACEMENT, SYNTHETIC_PREFIX, current_state, load_priors, load_shots, to_game_rows
 
 SITE = ROOT / "site_data"
 ET = ZoneInfo("America/New_York")
@@ -91,12 +91,37 @@ def write_threes(p, names):
     g = p.groupby("player_id")
     d = pd.DataFrame({"fg3m": g.fg3m.sum(), "fg3a": g.fg3a.sum(), "x3pm": g.x3pm.sum(),
                       "x3p_now": g.x3p_now.last(), "team_id": g.team_id.last(), "games": g.size()})
+    d["qsum"] = g.qsum.sum()
     d = d[d.fg3a > 0]
+    # shot detail: this season (nba_threes.py) and his past seasons (features.write_shot_profiles)
+    shots = load_shots(CURRENT_SEASON)
+    if shots is not None:
+        sh = shots[shots.distance < 35].groupby("player_id")
+        detail = pd.DataFrame({"dist": sh.distance.mean(), "corner": sh.corner.mean(),
+                               "pullup": sh.pullup.mean(), "n": sh.size()})
+    else:
+        detail = pd.DataFrame(columns=["dist", "corner", "pullup", "n"])
+    prof_path = SITE / "shot_profiles.json"
+    past = json.loads(prof_path.read_text()) if prof_path.exists() else {}
+
+    def shot(pid):
+        cur = detail.loc[pid] if pid in detail.index else None
+        before = past.get(str(int(pid)))
+        out = {}
+        if cur is not None:
+            out.update(dist=round(float(cur.dist), 1), corner=round(float(cur.corner), 3),
+                       pullup=round(float(cur.pullup), 3), shots=int(cur.n))
+        if before:
+            out.update(past_dist=before["dist"], past_corner=before["corner"], past_pullup=before["pullup"],
+                       past_shots=before["n"])
+        return out
     rows = [{"id": int(pid), "name": names.get(pid, str(pid)), "team_id": int(r.team_id),
              "games": int(r.games), "fg3a": int(r.fg3a), "fg3m": int(r.fg3m),
              "pct": round(r.fg3m / r.fg3a, 4), "xpct": round(r.x3pm / r.fg3a, 4),
              "diff": round((r.fg3m - r.x3pm) / r.fg3a, 4), "above": round(float(r.fg3m - r.x3pm), 1),
-             "now": round(float(r.x3p_now), 4)} for pid, r in d.iterrows()]
+             "now": round(float(r.x3p_now), 4),
+             # league make rate for his mix of threes (last season's league 3P% where no shot detail)
+             "quality": round(float(r.qsum / r.fg3a), 4), **shot(pid)} for pid, r in d.iterrows()]
     out = ROOT / "app" / "data" / "threes.json"
     out.write_text(json.dumps({"season": CURRENT_SEASON, "players": rows}, separators=(",", ":")),
                    encoding="utf-8")

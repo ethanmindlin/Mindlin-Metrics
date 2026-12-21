@@ -221,6 +221,31 @@ def load_shots(season):
     return s
 
 
+def write_shot_profiles(before_start, path=None):
+    """site_data/shot_profiles.json: each player's threes in past seasons (each season back counting
+    X3_DECAY as much): average distance, corner share, pull-up share and attempts. For the 3P Shooting
+    page's comparison with this season (the cloud keeps only this season's shot detail)."""
+    path = path or ROOT / "site_data" / "shot_profiles.json"
+    parts = []
+    for season in ALL_SEASONS:
+        y = season_start(season)
+        d = load_shots(season) if y < before_start else None
+        if d is not None:
+            parts.append(d[["player_id", "distance", "corner", "pullup"]].assign(w=X3_DECAY ** (before_start - 1 - y)))
+    if not parts:
+        return
+    d = pd.concat(parts, ignore_index=True).dropna(subset=["distance"])
+    d = d[d.distance < 35]  # end-of-quarter heaves would swamp the average
+    for c in ("distance", "corner", "pullup"):
+        d[c + "_w"] = d[c] * d.w
+    g = d.groupby("player_id")
+    agg = g[["distance_w", "corner_w", "pullup_w", "w"]].sum()
+    out = {str(int(pid)): {"dist": round(r.distance_w / r.w, 2), "corner": round(r.corner_w / r.w, 3),
+                           "pullup": round(r.pullup_w / r.w, 3), "n": int(n)}
+           for (pid, r), n in zip(agg.iterrows(), g.size())}
+    path.write_text(json.dumps(out, separators=(",", ":")), encoding="utf-8")
+
+
 def fit_shot_model(through_start):
     """League make probability per three from shot detail, fit on every season through `through_start`.
     Returns [intercept, *coefficients], or None without shot data."""
@@ -314,6 +339,7 @@ def expected_threes(t, p, prior3, start, rookie=None, season=None):
     t["opp_pts_x"] = t.opp_pts - 3 * (t.opp_fg3m - t.opp_x3pm)
 
     p["x3pm"] = q.x3pm
+    p["qsum"] = q.qsum
 
     tot = q.groupby("player_id").agg(r=("res", "sum"), a=("fg3a", "sum"), mins=("min", "sum"),
                                      qs=("qsum", "sum"))
@@ -693,6 +719,7 @@ def build():
     for season in ALL_SEASONS:
         if season == CURRENT_SEASON:
             save_priors(priors)
+            write_shot_profiles(season_start(season))
         tt, _, _, priors = season_features(season, priors, rookie=rookie)
         if season in SEASONS:
             all_games.append(to_game_rows(tt, season))

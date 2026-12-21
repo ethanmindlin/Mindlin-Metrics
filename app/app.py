@@ -1058,6 +1058,13 @@ def server(input, output, session):
     # ---------------------------------------------------------------- 3P shooting page
     threes_sort = reactive.value(("above", True))
     threes_min = reactive.value(100)
+    threes_view = reactive.value("expected")
+
+    @reactive.effect
+    @reactive.event(input.threes_view)
+    def _threes_view():
+        threes_view.set(input.threes_view())
+        threes_sort.set(("above", True) if input.threes_view() == "expected" else ("fg3a", True))
 
     @reactive.effect
     @reactive.event(input.threes_sort)
@@ -1080,7 +1087,7 @@ def server(input, output, session):
         def abbr(r):
             return teams.get(str(r["team_id"]), {}).get("abbr", "")
         keys = {"name": lambda r: r["name"], "team": abbr}
-        key = keys.get(col, lambda r: r[col])
+        key = keys.get(col, lambda r: float("-inf") if r.get(col) is None else r[col])
         data = sorted((r for r in d["players"] if r["fg3a"] >= least), key=key, reverse=desc)
         vals = sorted((key(r) for r in data), reverse=col not in THREES_ASC)
         place = {}
@@ -1117,6 +1124,13 @@ def server(input, output, session):
             th("above", "Makes vs exp.", "Threes made minus expected makes", " stat"),
             th("now", "Expected now", "His expected 3P% for his next game, with this season's shooting folded in",
                " stat first")))
+        view = threes_view()
+        if view == "detail":
+            head, rows = threes_detail(data, place, key, th, abbr)
+        views = ui.div(*[ui.tags.a(label, class_="seg" + (" active" if v == view else ""),
+                                   onclick=f"Shiny.setInputValue('threes_view', '{v}', {{priority: 'event'}})")
+                         for v, label in (("expected", "Vs. expected"), ("detail", "Shot detail"))],
+                       class_="segs")
         filt = ui.div(ui.span("At least:", class_="muted"),
                       *[ui.tags.a(f"{n} 3PA", class_="seg" + (" active" if n == least else ""),
                                   onclick=f"Shiny.setInputValue('threes_min', '{n}', {{priority: 'event'}})")
@@ -1132,10 +1146,62 @@ def server(input, output, session):
                         "deeper or harder threes than usual is expected to make fewer. It's what "
                         f"{MODEL} uses in place of made threes to take 3-point luck out of team ratings. Click a "
                         "column heading to sort.", class_="muted"),
-                   filt,
+                   ui.p("Shot detail: each three's distance and type from the NBA's play-by-play. Change "
+                        "compares with his past seasons (each one back counting 80% as much, from 2019-20 on). "
+                        "Heaves from 35+ feet are left out of the averages. Defender distance isn't shown: the "
+                        "NBA only publishes it on stats.nba.com, which the site's daily update can't reach.",
+                        class_="muted small") if view == "detail" else None,
+                   views, filt,
                    class_="card-head col"),
-            ui.div(ui.tags.table(head, ui.tags.tbody(*rows), class_="rank-table"), class_="table-scroll"),
+            ui.div(ui.tags.table(head, ui.tags.tbody(*rows), class_="rank-table" + (" grp-table" if view == "detail" else "")), class_="table-scroll"),
             class_="card")
+
+    def threes_detail(data, place, key, th, abbr):
+        """3P Shooting, shot-detail view: this season's average distance, corner and pull-up shares and
+        shot quality, each against his past seasons."""
+        def val(r, k, fmt):
+            v = r.get(k)
+            if v is None:
+                return "-"
+            return f"{v:.1f}" if fmt == "ft" else f"{v * 100:.0f}%"
+
+        def chg(r, k, fmt):
+            a, b = r.get(k), r.get(f"past_{k}")
+            if a is None or b is None:
+                return ui.span("-", class_="muted")
+            d = a - b
+            return f"{d:+.1f}" if fmt == "ft" else f"{d * 100:+.0f}"
+        groups = [("Distance (ft)", "dist", "ft", "Average distance of his threes"),
+                  ("Corner", "corner", "pct", "Share of his threes from the corners"),
+                  ("Pull-up", "pullup", "pct", "Share of his threes that were pull-ups, step-backs or on the run")]
+        heads = []
+        for name, k, _, tip in groups:
+            heads += [th(k, "This season", tip, " stat first grp"),
+                      th(f"past_{k}", "Before", f"{tip}, past seasons", " stat"),
+                      ui.tags.th("Change", class_="stat")]
+        rows = [ui.tags.tr(
+            ui.tags.td(str(place[key(r)]), class_="rank"),
+            ui.tags.td(r["name"], class_="strong"),
+            ui.tags.td(ui.div(badge({"abbr": abbr(r), "id": r["team_id"]}, "sm"), ui.span(abbr(r)),
+                              class_="side-head")),
+            ui.tags.td(f"{r['fg3m']}-{r['fg3a']}", class_="num"),
+            ui.tags.td(f"{r['pct'] * 100:.1f}", class_="num stat first"),
+            ui.tags.td("-" if r.get("quality") is None else f"{r['quality'] * 100:.1f}", class_="num stat strong"),
+            *[c for _, k, fmt, _ in groups for c in (
+                ui.tags.td(val(r, k, fmt), class_="num stat first grp"),
+                ui.tags.td(val(r, f"past_{k}", fmt), class_="num stat"),
+                ui.tags.td(chg(r, k, fmt), class_="num stat"))],
+        ) for r in data]
+        head = ui.tags.thead(
+            ui.tags.tr(ui.tags.th("", colspan="6", class_="grp-blank"),
+                       *[ui.tags.th(name, colspan="3", class_="grp-head") for name, *_ in groups], class_="grp-row"),
+            ui.tags.tr(ui.tags.th("#"), th("name", "Player"), th("team", "Team"),
+                       th("fg3a", "3PM-3PA", "Made and attempted threes this season (sorts by attempts)"),
+                       th("pct", "3P%", "His 3P% this season", " stat first"),
+                       th("quality", "Shot quality", "The league make rate for his mix of threes this season, from "
+                          "each shot's distance and type (corner, pull-up, fastbreak, second chance)", " stat"),
+                       *heads))
+        return head, rows
 
     # ---------------------------------------------------------------- about page
     def about_page():
