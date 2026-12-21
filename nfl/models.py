@@ -34,7 +34,8 @@ warnings.filterwarnings("ignore", category=FutureWarning, module="sklearn")
 
 RESULTS = ROOT / "results" / "nfl"
 TRAIN_FROM, TEST_FROM, HOLDOUT_FROM = 2016, 2019, 2023
-CORE = ["off_diff", "def_diff", "qb_diff", "qb_cpoe_diff", "qb_press_diff", "qb_yoe_diff",
+# qb_cpoe_diff and qb_press_diff are still built but left out: walk-forward they added nothing (Dec 2026)
+CORE = ["off_diff", "def_diff", "qb_diff", "qb_yoe_diff",
         "qb_change_diff", "rest_diff", "short_diff", "bye_diff", "home", "playoff"]
 # tuned on 2019-2022 (results/nfl/tuned.json)
 SETTINGS = {"alpha": 300.0, "bias_decay": 0.7, "bias_shrink": 2.0, "logit_C": 0.01}

@@ -34,8 +34,7 @@ from nfl.features import read
 OUT = ROOT / "app" / "data" / "nfl"
 SIMS_GAME, SIMS_MATCHUP = 10_000, 4_000
 W_PASS = 0.58
-QB_FEATS = {"qb_diff": "qb_talent", "qb_cpoe_diff": "qb_cpoe", "qb_press_diff": "qb_press_z",
-            "qb_yoe_diff": "qb_yoe", "qb_change_diff": "qb_vs_team"}
+QB_FEATS = {"qb_diff": "qb_talent", "qb_yoe_diff": "qb_yoe", "qb_change_diff": "qb_vs_team"}
 GROUPS = [  # breakdown rows: label, stage-1 features
     ("Offense", ["off_diff"]), ("Defense", ["def_diff"]), ("Quarterback", list(QB_FEATS)),
     ("Rest", ["rest_diff", "short_diff", "bye_diff"]), ("Home field", ["home"]), ("Playoff game", ["playoff"]),

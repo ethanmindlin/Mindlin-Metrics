@@ -19,8 +19,7 @@ PAGES = [("games", "Game Slate"), ("rankings", "Team Rankings"), ("sim", "Game S
 ROUND_NAMES = {"WC": "Wild Card", "DIV": "Divisional", "CON": "Conference", "SB": "Super Bowl"}
 REST = {"7": "Normal week (7 days)", "4": "Short week (Thursday, 4 days)", "6": "Monday night last week (6 days)",
         "10": "Extra rest (10 days)", "14": "Off a bye (14 days)"}
-QB_FEATS = {"qb_diff": "qb_talent", "qb_cpoe_diff": "qb_cpoe", "qb_press_diff": "qb_press_z",
-            "qb_yoe_diff": "qb_yoe", "qb_change_diff": "qb_vs_team"}
+QB_FEATS = {"qb_diff": "qb_talent", "qb_yoe_diff": "qb_yoe", "qb_change_diff": "qb_vs_team"}
 FEATURES = {
     "off_diff": ("Offense", "Opponent-adjusted EPA per play on offense, an Elo-style rating that moves after every "
                  "game (passing counts 58%, rushing 42%; garbage time counts a quarter)."),
@@ -28,8 +27,6 @@ FEATURES = {
                  "coefficient is negative."),
     "qb_diff": ("QB talent", "The starter's EPA per dropback, this season blended with his past seasons and "
                 "shrunk toward a replacement-level QB when the sample is small."),
-    "qb_cpoe_diff": ("QB accuracy", "Completion % over expected, shrunk the same way."),
-    "qb_press_diff": ("QB under pressure", "The starter's EPA on pressured dropbacks, as a z-score."),
     "qb_yoe_diff": ("QB experience", "Years in the league (capped at 10)."),
     "qb_change_diff": ("QB change", "The starter's talent minus the team's usual starter: positive when a "
                        "better QB returns, negative when a backup plays."),
