@@ -6,7 +6,7 @@ the ratings); models train on 2016 on.
 
 Feature groups (home minus away where it says _diff):
   ratings   Elo-style opponent-adjusted EPA/play ratings for pass and run, offense and defense
-  qb        starter talent (shrunk EPA/dropback with a past-season prior, CPOE, pressured-EPA z),
+  qb        starter talent (shrunk EPA/dropback with a past-season prior, CPOE, pressured-EPA z; the model uses talent),
             years of experience, and the starter's talent relative to the team's recent QB play
   injuries  starters out and returning, tiered by production for WR/TE/RB/pass rushers,
             plain counts for OL/LB/DB

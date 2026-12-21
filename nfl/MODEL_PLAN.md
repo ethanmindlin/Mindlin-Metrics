@@ -65,6 +65,10 @@ All are home minus away unless noted. "Pre-game" means built from games before t
   pressure comes only from the participation data, which nflverse posts **after each season ends**.
   So the in-season value uses prior seasons' pressured EPA, plus this season's pressure rate from
   PFR (`times_pressured` per dropback) as a rate input.
+- **Dropped (Dec 2026):** CPOE and pressured-EPA z are still computed but no longer in the model. Walk-forward,
+  dropping both left tuning RMSE even (12.912 vs 12.911) and improved tuning log loss (0.6274 vs 0.6279),
+  holdout RMSE (12.631 vs 12.641) and holdout log loss (0.6121 vs 0.6127). Their negative coefficients were
+  crediting QBs for poor accuracy and poor play under pressure. Experience stays: dropping it hurt both periods.
 - Years of experience (YoE) from the players table, as a small term or as part of the prior.
 - Prior from past seasons: the QB's earlier seasons, weighted by dropbacks and down-weighted by
   age of season (e.g. 0.6 per year back), make up his prior. This season's EPA updates it:
