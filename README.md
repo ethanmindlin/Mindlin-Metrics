@@ -87,21 +87,24 @@ style and success, with every stat standardized within its own season, playoff r
 1996-97, live with the 65-game cut, and past seasons predicted out of sample with the real winner
 highlighted; built by `awards.py`) and
 **About** (the model in plain words, each variable's effect per standard deviation, coefficients
-with standard errors, and the distribution of this season's errors). The NBA model is named **Grayson Alpha**: 0.96 x my line - 1.21 x team bias.
+with standard errors, and the distribution of this season's errors). The NBA model is named **Grayson Alpha**.
 It only reads `app/data/`, so it needs nothing but `shiny`.
 
-| Game | Players counted as out | Spread |
+Every spread on the site is Grayson Alpha: 0.96 x my line - 1.21 x team bias (the Vegas gap).
+The Vegas line is shown next to it but is not blended in.
+
+| Game | Players counted as out | Vegas line shown |
 |---|---|---|
-| Past (final) | those who did not play | 0.20 x my line + 0.80 x closing Vegas line (if one was collected), else the bias version |
-| Today | Out / Doubtful on the latest official injury report, plus long absences not yet back | 0.20 x my line + 0.80 x latest Vegas line |
-| Future | Out / Doubtful on each team's most recent injury report until the game's own report is out, plus long absences | 0.20 x my line + 0.80 x Vegas line once one is posted, else 0.97 x my line - 1.16 x team bias |
+| Past (final) | those who did not play | closing line, if one was collected |
+| Today | Out / Doubtful on the latest official injury report, plus long absences not yet back | latest line |
+| Future | Out / Doubtful on each team's most recent injury report until the game's own report is out, plus long absences | once one is posted |
 
 My line is the rvor+x+s model fit on past seasons only. A long absence is a player who has not
 played for his team in its last 15 games (e.g. injured since October); he stays listed, out by
 default, until the report lists him Available or Probable or drops him after listing him. Team bias is the recency-weighted
 average of (my line - Vegas) over the current season's finished games with a line. Win and
 cover probabilities treat the final margin as normal around the spread, with the model's
-out-of-sample RMSE as the SD. Toggling players changes the spread by roster coefficient x
+out-of-sample RMSE as the SD. Toggling players changes the spread by 0.96 x roster coefficient x
 change in roster edge.
 
 | Step | Script | Where it runs | Writes (tracked in git) |
@@ -121,3 +124,36 @@ Run the site locally:
 ```powershell
 .venv-app\Scripts\python -m shiny run app/app.py
 ```
+
+## NFL data (`nfl/`)
+
+Data for NFL game predictions and player analysis, from [nflverse](https://github.com/nflverse)
+through `nflreadpy`. Everything is cached as Parquet under `data/nfl/` (not tracked in git).
+
+```powershell
+uv pip install --python .venv\Scripts\python.exe -r nfl\requirements.txt
+.venv\Scripts\python -m nfl.pull           # 2012 to now; finished seasons are pulled once
+.venv\Scripts\python -m nfl.pull --list    # what each dataset holds
+```
+
+Each run re-pulls the current season. nflverse rebuilds play-by-play and stats overnight, and the
+NFL's stat corrections arrive by Thursday, so a morning run has the previous day's games. Other
+options: `--first-season`, `--only <datasets>`, and `--no-refresh`, which skips the current season if it is already cached.
+
+| Group | Datasets (`data/nfl/raw/<name>/<season>.parquet`) | From |
+|---|---|---|
+| Games and box scores | `schedules` (scores, spread, total, rest, roof, QBs), `team_week`, `player_week` | 1999 |
+| Play-by-play | `pbp` (EPA, WPA, success, CPOE, air yards) | 1999 |
+| Advanced player stats | `ngs_passing`, `ngs_receiving`, `ngs_rushing` (Next Gen Stats) | 2016 |
+| | `pfr_pass`, `pfr_rush`, `pfr_rec`, `pfr_def` (pressures, broken tackles, drops, coverage) | 2018 |
+| | `snap_counts` | 2013 |
+| | `ftn_charting` (play action, motion, blitz, RPO; credit FTNFantasy.com) | 2022 |
+| | `participation` (players on the field per play; posted only after each season) | 2016 |
+| Availability and roles | `injuries`, `rosters_weekly`, `depth_charts`, `officials` | 2001-2015 |
+| Reference (`all.parquet`) | `players` (ids across sources), `teams`, `draft_picks`, `combine`, `contracts`, `trades` | |
+
+`data/nfl/processed/team_games.parquet` has one row per team-game, built from play-by-play:
+offensive and defensive EPA per play, success rate, pass and rush splits, and early-down pass rate.
+It counts runs and dropbacks with EPA and leaves out two-point tries.
+
+nflverse data is licensed CC-BY 4.0.
