@@ -50,6 +50,9 @@ RACE_GB = 3.0          # within this many games of a seed line counts as a race
 # mean that rises with his 3PA per 36. Made threes are replaced by attempts x expected 3P% in the
 # "xoff"/"xdef" ratings the net rating uses. Tuned on player-game makes, then tested walk-forward
 # (Dec 2026): out-of-sample RMSE 13.464 -> 13.441. Free throws tested the same way: no gain.
+# From 2019-20 on, each three also gets a league make probability from its shot detail (distance,
+# corner, pull-up, fastbreak, second chance), and the shooter's skill is measured above the quality of
+# his own shots, so a change in his shot mix moves his expected makes: RMSE 13.435 -> 13.432.
 X3_DECAY = 0.8
 X3_K = 250.0
 X3_VOL = 0.03          # expected 3P% per unit of log(3PA per 36)
@@ -58,6 +61,8 @@ X3_VOL_MIN = 300.0     # minutes of that prior rate in the volume estimate
 # cumulative 3P% change by NBA season (1 = rookie): young shooters improve, then a slow decline
 X3_CURVE = np.array([0, .007, .015] + [.015] * 7 + [.015 - .004 * k for k in range(1, 7)])
 HISTORY = RAW / "history"
+SHOTS = RAW / "cdn_threes"   # every three with its shot detail, from nba_threes.py
+SHOTS_FIRST = "2019-20"      # cdn.nba.com has shot detail from this season on
 
 # Core box-score coefficients of BPM 2.0 (per 100 possessions). The position and
 # offensive-role terms are left out; the team adjustment below re-centres each
@@ -195,17 +200,89 @@ def first_seasons():
     return first
 
 
-def expected_threes(t, p, prior3, start, rookie=None):
-    """Adds x3pm / opp_x3pm (expected made threes from the shooters' expected 3P%) and the luck-adjusted
-    points pts_x / opp_pts_x to t, and to p each game's x3pm plus x3p_now, the player's expected 3P%
-    after his latest game (for the site). Returns the 3P priors for next season.
+def _shot_X(d):
+    dist = d.distance.clip(21, 40).fillna(25)
+    return np.column_stack([dist, (dist - 25).clip(lower=0) ** 2, d.corner, d.pullup, d.fastbreak,
+                            d.second_chance, (d.distance > 35).astype(int)])
 
-    prior3: {"lg": last season's league 3P%, "players": {id: [makes, attempts, minutes, season, exp]}},
-    the decayed past seasons as of the player's last season (makes moved along X3_CURVE to his
-    experience then)."""
+
+def load_shots(season):
+    """Every three of the season with its shot detail (nba_threes.py), or None before 2019-20."""
+    d = SHOTS / season
+    rows = [r for f in sorted(d.glob("*.json")) for r in json.loads(f.read_text())] if d.exists() else []
+    if not rows:
+        return None
+    s = pd.DataFrame(rows)
+    s["game_id"] = s.game_id.astype(str)
+    area = s.area.fillna("") if "area" in s else pd.Series("", index=s.index)
+    if "x" in s:  # corner from the area label, else court position (see nba_threes.py)
+        box = (np.minimum(s.x, 100 - s.x) < 15.5) & (np.minimum(s.y, 100 - s.y) < 7)
+        s["corner"] = np.where(area != "", area.str.contains("Corner"), box).astype(int)
+    return s
+
+
+def fit_shot_model(through_start):
+    """League make probability per three from shot detail, fit on every season through `through_start`.
+    Returns [intercept, *coefficients], or None without shot data."""
+    from sklearn.linear_model import LogisticRegression
+    shots = []
+    for season in ALL_SEASONS:
+        d = load_shots(season) if season_start(season) <= through_start else None
+        if d is None:
+            continue
+        # train only on player-games whose play-by-play matches the box score (some 2019-20 games
+        # have no shot results)
+        box = _read(RAW / "player_logs" / f"{season}_base.csv").rename(columns=str.lower)
+        pg = d.groupby(["game_id", "player_id"]).made.agg(["size", "sum"])
+        j = pg.join(box.set_index(["game_id", "player_id"])[["fg3a", "fg3m"]], how="inner")
+        ok = j[(j["size"] == j.fg3a) & (j["sum"] == j.fg3m)].index
+        shots.append(d.set_index(["game_id", "player_id"]).loc[lambda x: x.index.isin(ok)].reset_index())
+    if not shots:
+        return None
+    d = pd.concat(shots, ignore_index=True)
+    m = LogisticRegression(C=10, max_iter=1000).fit(_shot_X(d), d.made)
+    return [float(m.intercept_[0]), *map(float, m.coef_[0])]
+
+
+def shot_quality(season, p, model):
+    """Per player-game sum of the league make probability of his threes (qsum), and has_q = 1 where the
+    play-by-play matches his box score (attempts and makes)."""
+    shots = load_shots(season) if model is not None else None
+    if shots is None:
+        return pd.Series(np.nan, index=p.index), pd.Series(0, index=p.index)
+    z = model[0] + _shot_X(shots) @ np.array(model[1:])
+    shots["q"] = 1 / (1 + np.exp(-z))
+    pg = shots.groupby(["game_id", "player_id"]).agg(qsum=("q", "sum"), a=("made", "size"), m=("made", "sum"))
+    j = p[["game_id", "player_id", "fg3a", "fg3m"]].join(pg, on=["game_id", "player_id"])
+    has = (j.a == j.fg3a) & (j.m == j.fg3m)
+    return j.qsum.where(has), has.astype(int)
+
+
+def expected_threes(t, p, prior3, start, rookie=None, season=None):
+    """Adds x3pm / opp_x3pm (expected made threes) and the luck-adjusted points pts_x / opp_pts_x to t,
+    and to p each game's x3pm plus x3p_now, the player's expected 3P% after his latest game (for the
+    site). Returns the 3P priors for next season.
+
+    A player-game's expected makes = the league make probability of each of his threes given its shot
+    detail (distance, corner, pull-up, fastbreak, second chance; _shot_X) + his attempts x his
+    skill, his makes above the quality of his shots: past seasons decayed X3_DECAY, moved along
+    X3_CURVE, plus this season so far, regressed X3_K attempts toward a volume-based mean. Games
+    without shot detail (before 2019-20, or a play-by-play that doesn't match the box score) count
+    every three at last season's league 3P%.
+
+    prior3: {"lg": last season's league 3P%, "off": last season's league skill per attempt,
+    "shot_model": [intercept, *coefs] fit on earlier seasons, "players": {id: [skill makes, attempts,
+    minutes, season, exp]}}."""
     q = p.sort_values(["player_id", "date", "game_id"])
     lg_now = q.fg3m.sum() / max(q.fg3a.sum(), 1)
     lg = prior3.get("lg") or lg_now
+    off = prior3.get("off", 0.0)
+    model = prior3.get("shot_model")
+    if season is not None and model is None and season_start(season) >= season_start(SHOTS_FIRST):
+        model = fit_shot_model(start)   # first season with shot detail: fit on itself
+    qsum, has_q = shot_quality(season, q, model) if season is not None else (None, None)
+    q["qsum"] = q.fg3a * lg if qsum is None else qsum.where(has_q == 1, q.fg3a * lg)
+    q["res"] = q.fg3m - q.qsum
     rookie = rookie or {}
     players = prior3.get("players", {})
     pm, pa, pmin, pexp = {}, {}, {}, {}
@@ -222,12 +299,12 @@ def expected_threes(t, p, prior3, start, rookie=None):
         pa[pid], pmin[pid] = w * a, w * mins
     g = q.groupby("player_id")
     ca = g.fg3a.cumsum() - q.fg3a
-    cm = g.fg3m.cumsum() - q.fg3m
+    cr = g.res.cumsum() - q.res
     cmin = g["min"].cumsum() - q["min"]
     PA, PM, PMIN = q.player_id.map(pa), q.player_id.map(pm), q.player_id.map(pmin)
     rate = 36 * (PA + ca + X3_VOL_MIN * X3_VOL_REF / 36) / (PMIN + cmin + X3_VOL_MIN)
-    mean = lg + X3_VOL * (np.log(rate) - np.log(X3_VOL_REF))
-    q["x3pm"] = q.fg3a * (PM + cm + X3_K * mean) / (PA + ca + X3_K)
+    mean = off + X3_VOL * (np.log(rate) - np.log(X3_VOL_REF))
+    q["x3pm"] = q.qsum + q.fg3a * (PM + cr + X3_K * mean) / (PA + ca + X3_K)
     x = q.groupby(["game_id", "team_id"]).x3pm.sum()
     key = pd.MultiIndex.from_frame(t[["game_id", "team_id"]])
     okey = pd.MultiIndex.from_frame(t[["game_id", "opp_team_id"]])
@@ -238,19 +315,25 @@ def expected_threes(t, p, prior3, start, rookie=None):
 
     p["x3pm"] = q.x3pm
 
-    tot = q.groupby("player_id").agg(m=("fg3m", "sum"), a=("fg3a", "sum"), mins=("min", "sum"))
-    TA, TM = tot.index.map(pa) + tot.a, tot.index.map(pm) + tot.m
+    tot = q.groupby("player_id").agg(r=("res", "sum"), a=("fg3a", "sum"), mins=("min", "sum"),
+                                     qs=("qsum", "sum"))
+    TA, TR = tot.index.map(pa) + tot.a, tot.index.map(pm) + tot.r
     rate = 36 * (TA + X3_VOL_MIN * X3_VOL_REF / 36) / (tot.index.map(pmin) + tot.mins + X3_VOL_MIN)
-    now = (TM + X3_K * (lg + X3_VOL * (np.log(rate) - np.log(X3_VOL_REF)))) / (TA + X3_K)
-    p["x3p_now"] = p.player_id.map(pd.Series(np.asarray(now), index=tot.index))
+    skill = (TR + X3_K * (off + X3_VOL * (np.log(rate) - np.log(X3_VOL_REF)))) / (TA + X3_K)
+    # expected 3P% now: the average quality of his threes this season plus his skill
+    avg_q = np.where(tot.a > 0, tot.qs / tot.a.clip(lower=1), lg)
+    p["x3p_now"] = p.player_id.map(pd.Series(np.asarray(avg_q + skill), index=tot.index))
 
     # next season's priors: everyone's state after this season
     nxt = dict(players)
     for pid, r in tot.iterrows():
-        nxt[int(pid)] = [float(X3_DECAY * pm[pid] + r.m), float(X3_DECAY * pa[pid] + r.a),
+        nxt[int(pid)] = [float(X3_DECAY * pm[pid] + r.r), float(X3_DECAY * pa[pid] + r.a),
                          float(X3_DECAY * pmin[pid] + r.mins), start, int(pexp[pid])]
     nxt = {k: v for k, v in nxt.items() if start - v[3] <= 4}  # drop players gone 5+ seasons
-    return {"lg": float(lg_now), "players": nxt}
+    # the shot model for next season: refit with this season added (not needed during the season)
+    next_model = model if season == CURRENT_SEASON else (fit_shot_model(start) or model)
+    return {"lg": float(lg_now), "off": float(tot.r.sum() / max(tot.a.sum(), 1)),
+            "shot_model": next_model, "players": nxt}
 
 
 def season_rates(t):
@@ -548,7 +631,7 @@ def season_features(season, priors, synthetic_date=None, rookie=None):
     lg_pps = t.pts.sum() / (t.fga + 0.44 * t.fta).sum()
     print(f"[{season}] {real.sum() // 2} games", flush=True)
     p = player_frame(season, t, lg_pps_prev or lg_pps)
-    prior3_next = expected_threes(t, p, prior3, season_start(season), rookie)
+    prior3_next = expected_threes(t, p, prior3, season_start(season), rookie, season)
     team_rates, league_rates, den_pg = season_rates(t[real])
 
     feats = [t]
@@ -582,7 +665,8 @@ def save_priors(priors, path=PRIORS_FILE):
         "league_rates": league_rates.to_dict(), "den_pg": den_pg,
         "prior_net": {str(k): v for k, v in prior_net.items()},
         "player_prior": {str(k): v for k, v in player_prior.items()}, "lg_pps": lg_pps,
-        "three_prior": {"lg": prior3["lg"], "players": {str(k): v for k, v in prior3["players"].items()}},
+        "three_prior": {**{k: v for k, v in prior3.items() if k != "players"},
+                        "players": {str(k): v for k, v in prior3["players"].items()}},
         "bpm_state": {str(k): v for k, v in bpm_state.items()}}))
 
 
@@ -592,7 +676,8 @@ def load_priors(path=PRIORS_FILE):
     prev = (team_rates, pd.Series(d["league_rates"]), d["den_pg"])
     return (prev, {int(k): v for k, v in d["prior_net"].items()},
             {int(k): v for k, v in d["player_prior"].items()}, d["lg_pps"],
-            {"lg": d["three_prior"]["lg"], "players": {int(k): v for k, v in d["three_prior"]["players"].items()}},
+            {**{k: v for k, v in d["three_prior"].items() if k != "players"},
+             "players": {int(k): v for k, v in d["three_prior"]["players"].items()}},
             {int(k): v for k, v in d["bpm_state"].items()})
 
 
