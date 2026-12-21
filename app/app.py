@@ -274,8 +274,10 @@ FEATURES = [
     ("net_edge_dc", "Net rating",
      "Points scored minus points allowed per 100 possessions, with recent games counting more "
      "(each game back counts 3% less). 3-point luck is taken out on both ends: made threes are "
-     "replaced by each shooter's attempts times his expected 3P%, from his past seasons (with a "
-     "bump for young players, who improve) and this season, regressed toward the league average."),
+     "replaced by what each shot was expected to make: the league make rate for a three of its "
+     "distance and type (corner, pull-up, fastbreak, second chance) plus the shooter's skill above "
+     "the quality of his shots, from his past seasons (with a bump for young players, who improve) "
+     "and this season, regressed toward the league average."),
     ("rvor_edge", "Roster strength",
      "Each available player's box-score value above a replacement-level player, weighted by the minutes "
      "he's expected to play. Injuries lower it. A player's value blends this season's box-score value with "
@@ -1109,8 +1111,8 @@ def server(input, output, session):
             ui.tags.th("#"), th("name", "Player"), th("team", "Team"), th("games", "G", "Games played"),
             th("fg3a", "3PM-3PA", "Made and attempted threes this season (sorts by attempts)"),
             th("pct", "3P%", "His 3P% this season", " stat first"),
-            th("xpct", "Expected", "What his shots were expected to make: the average, over his attempts, of his "
-               "expected 3P% going into each game", " stat"),
+            th("xpct", "Expected", "What his shots were expected to make, given each three's distance and type "
+               "and his skill going into the game", " stat"),
             th("diff", "Diff", "3P% minus expected 3P%, in percentage points", " stat"),
             th("above", "Makes vs exp.", "Threes made minus expected makes", " stat"),
             th("now", "Expected now", "His expected 3P% for his next game, with this season's shooting folded in",
@@ -1121,10 +1123,13 @@ def server(input, output, session):
                         for n in THREES_MIN], class_="segs")
         return ui.div(
             ui.div(ui.h1("3P Shooting"),
-                   ui.p(f"Each player's 3P% this season against what his shots were expected to make. Expected "
-                        "3P% comes from his past seasons (each one back counting 80% as much, with a bump for "
-                        "young players, who tend to improve) and this season so far, regressed toward the league "
-                        "average for a shooter of his volume. It's what "
+                   ui.p(f"Each player's 3P% this season against what his shots were expected to make. Each "
+                        "three starts from the league make rate for a shot of its distance and type (corner, "
+                        "pull-up or step-back, fastbreak, second chance), plus the shooter's skill: how much he "
+                        "beats the quality of his own shots, from his past seasons (each one back counting 80% as "
+                        "much, with a bump for young players, who tend to improve) and this season so far, "
+                        "regressed toward the league average for a shooter of his volume. So a player taking "
+                        "deeper or harder threes than usual is expected to make fewer. It's what "
                         f"{MODEL} uses in place of made threes to take 3-point luck out of team ratings. Click a "
                         "column heading to sort.", class_="muted"),
                    filt,

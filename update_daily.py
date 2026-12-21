@@ -41,6 +41,7 @@ def main():
         return
     run(PY, "pull_data.py", "--seasons", CURRENT_SEASON, "--refresh-current")
     for attempt in range(3):
+        run(PY, "nba_threes.py")
         run(PY, "site_build.py")
         run(PY, "site_live.py")
         run(PY, "history.py", "shots")

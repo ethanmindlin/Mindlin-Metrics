@@ -15,39 +15,39 @@
    "secure_diff"
   ],
   "coef": {
-   "net_edge_dc": 0.368806,
-   "rvor_edge": 0.629183,
-   "home_court": 2.043456,
-   "no_fans": -1.124645,
-   "b2b_diff": -1.827838,
-   "sos_diff": 0.282499,
-   "momentum_diff": 0.061484,
-   "eliminated_diff": -1.964811,
-   "tank_diff": -0.110566,
-   "race_diff": 0.960696,
-   "secure_diff": -0.587304
+   "net_edge_dc": 0.372867,
+   "rvor_edge": 0.624942,
+   "home_court": 2.044517,
+   "no_fans": -1.124705,
+   "b2b_diff": -1.830192,
+   "sos_diff": 0.288982,
+   "momentum_diff": 0.060711,
+   "eliminated_diff": -1.958814,
+   "tank_diff": -0.09211,
+   "race_diff": 0.981266,
+   "secure_diff": -0.597215
   },
   "se": {
-   "net_edge_dc": 0.034831,
-   "rvor_edge": 0.025473,
-   "home_court": 0.127895,
-   "no_fans": 0.406806,
-   "b2b_diff": 0.239961,
-   "sos_diff": 0.101265,
-   "momentum_diff": 0.022456,
-   "eliminated_diff": 0.593056,
-   "tank_diff": 0.633376,
-   "race_diff": 0.467255,
-   "secure_diff": 0.605992
+   "net_edge_dc": 0.034492,
+   "rvor_edge": 0.025489,
+   "home_court": 0.12787,
+   "no_fans": 0.406726,
+   "b2b_diff": 0.239909,
+   "sos_diff": 0.101285,
+   "momentum_diff": 0.022453,
+   "eliminated_diff": 0.592912,
+   "tank_diff": 0.633308,
+   "race_diff": 0.467221,
+   "secure_diff": 0.605863
   },
   "n": 11979,
   "seasons": [
    "2016-17",
    "2025-26"
   ],
-  "insample_sd": 13.194901701548561,
+  "insample_sd": 13.192311390711057,
   "x_sd": {
-   "net_edge_dc": 5.6242,
+   "net_edge_dc": 5.687,
    "rvor_edge": 7.4826,
    "home_court": 0.0289,
    "no_fans": 0.2967,
@@ -60,7 +60,7 @@
    "secure_diff": 0.237
   },
   "x_mean_abs": {
-   "net_edge_dc": 4.4192,
+   "net_edge_dc": 4.4705,
    "rvor_edge": 6.0175,
    "home_court": 0.9992,
    "no_fans": 0.0975,
@@ -75,22 +75,22 @@
  },
  "no_line": {
   "coef": {
-   "my_line": 0.991192,
-   "bias_diff": -0.964113
+   "my_line": 0.99296,
+   "bias_diff": -0.938354
   },
   "se": {
-   "my_line": 0.030444,
-   "bias_diff": 0.167099
+   "my_line": 0.030246,
+   "bias_diff": 0.167048
   },
   "n": 5276,
-  "sd": 13.287,
+  "sd": 13.285,
   "x_sd": {
-   "bias_diff": 1.1379
+   "bias_diff": 1.1341
   },
   "x_mean_abs": {
-   "bias_diff": 0.8969
+   "bias_diff": 0.893
   },
-  "mae": 10.42
+  "mae": 10.418
  },
  "bias": {
   "decay": 0.9,
