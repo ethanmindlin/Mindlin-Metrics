@@ -8,6 +8,7 @@
                    win probability, and the simulated margin distribution (centered on LAMAR)
     matchups.json  simulated margins for every home/away pairing, for the Game Simulator
     about.json     backtest, this season's record, coefficients, simulation calibration
+    clutch.json    clutch ratings: teams this season and QBs with past seasons decayed (nfl/clutch.py)
 
 The models are the ones used for this season in the walk-forward backtest (fit on 2016 to last
 season), so the site shows exactly what the backtest scored.
@@ -26,6 +27,7 @@ from zoneinfo import ZoneInfo
 import numpy as np
 import polars as pl
 
+from nfl import clutch as C
 from nfl import models as M
 from nfl import simulate as S
 from nfl.config import PROCESSED, ROOT
@@ -376,6 +378,7 @@ def main():
     (OUT / "teams.json").write_text(json.dumps(teams, indent=1), encoding="utf-8")
     (OUT / "games.json").write_text(json.dumps(game_rows, separators=(",", ":")), encoding="utf-8")
     (OUT / "about.json").write_text(json.dumps(about_data(wf, season, coefs), indent=1), encoding="utf-8")
+    (OUT / "clutch.json").write_text(json.dumps(C.build(season), indent=1), encoding="utf-8")
     if not args.no_matchups or not (OUT / "matchups.json").exists():
         print("simulating every matchup", flush=True)
         mu = build_matchups(state, dm, season, rng)

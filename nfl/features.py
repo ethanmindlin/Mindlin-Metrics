@@ -35,6 +35,18 @@ SEASON_DECAY = 0.8               # weight of a past season relative to the one a
 QB_K = 250                       # dropbacks of replacement-level prior mixed into every QB
 QB_PRESS_K = 60                  # pressured dropbacks of prior for the pressure z-score
 
+# clutch: the game is within reach late, i.e. the last 6 minutes of the 4th quarter (or overtime)
+# with the offense within two scores. Used by the Clutch Ratings page (nfl/clutch.py). Not a model input:
+# clutch EPA doesn't repeat (odd/even-week r ~ 0), and up-weighting clutch dropbacks in QB talent didn't help.
+REACH_SECS, REACH_PTS = 360, 16
+
+
+def clutch_flag():
+    """Polars expression: the play is in the clutch window (needs qtr, game_seconds_remaining,
+    score_differential)."""
+    return ((((pl.col("qtr") == 4) & (pl.col("game_seconds_remaining") <= REACH_SECS)) | (pl.col("qtr") >= 5))
+            & (pl.col("score_differential").abs() <= REACH_PTS))
+
 # injuries: tiers by league rank among expected starters at the group that week
 TIERS = {"WR": (12, 36), "TE": (8, 20), "RB": (10, 24), "RUSH": (16, 48)}
 VALUE_K = 4                      # games of zero production mixed into each player's value
