@@ -155,12 +155,13 @@ def first_seasons():
 
 def expected_threes(t, p, prior3, start, rookie=None):
     """Adds x3pm / opp_x3pm (expected made threes from the shooters' expected 3P%) and the luck-adjusted
-    points pts_x / opp_pts_x to t. Returns the 3P priors for next season.
+    points pts_x / opp_pts_x to t, and to p each game's x3pm plus x3p_now, the player's expected 3P%
+    after his latest game (for the site). Returns the 3P priors for next season.
 
     prior3: {"lg": last season's league 3P%, "players": {id: [makes, attempts, minutes, season, exp]}},
     the decayed past seasons as of the player's last season (makes moved along X3_CURVE to his
     experience then)."""
-    q = p.sort_values(["player_id", "date", "game_id"]).reset_index(drop=True)
+    q = p.sort_values(["player_id", "date", "game_id"])
     lg_now = q.fg3m.sum() / max(q.fg3a.sum(), 1)
     lg = prior3.get("lg") or lg_now
     rookie = rookie or {}
@@ -193,8 +194,15 @@ def expected_threes(t, p, prior3, start, rookie=None):
     t["pts_x"] = t.pts - 3 * (t.fg3m - t.x3pm)
     t["opp_pts_x"] = t.opp_pts - 3 * (t.opp_fg3m - t.opp_x3pm)
 
-    # next season's priors: everyone's state after this season
+    p["x3pm"] = q.x3pm
+
     tot = q.groupby("player_id").agg(m=("fg3m", "sum"), a=("fg3a", "sum"), mins=("min", "sum"))
+    TA, TM = tot.index.map(pa) + tot.a, tot.index.map(pm) + tot.m
+    rate = 36 * (TA + X3_VOL_MIN * X3_VOL_REF / 36) / (tot.index.map(pmin) + tot.mins + X3_VOL_MIN)
+    now = (TM + X3_K * (lg + X3_VOL * (np.log(rate) - np.log(X3_VOL_REF)))) / (TA + X3_K)
+    p["x3p_now"] = p.player_id.map(pd.Series(np.asarray(now), index=tot.index))
+
+    # next season's priors: everyone's state after this season
     nxt = dict(players)
     for pid, r in tot.iterrows():
         nxt[int(pid)] = [float(X3_DECAY * pm[pid] + r.m), float(X3_DECAY * pa[pid] + r.a),
