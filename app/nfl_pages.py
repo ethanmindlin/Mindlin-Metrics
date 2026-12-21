@@ -15,7 +15,8 @@ from shiny import reactive, render, ui
 
 DATA = Path(__file__).parent / "data" / "nfl"
 MODEL = "LAMAR"
-PAGES = [("games", "Game Slate"), ("rankings", "Team Rankings"), ("sim", "Game Simulator"), ("about", "About")]
+PAGES = [("games", "Game Slate"), ("rankings", "Team Rankings"), ("clutch", "Clutch Ratings"), ("sim", "Game Simulator"),
+         ("about", "About")]
 ROUND_NAMES = {"WC": "Wild Card", "DIV": "Divisional", "CON": "Conference", "SB": "Super Bowl"}
 REST = {"7": "Normal week (7 days)", "4": "Short week (Thursday, 4 days)", "6": "Monday night last week (6 days)",
         "10": "Extra rest (10 days)", "14": "Off a bye (14 days)"}
@@ -417,10 +418,12 @@ def register(input, output, session):
 
     meta, teams, games, about, matchups = (reader("meta.json"), reader("teams.json"), reader("games.json"),
                                            reader("about.json"), reader("matchups.json", 600))
+    clutch = reader("clutch.json", 600)
     current_page = reactive.value("games")
     week = reactive.value(None)
     selected = reactive.value(None)
     rank_sort = reactive.value(("net", True))
+    clutch_sort = {"team": reactive.value(("net", True)), "qb": reactive.value(("change", True))}
 
     @reactive.effect
     @reactive.event(input.nfl_nav)
@@ -446,13 +449,21 @@ def register(input, output, session):
         cur, desc = rank_sort()
         rank_sort.set((col, not desc) if col == cur else (col, col != "team"))
 
+    @reactive.effect
+    @reactive.event(input.nfl_clutch_sort)
+    def _clutch_sort():
+        table, col = input.nfl_clutch_sort().split(":")
+        cur, desc = clutch_sort[table]()
+        clutch_sort[table].set((col, not desc) if col == cur else (col, col not in ("team", "qb")))
+
     def tabs():
         return ui.div(*[ui.tags.a(label, class_="tab" + (" active" if current_page() == key else ""),
                                   onclick=f"Shiny.setInputValue('nfl_nav', '{key}', {{priority: 'event'}})")
                         for key, label in PAGES], class_="tabs")
 
     def page():
-        return {"games": games_page, "rankings": rankings_page, "sim": sim_page, "about": about_page}[current_page()]()
+        return {"games": games_page, "rankings": rankings_page, "clutch": clutch_page, "sim": sim_page,
+                "about": about_page}[current_page()]()
 
     def updated():
         t = datetime.fromisoformat(meta()["updated_at"])
@@ -671,6 +682,99 @@ def register(input, output, session):
                    class_="card-head col"),
             ui.div(ui.tags.table(head, ui.tags.tbody(*body), class_="rank-table nfl-rank"), class_="table-scroll"),
             class_="card")
+
+    # ---------------------------------------------------------------- clutch ratings
+    def sort_table(table, rows, cols, groups, key_of):
+        """A sortable ranking table. cols: (key, label, tip, cell(row) -> td). groups: header row above."""
+        col, desc = clutch_sort[table]()
+        key = key_of.get(col, lambda r: float("-inf") if r[col] is None else r[col])
+        rows = sorted(rows, key=key, reverse=desc)
+        place, vals = {}, sorted((key(r) for r in rows), reverse=col not in ("team", "qb"))
+        for i, v in enumerate(vals, 1):
+            place.setdefault(v, i)
+
+        def th(k, label, tip, cls):
+            if k is None:
+                return ui.tags.th(label, class_=cls)
+            arrow = (" \u25BC" if desc else " \u25B2") if k == col else ""
+            return ui.tags.th(label + arrow, class_=f"sortable{' sorted' if k == col else ''} {cls}", title=tip,
+                              onclick=f"Shiny.setInputValue('nfl_clutch_sort', '{table}:{k}', {{priority: 'event'}})")
+        head = ui.tags.thead(
+            ui.tags.tr(*[ui.tags.th(g, colspan=str(n), class_="grp-head" if g else "grp-blank") for g, n in groups],
+                       class_="grp-row"),
+            ui.tags.tr(ui.tags.th("#"), *[th(k, label, tip, cls) for k, label, tip, cls, _ in cols]))
+        body = [ui.tags.tr(ui.tags.td(str(place[key(r)]), class_="rank"), *[cell(r) for *_, cell in cols]) for r in rows]
+        return ui.div(ui.tags.table(head, ui.tags.tbody(*body), class_="rank-table nfl-rank"), class_="table-scroll")
+
+    def team_cell(abbr, name=None):
+        t = tm(abbr)
+        label = ui.span(name, class_="side-name") if name else ui.span(ui.span(f"{t['city']} ", class_="city"),
+                                                                        t["name"], class_="side-name")
+        return ui.tags.td(ui.div(badge(t, "sm"), label, class_="side-head"))
+
+    def num(v, cls="num stat"):
+        return ui.tags.td(epa(v), class_=cls)
+
+    def clutch_page():
+        c = clutch()
+        win = c["window"]
+        trows = [{**r, "def_better": None if r["def_change"] is None else -r["def_change"],
+                  "full": tm(r["team"])["full"],
+                  "close_pct": (lambda w: (w[0] + 0.5 * (w[2] if len(w) > 2 else 0)) / max(1, sum(w)))(
+                      [int(x) for x in r["close_record"].split("-")])} for r in c["teams"]]
+        tcols = [
+            ("team", "Team", "Sort", "", lambda r: team_cell(r["team"])),
+            ("close_pct", "Close games", "Record in games decided by 8 points or fewer", "",
+             lambda r: ui.tags.td(r["close_record"], class_="num")),
+            ("net", "Net", "Offense's clutch change plus the defense's (both positive when better)", "",
+             lambda r: ui.tags.td(epa(r["net"]), class_="num strong")),
+            ("off_plays", "Plays", "Clutch plays on offense", " stat first grp",
+             lambda r: ui.tags.td(str(r["off_plays"]), class_="num stat first grp")),
+            ("off_clutch", "Clutch", "EPA per play on clutch plays", " stat", lambda r: num(r["off_clutch"])),
+            ("off_other", "Other", "EPA per play on every other play", " stat", lambda r: num(r["off_other"])),
+            ("off_change", "Change", "Clutch minus other", " stat", lambda r: num(r["off_change"], "num stat strong")),
+            ("def_plays", "Plays", "Clutch plays on defense", " stat first grp",
+             lambda r: ui.tags.td(str(r["def_plays"]), class_="num stat first grp")),
+            ("def_clutch", "Clutch", "EPA per play allowed on clutch plays", " stat", lambda r: num(r["def_clutch"])),
+            ("def_other", "Other", "EPA per play allowed on every other play", " stat", lambda r: num(r["def_other"])),
+            ("def_better", "Change", "Other minus clutch EPA allowed: positive when the defense is better in the clutch",
+             " stat", lambda r: num(r["def_better"], "num stat strong")),
+        ]
+        qcols = [
+            ("qb", "Quarterback", "Sort", "", lambda r: team_cell(r["team"], r["qb"])),
+            ("clutch_dropbacks", "Dropbacks", "Clutch dropbacks, past seasons weighted", " stat first grp",
+             lambda r: ui.tags.td(f"{r['clutch_dropbacks']:.0f}", class_="num stat first grp")),
+            ("clutch", "Clutch", "EPA per clutch dropback", " stat", lambda r: num(r["clutch"])),
+            ("other", "Other", "EPA per other dropback", " stat", lambda r: num(r["other"])),
+            ("change", "Change", "Clutch minus other", " stat", lambda r: num(r["change"], "num stat strong")),
+            ("season_clutch_dropbacks", "Dropbacks", "Clutch dropbacks this season", " stat first grp",
+             lambda r: ui.tags.td(str(r["season_clutch_dropbacks"]), class_="num stat first grp")),
+            ("season_change", "Change", "This season's clutch minus other", " stat",
+             lambda r: num(r["season_change"])),
+        ]
+        by_name = {"team": lambda r: r["full"], "qb": lambda r: r["qb"]}
+        return ui.TagList(
+            ui.div(
+                ui.div(ui.h1("Clutch Ratings"),
+                       ui.p(f"Clutch plays come in the last {win['secs'] // 60} minutes of the 4th quarter, or "
+                            f"overtime, with the offense within {win['pts']} points (two scores). The change is EPA "
+                            "per play on those plays minus EPA per play on every other play. For defenses, "
+                            "positive means allowing less in the clutch. Click a column heading to sort.",
+                            class_="muted"),
+                       ui.p(f"These describe what happened; {MODEL} doesn't use them. Clutch EPA doesn't carry over: "
+                            "a team's clutch change in odd weeks says nothing about its clutch change in even weeks, "
+                            "and adding it made the model's predictions worse.", class_="muted small"),
+                       class_="card-head col"),
+                ui.h2(f"Teams, {c['season']}", class_="sub-head"),
+                sort_table("team", trows, tcols, [("", 4), ("Offense", 4), ("Defense", 4)], by_name),
+                class_="card"),
+            ui.div(
+                ui.div(ui.h2("Quarterbacks"),
+                       ui.p("Every QB with 100 or more dropbacks this season. Career columns count last season as "
+                            "much as this one and each season before that 0.8 times the one after it, like the "
+                            "model's QB talent.", class_="muted"), class_="card-head col"),
+                sort_table("qb", c["qbs"], qcols, [("", 2), ("Career, decayed", 4), ("This season", 2)], by_name),
+                class_="card"))
 
     # ---------------------------------------------------------------- game simulator
     def sim_page():

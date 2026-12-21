@@ -184,6 +184,16 @@ Each game is simulated drive by drive, about 20,000 times.
    7:20 a.m. and 6:20 p.m. ET) runs pull -> features -> site and pushes `app/data/nfl` to main;
    `nfl/daily.py` does the same on the PC.
 
+6. **Tested, not used (Dec 2026): clutch.** Clutch plays = last 6 minutes of the 4th quarter or OT,
+   offense within 16 points (also tried: last 3 minutes within 8). Clutch change = EPA/play on clutch
+   plays minus the rest. It doesn't repeat: odd/even-week split-half r -0.03 to +0.07, year-to-year
+   r -0.01 to +0.10 (regular EPA/play: 0.29-0.40). Walk-forward, team and QB clutch ratings (raw and
+   shrunk) made holdout RMSE worse (12.636-12.650 vs 12.631); in the drive models they raised
+   out-of-sample log loss on clutch drives; weighting clutch dropbacks 0.5-3x in QB talent didn't help.
+   A plain within-reach game-state flag lowered drive-level log loss, but in the full simulation backtest
+   it changed game log loss by under 0.0005 and moved the share of 3-point margins further from actual,
+   so it was left out. Clutch ratings are shown on the site's Clutch Ratings page (nfl/clutch.py).
+
 ## Open questions
 
 - Tier cutoffs for WR/TE/RB and the defensive groups (proposed above; to check against the data).
