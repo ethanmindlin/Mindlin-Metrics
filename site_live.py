@@ -314,6 +314,8 @@ def predict(state, model, lines, injuries, scoreboard=None):
         out_list = sorted((info(r) for r in listed), key=lambda p: -p["mpg"])
         rows.append({"id": tid, "abbr": t["abbr"], "city": t["city"], "name": t["name"],
                      "record": f"{t['record'][0]}-{t['record'][1]}", "net": t["net"],
+                     # 3-point luck: actual net rating minus the luck-adjusted one (per 100 possessions)
+                     "luck": round(t["stats"]["off"] - t["stats"]["def"] - t["net"], 2),
                      "rank_base": t["rank_base"], "roster_now": roster(t["players"], out_ids),
                      "roster_full": roster(t["players"], set()),
                      "bias": bias_s[tid] / (bias_w[tid] + shrink),
@@ -327,7 +329,7 @@ def predict(state, model, lines, injuries, scoreboard=None):
     rk = rk.sort_values("rating", ascending=False).reset_index(drop=True)
     rk["rank"] = rk.index + 1
     rankings = rk[["rank", "id", "abbr", "city", "name", "record", "rating", "rating_healthy", "net",
-                   "bias", "out", "report"]].round({"bias": 2}).to_dict(orient="records")
+                   "luck", "bias", "out", "report"]].round({"bias": 2}).to_dict(orient="records")
     for r in rankings:
         if not isinstance(r["report"], str):
             r["report"] = None

@@ -15,7 +15,7 @@ import json
 import numpy as np
 import pandas as pd
 
-from config import ALL_SEASONS, CURRENT_SEASON, PROCESSED, RAW, ROOT, SEASONS
+from config import ALL_SEASONS, CURRENT_SEASON, PROCESSED, RAW, ROOT, SEASONS, season_start
 
 # --- tunable settings -------------------------------------------------------
 PRIOR_GAMES = 10       # weight of last season's team ratings at the start of a season, in games
@@ -35,6 +35,20 @@ TANK_BOTTOM = 5        # bottom-N league record counts as lottery position
 ELIM_GB = 4.0          # late in the season, this many games behind the last spot counts as out
 RACE_GB = 3.0          # within this many games of a seed line counts as a race
 
+# Luck-adjusted 3-pointers: each shooter's expected 3P% before the game, from his past seasons
+# (each one back counts X3_DECAY as much) plus this season so far, regressed X3_K attempts toward a
+# mean that rises with his 3PA per 36. Made threes are replaced by attempts x expected 3P% in the
+# "xoff"/"xdef" ratings the net rating uses. Tuned on player-game makes, then tested walk-forward
+# (Dec 2026): out-of-sample RMSE 13.464 -> 13.441. Free throws tested the same way: no gain.
+X3_DECAY = 0.8
+X3_K = 250.0
+X3_VOL = 0.03          # expected 3P% per unit of log(3PA per 36)
+X3_VOL_REF = 4.5       # league-typical 3PA per 36, and the volume prior's rate
+X3_VOL_MIN = 300.0     # minutes of that prior rate in the volume estimate
+# cumulative 3P% change by NBA season (1 = rookie): young shooters improve, then a slow decline
+X3_CURVE = np.array([0, .007, .015] + [.015] * 7 + [.015 - .004 * k for k in range(1, 7)])
+HISTORY = RAW / "history"
+
 # Core box-score coefficients of BPM 2.0 (per 100 possessions). The position and
 # offensive-role terms are left out; the team adjustment below re-centres each
 # team's players so their minutes-weighted sum equals the team's net rating.
@@ -50,6 +64,7 @@ RATES = [
     ("tov", "tov", "tov_den", 100), ("d_tov", "opp_tov", "opp_tov_den", 100),
     ("orb", "oreb", "orb_den", 100), ("d_orb", "opp_oreb", "opp_orb_den", 100),
     ("ftr", "ftm", "fga", 100), ("d_ftr", "opp_ftm", "opp_fga", 100),
+    ("xoff", "pts_x", "poss_avg", 100), ("xdef", "opp_pts_x", "poss_avg", 100),  # 3P luck-adjusted
 ]
 
 
@@ -121,6 +136,71 @@ def team_games(season, synthetic_date=None):
     t = t.sort_values(["team_id", "date"]).reset_index(drop=True)
     t["team_idx"] = t.groupby("team_id").cumcount()
     return t
+
+
+def _curve(exp):
+    return X3_CURVE[np.clip(np.asarray(exp, int), 1, len(X3_CURVE)) - 1]
+
+
+def first_seasons():
+    """Each player's first NBA season (start year), from the history pickles, for the 3P% curve."""
+    first = {}
+    for f in sorted(HISTORY.glob("*_plogs.pkl")):
+        y = int(f.name[:4])
+        d = pd.read_pickle(f)
+        for pid in d.loc[d.MIN > 0, "PLAYER_ID"].unique():
+            first.setdefault(int(pid), y)
+    return first
+
+
+def expected_threes(t, p, prior3, start, rookie=None):
+    """Adds x3pm / opp_x3pm (expected made threes from the shooters' expected 3P%) and the luck-adjusted
+    points pts_x / opp_pts_x to t. Returns the 3P priors for next season.
+
+    prior3: {"lg": last season's league 3P%, "players": {id: [makes, attempts, minutes, season, exp]}},
+    the decayed past seasons as of the player's last season (makes moved along X3_CURVE to his
+    experience then)."""
+    q = p.sort_values(["player_id", "date", "game_id"]).reset_index(drop=True)
+    lg_now = q.fg3m.sum() / max(q.fg3a.sum(), 1)
+    lg = prior3.get("lg") or lg_now
+    rookie = rookie or {}
+    players = prior3.get("players", {})
+    pm, pa, pmin, pexp = {}, {}, {}, {}
+    for pid in q.player_id.unique():
+        st = players.get(int(pid))
+        if st is None:
+            pexp[pid] = start - min(rookie.get(int(pid), start), start) + 1
+            pm[pid] = pa[pid] = pmin[pid] = 0.0
+            continue
+        m, a, mins, s, e = st
+        w = X3_DECAY ** (start - 1 - s)
+        pexp[pid] = e + start - s
+        pm[pid] = w * (m + a * (_curve(pexp[pid]) - _curve(e)))
+        pa[pid], pmin[pid] = w * a, w * mins
+    g = q.groupby("player_id")
+    ca = g.fg3a.cumsum() - q.fg3a
+    cm = g.fg3m.cumsum() - q.fg3m
+    cmin = g["min"].cumsum() - q["min"]
+    PA, PM, PMIN = q.player_id.map(pa), q.player_id.map(pm), q.player_id.map(pmin)
+    rate = 36 * (PA + ca + X3_VOL_MIN * X3_VOL_REF / 36) / (PMIN + cmin + X3_VOL_MIN)
+    mean = lg + X3_VOL * (np.log(rate) - np.log(X3_VOL_REF))
+    q["x3pm"] = q.fg3a * (PM + cm + X3_K * mean) / (PA + ca + X3_K)
+    x = q.groupby(["game_id", "team_id"]).x3pm.sum()
+    key = pd.MultiIndex.from_frame(t[["game_id", "team_id"]])
+    okey = pd.MultiIndex.from_frame(t[["game_id", "opp_team_id"]])
+    t["x3pm"] = pd.Series(x.reindex(key).to_numpy(), index=t.index).fillna(t.fg3m)
+    t["opp_x3pm"] = pd.Series(x.reindex(okey).to_numpy(), index=t.index).fillna(t.opp_fg3m)
+    t["pts_x"] = t.pts - 3 * (t.fg3m - t.x3pm)
+    t["opp_pts_x"] = t.opp_pts - 3 * (t.opp_fg3m - t.opp_x3pm)
+
+    # next season's priors: everyone's state after this season
+    tot = q.groupby("player_id").agg(m=("fg3m", "sum"), a=("fg3a", "sum"), mins=("min", "sum"))
+    nxt = dict(players)
+    for pid, r in tot.iterrows():
+        nxt[int(pid)] = [float(X3_DECAY * pm[pid] + r.m), float(X3_DECAY * pa[pid] + r.a),
+                         float(X3_DECAY * pmin[pid] + r.mins), start, int(pexp[pid])]
+    nxt = {k: v for k, v in nxt.items() if start - v[3] <= 4}  # drop players gone 5+ seasons
+    return {"lg": float(lg_now), "players": nxt}
 
 
 def season_rates(t):
@@ -407,17 +487,19 @@ def no_fans(dates, season):
 PRIORS_FILE = ROOT / "site_data" / "priors.json"   # tracked in git so the cloud update can use it
 
 
-def season_features(season, priors, synthetic_date=None):
+def season_features(season, priors, synthetic_date=None, rookie=None):
     """Every pre-game feature for one season, given the priors carried from the season before.
 
     Returns (team-game table, player snapshot, priors for the next season).
     """
-    prev, prior_net, player_prior, lg_pps_prev = priors
+    prev, prior_net, player_prior, lg_pps_prev, prior3 = priors
     t = team_games(season, synthetic_date)
     real = ~t.game_id.str.startswith(SYNTHETIC_PREFIX)
-    team_rates, league_rates, den_pg = season_rates(t[real])
     lg_pps = t.pts.sum() / (t.fga + 0.44 * t.fta).sum()
     print(f"[{season}] {real.sum() // 2} games", flush=True)
+    p = player_frame(season, t, lg_pps_prev or lg_pps)
+    prior3_next = expected_threes(t, p, prior3, season_start(season), rookie)
+    team_rates, league_rates, den_pg = season_rates(t[real])
 
     feats = [t]
     feats.append(pregame_rates(t, prev, 1.0, "sd"))
@@ -429,7 +511,6 @@ def season_features(season, priors, synthetic_date=None):
         feats.append(sos_adjnet(t, prior_net)[["sos", "adjnet"]])
     feats.append(standings_features(t, season, current=season == CURRENT_SEASON)[
         ["eliminated", "tank", "race", "secure"]])
-    p = player_frame(season, t, lg_pps_prev or lg_pps)
     pf, player_prior_next, snap = player_features(t, p, player_prior)
     feats.append(pf)
     tt = pd.concat(feats, axis=1)
@@ -437,18 +518,19 @@ def season_features(season, priors, synthetic_date=None):
 
     net_prev = team_rates["off"] - team_rates["def"]
     next_priors = ((team_rates, league_rates, den_pg), (PRIOR_REGRESS * net_prev).to_dict(),
-                   player_prior_next, lg_pps)
+                   player_prior_next, lg_pps, prior3_next)
     return tt, snap, p, next_priors
 
 
 def save_priors(priors, path=PRIORS_FILE):
-    (team_rates, league_rates, den_pg), prior_net, player_prior, lg_pps = priors
+    (team_rates, league_rates, den_pg), prior_net, player_prior, lg_pps, prior3 = priors
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps({
         "team_rates": {str(k): v for k, v in team_rates.to_dict(orient="index").items()},
         "league_rates": league_rates.to_dict(), "den_pg": den_pg,
         "prior_net": {str(k): v for k, v in prior_net.items()},
-        "player_prior": {str(k): v for k, v in player_prior.items()}, "lg_pps": lg_pps}))
+        "player_prior": {str(k): v for k, v in player_prior.items()}, "lg_pps": lg_pps,
+        "three_prior": {"lg": prior3["lg"], "players": {str(k): v for k, v in prior3["players"].items()}}}))
 
 
 def load_priors(path=PRIORS_FILE):
@@ -456,7 +538,8 @@ def load_priors(path=PRIORS_FILE):
     team_rates = pd.DataFrame.from_dict({int(k): v for k, v in d["team_rates"].items()}, orient="index")
     prev = (team_rates, pd.Series(d["league_rates"]), d["den_pg"])
     return (prev, {int(k): v for k, v in d["prior_net"].items()},
-            {int(k): v for k, v in d["player_prior"].items()}, d["lg_pps"])
+            {int(k): v for k, v in d["player_prior"].items()}, d["lg_pps"],
+            {"lg": d["three_prior"]["lg"], "players": {int(k): v for k, v in d["three_prior"]["players"].items()}})
 
 
 def current_state(synthetic_date):
@@ -465,12 +548,13 @@ def current_state(synthetic_date):
 
 
 def build():
-    priors = (None, {}, {}, None)
+    priors = (None, {}, {}, None, {})
+    rookie = first_seasons()
     all_games = []
     for season in ALL_SEASONS:
         if season == CURRENT_SEASON:
             save_priors(priors)
-        tt, _, _, priors = season_features(season, priors)
+        tt, _, _, priors = season_features(season, priors, rookie=rookie)
         if season in SEASONS:
             all_games.append(to_game_rows(tt, season))
 
@@ -494,7 +578,9 @@ def to_game_rows(tt, season):
     g["no_fans"] = no_fans(h.date, season) * g.home_court
     g["games_played_min"] = np.minimum(h.team_idx, a.team_idx)
     for sfx in ["sd", "dc"]:
-        g[f"net_edge_{sfx}"] = (h[f"off_{sfx}"] - h[f"def_{sfx}"]) - (a[f"off_{sfx}"] - a[f"def_{sfx}"])
+        # net rating with made threes replaced by expected makes (see X3_*)
+        g[f"net_edge_{sfx}"] = (h[f"xoff_{sfx}"] - h[f"xdef_{sfx}"]) - (a[f"xoff_{sfx}"] - a[f"xdef_{sfx}"])
+        g[f"raw_net_edge_{sfx}"] = (h[f"off_{sfx}"] - h[f"def_{sfx}"]) - (a[f"off_{sfx}"] - a[f"def_{sfx}"])
         g[f"enet_edge_{sfx}"] = (h[f"eoff_{sfx}"] - h[f"edef_{sfx}"]) - (a[f"eoff_{sfx}"] - a[f"edef_{sfx}"])
         for f in ["efg", "tov", "orb", "ftr"]:
             g[f"{f}_edge_{sfx}"] = (h[f"{f}_{sfx}"] + a[f"d_{f}_{sfx}"]) - (a[f"{f}_{sfx}"] + h[f"d_{f}_{sfx}"])
