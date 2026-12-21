@@ -820,6 +820,8 @@ def register(input, output, session):
         # every stage-1 input on one scale: points of final margin per 1 SD (home is on in nearly every game)
         items = []
         for f, c in c1.items():
+            if f.endswith(("_2_diff", "_3_diff")):   # second- and third-tier injury inputs: not listed
+                continue
             eff = c2["base"] * c * (1.0 if f in ("home", "playoff") else sd1[f])
             if f in FEATURES:
                 label, desc = FEATURES[f]
@@ -915,7 +917,7 @@ def register(input, output, session):
                 ui.p("Sorted by importance. Inputs are home minus away and come in different units, so the first "
                      "column puts them on one scale: how many points of margin a typical gap between two teams (one "
                      "standard deviation, SD) is worth. The coefficient is the points per unit. Variables worth less "
-                     "than 0.05 points are left out.", class_="muted"),
+                     "than 0.05 points, and injuries below each position's top tier, are left out.", class_="muted"),
                 ui.tags.table(ui.tags.thead(ui.tags.tr(ui.tags.th("Variable"), ui.tags.th("Points per 1 SD"),
                                                        ui.tags.th("Coefficient"))),
                               ui.tags.tbody(*[var_row(*it) for it in top_items],
