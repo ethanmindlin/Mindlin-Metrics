@@ -41,7 +41,7 @@ SETTINGS = {"alpha": 300.0, "bias_decay": 0.7, "bias_shrink": 2.0, "logit_C": 0.
 
 
 def injury_cols(g):
-    return sorted(c for c in g.columns if c.endswith("_diff") and c.startswith(("out_", "back_")))
+    return sorted(c for c in g.columns if c.endswith("_diff") and c.startswith(("out_", "back_", "new_")))
 
 
 def X(df, cols):

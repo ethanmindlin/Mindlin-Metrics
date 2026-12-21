@@ -169,7 +169,7 @@ def breakdown(x, coefs):
     for label, feats in GROUPS:
         v = c2["base"] * sum(c1[f] * (x[f] or 0) for f in feats)
         rows.append([label, r(v, 2)])
-    inj = [f for f in c1 if f.startswith(("out_", "back_"))]
+    inj = [f for f in c1 if f.startswith(("out_", "back_", "new_"))]
     rows.append(["Injuries", r(c2["base"] * sum(c1[f] * (x[f] or 0) for f in inj), 2)])
     rows.append(["Divisional game", r(c2["div_base"] * (x["div_base"] or 0), 2)])
     rows.append(["Vegas gap", r(c2["bias_diff"] * (x["bias_diff"] or 0), 2)])
@@ -181,29 +181,37 @@ GRP_NAME = {"WR": "WR", "TE": "TE", "RB": "RB", "RUSH": "pass rusher", "OL": "OL
 
 
 def injury_lists(coefs):
-    """game_id -> team -> expected starters who are out, questionable or returning, with what each is
-    worth to his team's margin: stage 1 coefficient times stage 2's base coefficient, times his weight
-    (out: w, the share of the team's rating built with him; returning: 1 - w)."""
+    """game_id -> team -> expected starters who are out, questionable, returning or new to the team, with
+    what each is worth to his team's margin: stage 1 coefficient times stage 2's base coefficient, times
+    his weight (out: w, the share of the team's rating built with him; returning: w_back, the games he
+    missed; new: w_new, the games before he joined). Returns and new starters show from weight 0.25."""
     path = PROCESSED / "injury_report.parquet"
     if not path.exists():
         return {}
     c1, base = coefs["stage1"], coefs["stage2"]["base"]
     out = defaultdict(lambda: defaultdict(list))
-    rep = pl.read_parquet(path).filter(pl.col("out") | (pl.col("back") & (pl.col("w") <= 0.9))
-                                       | pl.col("status").is_not_null())
+    show = 0.25
+    rep = pl.read_parquet(path).filter(
+        pl.col("out") | pl.col("status").is_not_null()
+        | (pl.col("back") & (pl.max_horizontal("w_back", "w_new") >= show)))
     for row in rep.iter_rows(named=True):
-        kind = "out" if row["out"] else "back" if row["back"] and row["w"] <= 0.9 else "questionable"
-        weight = row["w"] if kind == "out" else 1 - row["w"]
-        coef = c1.get(f"{'back' if row['back'] else 'out'}_{row['key']}_diff", 0.0)
+        if row["out"]:
+            kind, weight, coef = "out", row["w"], c1.get(f"out_{row['key']}_diff", 0.0)
+        elif row["back"] and max(row["w_back"], row["w_new"]) >= show:
+            kind = "back" if row["w_back"] >= row["w_new"] else "new"
+            weight = row["w_back"] if kind == "back" else row["w_new"]
+            coef = c1.get(f"{kind}_all_diff", 0.0)
+        else:
+            kind, weight, coef = "questionable", None, 0.0
         grp, _, tier = row["key"].partition("_")
         out[row["game_id"]][row["team"]].append({
             "name": row["name"], "pos": row["position"], "status": row["status"], "injury": row["injury"], "kind": kind,
             "role": f"{TIER_NAME[tier]} {GRP_NAME[grp]}" if tier else f"starting {GRP_NAME[grp]}",
-            "weight": r(weight, 2) if kind != "questionable" else None,
-            "worth": r(base * coef * weight, 2) if kind != "questionable" else None})
+            "weight": r(weight, 2) if weight is not None else None,
+            "worth": r(base * coef * weight, 2) if weight is not None else None})
     for teams in out.values():
         for lst in teams.values():
-            lst.sort(key=lambda p: ({"out": 0, "questionable": 1, "back": 2}[p["kind"]], -abs(p["worth"] or 0)))
+            lst.sort(key=lambda p: ({"out": 0, "questionable": 1, "back": 2, "new": 3}[p["kind"]], -abs(p["worth"] or 0)))
     return out
 
 
@@ -215,16 +223,13 @@ def hist(margins, weights=None, lim=60):
     return {"lo": int(lo - lim), "p": [round(float(v), 5) for v in (p[lo:hi + 1] / p.sum())]}
 
 
-def blend_weight():
-    """Logit share of the win probability, chosen on 2019-2022 by the simulation backtest."""
+def blend_weight(season):
+    """Logit share of the win probability: chosen walk-forward on every simulation-backtest season before
+    this one (nfl.simulate.blend_weight)."""
     path = M.RESULTS / "sim_backtest.csv"
     if not path.exists():
-        return 0.5
-    d = pl.read_csv(path).filter(pl.col("season") < M.HOLDOUT_FROM)
-    y = d["home_win"].to_numpy()
-    best = min(np.linspace(0, 1, 21), key=lambda w: M.logloss(
-        y, w * d["p_logit"].to_numpy() + (1 - w) * d["p_sim"].to_numpy()))
-    return float(best)
+        return S.BLEND_DEFAULT
+    return S.blend_weight(pl.read_csv(path), season)
 
 
 def build_games(sg, wf_season, coefs, dm, rates_by, info, w_logit, rng):
@@ -310,7 +315,9 @@ def about_data(wf, season, coefs):
                "pred_abs7": float(d["p_abs7"].mean()), "actual_abs7": float(np.mean(np.abs(res) == 7)),
                "pred_tie": float(d["p_tie"].mean()), "actual_tie": float(np.mean(res == 0)),
                "logloss_sim": M.logloss(d["home_win"].to_numpy(), d["p_sim"].to_numpy()),
-               "logloss_logit": M.logloss(d["home_win"].to_numpy(), d["p_logit"].to_numpy())}
+               "logloss_logit": M.logloss(d["home_win"].to_numpy(), d["p_logit"].to_numpy()),
+               "logloss_blend": (M.logloss(d["home_win"].to_numpy(), d["p_blend"].to_numpy())
+                                 if "p_blend" in d.columns else None)}
     return {"season": season, "holdout": rows.get("2023+ (holdout)"), "tuning": rows.get("2019-2022 (tuning)"),
             "current": now, "pairs": pairs, "sim": sim}
 
@@ -347,7 +354,7 @@ def main():
         x["home_qb"] = qb_names.get(x["home_qb_used"], x["home_qb_name"])
         x["away_qb"] = qb_names.get(x["away_qb_used"], x["away_qb_name"])
         wf_season[x["game_id"]] = x
-    w_logit = blend_weight()
+    w_logit = blend_weight(season)
 
     teams = {}
     for t, s in state.items():

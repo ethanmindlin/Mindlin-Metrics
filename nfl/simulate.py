@@ -547,6 +547,29 @@ def backtest(n=N_SIMS, seed=7):
     return pl.DataFrame(rows, infer_schema_length=None)
 
 
+BLEND_DEFAULT = 0.5   # logit weight for a season with no earlier backtest seasons
+
+
+def blend_weight(d, season):
+    """Logit share of the win probability for `season`: the weight (0 to 1 in steps of 0.05) with the lowest
+    log loss of w * p_logit + (1 - w) * p_sim over every backtest season before it."""
+    prior = d.filter(pl.col("season") < season)
+    if prior.height == 0:
+        return BLEND_DEFAULT
+    y, pl_, ps = (prior[c].to_numpy().astype(float) for c in ("home_win", "p_logit", "p_sim"))
+
+    def loss(w):
+        p = np.clip(w * pl_ + (1 - w) * ps, 1e-6, 1 - 1e-6)
+        return float(-np.mean(y * np.log(p) + (1 - y) * np.log(1 - p)))
+    return float(min(np.round(np.linspace(0, 1, 21), 2), key=loss))
+
+
+def blend_weights(d):
+    """season -> walk-forward logit weight, for every backtest season and the next one."""
+    seasons = sorted(set(d["season"].to_list()))
+    return {s: blend_weight(d, s) for s in seasons + [seasons[-1] + 1]}
+
+
 def report(sim):
     oos = pl.read_csv(RESULTS / "oos_predictions.csv", schema_overrides={"game_id": pl.String})
     d = sim.join(oos.select("game_id", "p_logit", "p_normal", "p_vegas", "sd"), on="game_id", how="left")
@@ -562,22 +585,17 @@ def report(sim):
         return 0.5 * (1 + erf(x / sqrt(2)))
     p_norm_exact = [ncdf((r - f + 0.5) / s) - ncdf((r - f - 0.5) / s)
                     for r, f, s in zip(d["result"], d["final"], d["sd"])]
-    tune = d["season"] < HOLDOUT_FROM
-    # blend weight for logit vs simulation, chosen on 2019-2022 log loss
-    best_w, best = 0.0, 9.0
-    for wgt in np.linspace(0, 1, 21):
-        p = wgt * d["p_logit"].to_numpy() + (1 - wgt) * d["p_sim"].to_numpy()
-        pt = np.clip(p[tune.to_numpy()], 1e-6, 1 - 1e-6)
-        yt = y[tune.to_numpy()]
-        v = float(-np.mean(yt * np.log(pt) + (1 - yt) * np.log(1 - pt)))
-        if v < best:
-            best, best_w = v, wgt
-    d = d.with_columns(p_blend=best_w * pl.col("p_logit") + (1 - best_w) * pl.col("p_sim"))
+    # walk-forward blend: each season's logit weight is chosen on all earlier seasons
+    wts = blend_weights(d)
+    d = d.with_columns(w_logit=pl.col("season").replace_strict(wts, default=None))
+    d = d.with_columns(p_blend=pl.col("w_logit") * pl.col("p_logit") + (1 - pl.col("w_logit")) * pl.col("p_sim"))
+    best_w = wts.get(int(d["season"].max()) + 1, BLEND_DEFAULT)
     res = d["result"].to_numpy()
     out = {
         "games": d.height,
         "logloss_sim_raw": ll(d["p_sim_raw"]), "logloss_sim": ll(d["p_sim"]), "logloss_logit": ll(d["p_logit"]),
-        "logloss_normal": ll(d["p_normal"]), f"logloss_blend(w_logit={best_w:.2f})": ll(d["p_blend"]),
+        "logloss_normal": ll(d["p_normal"]), "logloss_blend": ll(d["p_blend"]),
+        "w_logit_by_season": {s: round(w, 2) for s, w in sorted(wts.items()) if s in set(d["season"].to_list())},
         "logloss_vegas": ll(d["p_vegas"].fill_null(0.5)),
         "rmse_sim_raw_mean": float(np.sqrt(np.mean((res - d["sim_mean"].to_numpy()) ** 2))),
         "exact_margin_loglik_sim": float(np.mean(np.log(np.clip(d["p_exact"].to_numpy(), 1e-6, 1)))),
@@ -595,6 +613,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--game", help="simulate one game id and print its margin distribution")
     ap.add_argument("--sims", type=int, default=N_SIMS)
+    ap.add_argument("--from-csv", action="store_true", help="report from results/nfl/sim_backtest.csv")
     args = ap.parse_args()
     if args.game:
         games, dcov, rates_by = prepare()
@@ -609,15 +628,24 @@ def main():
             if c / len(mg) >= 0.01:
                 print(f"  {v:+4d} {c / len(mg):6.1%} " + "#" * int(200 * c / len(mg)))
         return
-    sim = backtest(args.sims)
+    if args.from_csv:   # re-report the saved backtest (e.g. after changing the blend), no new simulations
+        sim = pl.read_csv(RESULTS / "sim_backtest.csv").drop("p_logit", "p_normal", "p_vegas", "sd", "p_blend",
+                                                              "w_logit", strict=False)
+    else:
+        sim = backtest(args.sims)
     d, w, summary = report(sim)
     RESULTS.mkdir(parents=True, exist_ok=True)
     d.write_csv(RESULTS / "sim_backtest.csv")
+    y = d["home_win"].to_numpy()
     for part, f in (("2019-2022 (tuning)", pl.col("season") < HOLDOUT_FROM),
                     ("2023+ (holdout)", pl.col("season") >= HOLDOUT_FROM)):
         _, _, s = report(sim.filter(f))
+        sub = d.filter(f)
+        s["logloss_blend"] = float(-np.mean(sub["home_win"].to_numpy() * np.log(sub["p_blend"].to_numpy()) + (1 - sub["home_win"].to_numpy()) * np.log(1 - sub["p_blend"].to_numpy())))   # full-run weights
+        s.pop("w_logit_by_season")
         print(part, {k: round(v, 4) for k, v in s.items()})
-    print("all", {k: round(v, 4) for k, v in summary.items()})
+    print("all", {k: (round(v, 4) if isinstance(v, float) else v) for k, v in summary.items()})
+    print(f"logit weight for next season: {w:.2f} ({len(y)} games)")
 
 
 if __name__ == "__main__":

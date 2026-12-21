@@ -287,7 +287,7 @@ def upcoming_status(role):
     In order: Out or Doubtful on that week's injury report; on injured reserve (or exempt or suspended)
     on the team's latest roster; and, before the week's report is out, missed the team's last game
     while listed Out or Doubtful. Questionable counts as playing (most do). Players cut, traded or
-    retired since don't count at all. back = playing (counted 1 - w, so it only matters after missed games)."""
+    retired since don't count at all. back = playing (counted w_back, the games he missed, and w_new, the games before he joined)."""
     if role.height == 0:
         return role.with_columns(status=pl.lit(None, pl.String), injury=pl.lit(None, pl.String))
     inj = (read("injuries", columns=["season", "week", "team", "gsis_id", "report_status", "report_primary_injury"])
@@ -346,7 +346,11 @@ def injury_features(sched):
     # Injury weight w: the share of the team's current rating built from games he played. A rating
     # keeps (1 - K) of itself each game and CARRY across a season, so game j back weighs
     # K (1 - K)^(j - 1) CARRY^(seasons crossed). Out counts w (just hurt: ~1; out for months: ~0,
-    # the ratings already know); a starter who plays counts 1 - w as returning.
+    # the ratings already know). A starter who plays splits the rest, 1 - w, into
+    #   back = games he missed while already on the team (a real return), and
+    #   new  = games before his first game for the team (rookie, signing, trade, promoted backup),
+    # which are kept apart: a new starter usually means the old one left, a downgrade. Each is one
+    # pooled count over all positions: per-tier return terms were noise (a full return is worth ~0).
     k_mem = 0.58 * K["pass"] + 0.42 * K["run"]
     season_of = tg.select("team", pl.col("seq").alias("target"), pl.col("season").alias("t_season"))
 
@@ -357,13 +361,23 @@ def injury_features(sched):
                 .with_columns(mw=k_mem * (1 - k_mem) ** (pl.col("off") - 1)
                               * CARRY ** (pl.col("t_season") - pl.col("season"))))
     prev = memory(snaps.select("team", "seq", "season", "pfr_player_id", "gsis_id", "grp", "share"))
-    den = (memory(snaps.select("team", "seq", "season").unique())
-           .group_by(["team", "target"]).agg(den=pl.col("mw").sum()))
+    tm = (memory(snaps.select("team", "seq", "season").unique())
+          .sort(["team", "target", "seq"], descending=[False, False, True])
+          .with_columns(since=pl.col("mw").cum_sum().over(["team", "target"])))   # memory from game seq on
+    den = tm.group_by(["team", "target"]).agg(den=pl.col("mw").sum())
+    first = snaps.group_by(["team", "pfr_player_id"]).agg(first=pl.col("seq").min())
     role = (prev.group_by(["team", "target", "pfr_player_id"])
             .agg(pl.col("gsis_id").first(), pl.col("grp").last(), role=pl.col("share").mean(),
                  mem=pl.col("mw").sum(), played_last=(pl.col("off") == 1).any()))
     role = (role.join(den, on=["team", "target"], how="left")
-            .with_columns(w=(pl.col("mem") / pl.col("den")).clip(0, 1))
+            .join(first, on=["team", "pfr_player_id"], how="left")
+            .join(tm.select("team", "target", pl.col("seq").alias("first"), "since"),
+                  on=["team", "target", "first"], how="left")
+            .with_columns(pl.col("since").fill_null(pl.col("den")))   # joined before the window
+            .with_columns(w=(pl.col("mem") / pl.col("den")).clip(0, 1),
+                          w_back=((pl.col("since") - pl.col("mem")) / pl.col("den")).clip(0, 1),
+                          w_new=((pl.col("den") - pl.col("since")) / pl.col("den")).clip(0, 1))
+            .drop("first", "since")
             .filter(pl.col("role") >= STARTER_SHARE).rename({"target": "seq"}))
     role = role.join(tg.select("team", "seq", "game_id", "season", "week"), on=["team", "seq"], how="inner")
     now = snaps.select("game_id", "team", "pfr_player_id", played=pl.col("share") > 0)
@@ -384,7 +398,7 @@ def injury_features(sched):
         pl.col("on_roster").fill_null(False))
     role = role.with_columns(
         out=~pl.col("played") & pl.col("on_roster"),
-        back=pl.col("played"))   # weighted 1 - w below: the part of the rating built without him
+        back=pl.col("played"))   # weighted w_back / w_new below: the rating built without him
     # games not played yet: who misses it comes from the injury report and the latest roster
     upcoming = sched.filter(pl.col("result").is_null())["game_id"].to_list()
     # every upcoming game uses the starters and recent usage as of the team's next game (the
@@ -421,14 +435,13 @@ def injury_features(sched):
     keys = sorted(role["key"].unique().to_list())
     out = (role.filter(pl.col("out")).group_by(["game_id", "team", "key"]).agg(n=pl.col("w").sum())
            .pivot(on="key", index=["game_id", "team"], values="n"))
-    back = (role.filter(pl.col("back")).group_by(["game_id", "team", "key"]).agg(n=(1 - pl.col("w")).sum())
-            .pivot(on="key", index=["game_id", "team"], values="n"))
+    back = (role.filter(pl.col("back")).group_by(["game_id", "team"])
+            .agg(back_all=pl.col("w_back").sum(), new_all=pl.col("w_new").sum()))
     out = out.rename({k: f"out_{k}" for k in keys if k in out.columns})
-    back = back.rename({k: f"back_{k}" for k in keys if k in back.columns})
     team_inj = (tg.select("game_id", "team").join(out, on=["game_id", "team"], how="left")
                 .join(back, on=["game_id", "team"], how="left")
                 .join(has_snaps, on=["game_id", "team"], how="left"))
-    cols = [c for c in team_inj.columns if c.startswith(("out_", "back_"))]
+    cols = [c for c in team_inj.columns if c.startswith(("out_", "back_", "new_"))]
     # zero where snaps exist and nobody was out; null where there are no snaps to tell
     team_inj = team_inj.with_columns(
         [pl.when(pl.col("has_snaps")).then(pl.col(c).fill_null(0)).otherwise(None).cast(pl.Float64).alias(c)
@@ -444,7 +457,7 @@ def injury_report(sched, role):
     return (role.filter(pl.col("game_id").is_in(upcoming), pl.col("on_roster"))
             .join(names, on="gsis_id", how="left")
             .select("game_id", "team", "gsis_id", pl.col("display_name").alias("name"), "position", "grp", "key",
-                    "value", "rank", "role", "w", "status", "injury", "out", "back"))
+                    "value", "rank", "role", "w", "w_back", "w_new", "status", "injury", "out", "back"))
 
 
 # ---------------------------------------------------------------- assemble
@@ -509,7 +522,8 @@ def build(write=True, verbose=True):
         rep.write_parquet(PROCESSED / "injury_report.parquet")
         log(f"saved {PROCESSED / 'injury_report.parquet'}: {rep.height} expected starters in upcoming games, "
             f"{rep['out'].sum()} out (weighted {rep.filter(pl.col('out'))['w'].sum():.1f}), "
-            f"returning weight {(1 - rep.filter(pl.col('back'))['w']).sum():.1f}")
+            f"returning weight {rep.filter(pl.col('back'))['w_back'].sum():.1f}, "
+            f"new-to-team weight {rep.filter(pl.col('back'))['w_new'].sum():.1f}")
     return g
 
 
