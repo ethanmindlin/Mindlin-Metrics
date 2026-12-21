@@ -1,0 +1,873 @@
+"""The NFL tab: Game Slate, Team Rankings, Game Simulator and About, in the NBA tab's style.
+
+Reads app/data/nfl/*.json, written by nfl/site.py. LAMAR's margin is a regression; its win
+probability blends a logistic regression with a drive-by-drive simulation whose margins are
+recentred on the regression's margin (exponential tilting keeps every margin a whole number, so
+the 3s and 7s football is built on stay in place). The Game Simulator does that recentring here,
+on simulated margins stored for every home/away pairing.
+"""
+import json
+import math
+from datetime import datetime
+from pathlib import Path
+
+from shiny import reactive, render, ui
+
+DATA = Path(__file__).parent / "data" / "nfl"
+MODEL = "LAMAR"
+PAGES = [("games", "Game Slate"), ("rankings", "Team Rankings"), ("sim", "Game Simulator"), ("about", "About")]
+ROUND_NAMES = {"WC": "Wild Card", "DIV": "Divisional", "CON": "Conference", "SB": "Super Bowl"}
+REST = {"7": "Normal week (7 days)", "4": "Short week (Thursday, 4 days)", "6": "Monday night last week (6 days)",
+        "10": "Extra rest (10 days)", "14": "Off a bye (14 days)"}
+QB_FEATS = {"qb_diff": "qb_talent", "qb_cpoe_diff": "qb_cpoe", "qb_press_diff": "qb_press_z",
+            "qb_yoe_diff": "qb_yoe", "qb_change_diff": "qb_vs_team"}
+FEATURES = {
+    "off_diff": ("Offense", "Opponent-adjusted EPA per play on offense, an Elo-style rating that moves after every "
+                 "game (passing counts 58%, rushing 42%; garbage time counts a quarter)."),
+    "def_diff": ("Defense", "The same for EPA per play allowed. A lower rating is a better defense, so the "
+                 "coefficient is negative."),
+    "qb_diff": ("QB talent", "The starter's EPA per dropback, this season blended with his past seasons and "
+                "shrunk toward a replacement-level QB when the sample is small."),
+    "qb_cpoe_diff": ("QB accuracy", "Completion % over expected, shrunk the same way."),
+    "qb_press_diff": ("QB under pressure", "The starter's EPA on pressured dropbacks, as a z-score."),
+    "qb_yoe_diff": ("QB experience", "Years in the league (capped at 10)."),
+    "qb_change_diff": ("QB change", "The starter's talent minus the team's usual starter: positive when a "
+                       "better QB returns, negative when a backup plays."),
+    "rest_diff": ("Rest days", "Days since the last game (capped at 14)."),
+    "short_diff": ("Short week", "1 on 5 or fewer days of rest (Thursday games)."),
+    "bye_diff": ("Off a bye", "1 with 12 or more days of rest."),
+    "home": ("Home field", "1 at home, 0 at a neutral site (London, Germany, the Super Bowl)."),
+    "playoff": ("Playoff game", "1 in the playoffs, where the home team is the higher seed."),
+}
+STAGE2_TXT = {
+    "div_base": ("Divisional game", "The margin times 1 for teams in the same division."),
+    "bias_diff": ("Vegas gap", "How far the regression has run above the Vegas line in each team's games this "
+                  "season, recent games counting more. A team the model keeps rating above Vegas gets marked "
+                  "down."),
+}
+POS = {"WR": "wide receiver", "TE": "tight end", "RB": "running back", "RUSH": "pass rusher",
+       "OL": "offensive line", "LB": "linebacker", "DB": "defensive back"}
+
+
+# ---------------------------------------------------------------- helpers
+
+def ncdf(x):
+    return 0.5 * (1 + math.erf(x / math.sqrt(2)))
+
+
+def badge(team, size="md"):
+    """The team's logo (ESPN's image server); a colored badge shows if it fails to load."""
+    fallback = ui.span(team["abbr"], class_=f"badge badge-{size}", style=f"background:{team.get('color', '#334')}")
+    if not team.get("logo"):
+        return fallback
+    img = ui.tags.img(src=team["logo"], alt=team["abbr"], class_=f"logo logo-{size}", loading="lazy",
+                      onerror="this.nextElementSibling.hidden=false;this.remove()")
+    fallback.attrs["hidden"] = ""
+    return ui.span(img, fallback, class_="logo-wrap")
+
+
+def spread_text(home, away, margin):
+    if abs(margin) < 0.25:
+        return "Pick'em"
+    fav = home if margin > 0 else away
+    return f"{fav['abbr']} -{abs(margin):.1f}"
+
+
+def vegas_text(home, away, v):
+    if v is None:
+        return None
+    if v == 0:
+        return "Pick'em"
+    return f"{(home if v > 0 else away)['abbr']} -{abs(v):g}"
+
+
+def time_text(g):
+    if g["final"]:
+        return "Final" + (" (tie)" if g["home"]["score"] == g["away"]["score"] else "")
+    t = datetime.strptime(g["time"], "%H:%M")
+    return t.strftime("%I:%M %p").lstrip("0") + " ET"
+
+
+def week_label(week, gtype):
+    return ROUND_NAMES.get(gtype, f"Week {week}")
+
+
+def _rgb(h):
+    return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
+
+
+def colors(home, away):
+    """Each team's color; when the two are hard to tell apart the away color is lightened."""
+    hc, ac = home.get("color") or "#257de0", away.get("color") or "#f47230"
+    if math.dist(_rgb(hc), _rgb(ac)) < 110:
+        ac2 = away.get("color2") or ""
+        if ac2.startswith("#") and math.dist(_rgb(hc), _rgb(ac2)) >= 110:
+            ac = ac2
+        else:
+            ac = "#" + "".join(f"{round(v + (255 - v) * 0.55):02x}" for v in _rgb(ac))
+    return hc, ac
+
+
+def tilt(lo, counts, target):
+    """Reweight simulated margins by exp(lam * margin) so their mean is target; returns probabilities."""
+    ms = [lo + i for i in range(len(counts))]
+    tot = sum(counts)
+    mu = sum(m * c for m, c in zip(ms, counts)) / tot
+    lam = 0.0
+    w = [c / tot for c in counts]
+    for _ in range(60):
+        e = [c * math.exp(lam * (m - mu)) for m, c in zip(ms, counts)]
+        s = sum(e)
+        w = [v / s for v in e]
+        mean = sum(m * p for m, p in zip(ms, w))
+        var = sum((m - mean) ** 2 * p for m, p in zip(ms, w))
+        if abs(mean - target) < 1e-4 or var <= 0:
+            break
+        lam += max(-0.05, min(0.05, (target - mean) / var))
+    return w
+
+
+def dist_probs(dist):
+    return {dist["lo"] + i: p for i, p in enumerate(dist["p"])}
+
+
+def win_prob(pm):
+    return sum(p for m, p in pm.items() if m > 0) + 0.5 * pm.get(0, 0.0)
+
+
+def dist_svg(home, away, pm, spread, vegas=None, result=None):
+    """Probability of each final margin, from the drive simulation, in the teams' colors."""
+    W, H, L, R, T, B = 760, 300, 44, 12, 54, 46
+    lim = 35
+    hc, ac = colors(home, away)
+    top = max(max(pm.values()), 0.01)
+    step = 0.02 if top <= 0.1 else 0.05
+    ymax = step * math.ceil(top / step + 0.15)
+    pw, ph = W - L - R, H - T - B
+    bw = pw / (2 * lim + 1)
+
+    def px(m):
+        return L + (m + lim + 0.5) * bw
+
+    def py(p):
+        return T + ph * (1 - p / ymax)
+    parts = [f'<svg viewBox="0 0 {W} {H}" class="chart nfl-dist" role="img" '
+             f'aria-label="Probability of each final margin, {away["abbr"]} at {home["abbr"]}">']
+    v = 0.0
+    while v <= ymax + 1e-9:
+        parts.append(f'<line x1="{L}" x2="{W - R}" y1="{py(v):.1f}" y2="{py(v):.1f}" class="grid"/>'
+                     f'<text x="{L - 6}" y="{py(v) + 4:.1f}" class="axis" text-anchor="end">{v:.0%}</text>')
+        v += step
+    for m in range(-lim, lim + 1):
+        p = pm.get(m, 0.0)
+        if m == -lim:
+            p = sum(q for k, q in pm.items() if k <= -lim)
+        if m == lim:
+            p = sum(q for k, q in pm.items() if k >= lim)
+        if p <= 0:
+            continue
+        who = (f"{home['abbr']} by {m}" if m > 0 else f"{away['abbr']} by {-m}" if m < 0 else "Tie")
+        if abs(m) == lim:
+            who += " or more"
+        col = hc if m > 0 else ac if m < 0 else "#9aa3b5"
+        parts.append(f'<rect x="{px(m) - bw / 2 + 0.8:.1f}" y="{py(p):.1f}" width="{bw - 1.6:.1f}" '
+                     f'height="{py(0) - py(p):.1f}" rx="1.5" fill="{col}" class="dbar">'
+                     f'<title>{who}: {p:.1%}</title></rect>')
+        if abs(m) in (3, 7) and p >= 0.03:
+            parts.append(f'<text x="{px(m):.1f}" y="{py(p) - 4:.1f}" class="axis key-n" text-anchor="middle">'
+                         f'{p:.0%}</text>')
+    for m in range(-35, 36, 7):
+        lbl = "Tie" if m == 0 else f"{(home if m > 0 else away)['abbr']} by {abs(m)}"
+        anchor = "start" if m == -35 else "end" if m == 35 else "middle"
+        x = px(m) - bw / 2 if m == -35 else px(m) + bw / 2 if m == 35 else px(m)
+        parts.append(f'<text x="{x:.1f}" y="{H - B + 16}" class="axis axis-x" text-anchor="{anchor}">{lbl}</text>')
+    parts.append(f'<text x="{L + pw / 2:.1f}" y="{H - 6}" class="axis-title" text-anchor="middle">'
+                 'Final margin (points)</text>')
+
+    lines = [(spread, "fair", f"{MODEL}: {spread_text(home, away, spread)}")]
+    if vegas is not None:
+        lines.append((vegas, "vegas", f"Vegas: {vegas_text(home, away, vegas)}"))
+    if result is not None:
+        won = home if result > 0 else away
+        lines.append((result, "result", "Result: tie" if result == 0 else f"Result: {won['abbr']} by {abs(result)}"))
+    for row, (m, cls, label) in enumerate(lines):   # one label per row, so they never overlap
+        m = max(-lim, min(lim, m))
+        x = px(m)
+        y = 13 + row * 14
+        anchor, tx = ("end", x - 4) if x > L + pw * 0.6 else ("start", x + 4)
+        parts.append(f'<line x1="{x:.1f}" x2="{x:.1f}" y1="{T - 4}" y2="{H - B}" class="{cls}"/>'
+                     f'<text x="{tx:.1f}" y="{y}" text-anchor="{anchor}" class="mark {cls}-t">{label}</text>')
+    parts.append("</svg>")
+    return ui.HTML("".join(parts))
+
+
+def cover_chart(home, pm, spread, vegas=None):
+    """Probability the home team covers each line from +30 to -30 (the NBA tab's chart and cursor)."""
+    W, H, L, R, T, B = 640, 282, 48, 16, 36, 36
+    xs = [x / 2 for x in range(60, -61, -1)]
+
+    def px(line):
+        return L + (30 - line) / 60 * (W - L - R)
+
+    def py(p):
+        return T + (1 - p) * (H - T - B)
+    probs = [sum(p for m, p in pm.items() if m + x > 0) for x in xs]
+    path = " ".join(f"{'M' if i == 0 else 'L'}{px(x):.1f},{py(p):.1f}" for i, (x, p) in enumerate(zip(xs, probs)))
+    abbr = home["abbr"]
+    data = json.dumps({"W": W, "H": H, "L": L, "R": R, "T": T, "B": B, "abbr": abbr,
+                       "probs": [round(p, 4) for p in probs]})
+    parts = [f'<svg viewBox="0 0 {W} {H}" class="chart cover-chart" role="img" '
+             f'aria-label="Probability {abbr} covers each spread" data-chart=\'{data}\'>']
+    for p in (0, .25, .5, .75, 1):
+        parts.append(f'<line x1="{L}" x2="{W - R}" y1="{py(p):.1f}" y2="{py(p):.1f}" class="grid"/>'
+                     f'<text x="{L - 8}" y="{py(p) + 4:.1f}" class="axis" text-anchor="end">{p:.0%}</text>')
+    for x in range(30, -31, -10):
+        parts.append(f'<text x="{px(x):.1f}" y="{H - B + 18}" class="axis axis-x" text-anchor="middle">'
+                     f'{"+" if x > 0 else ""}{x}</text>')
+    parts.append(f'<text x="{(L + W - R) / 2}" y="{H - 4}" class="axis-title" text-anchor="middle">{abbr} spread</text>')
+    marks = []   # one label row each above the plot, so they never overlap
+    fair = -spread
+    if -30 <= fair <= 30:
+        marks.append((fair, "fair", "mark", f"{MODEL} {fair:+.1f}"))
+    if vegas is not None and -30 <= -vegas <= 30:
+        pv = sum(p for m, p in pm.items() if m - vegas > 0)
+        marks.append((-vegas, "vegas", "mark vegas-t", f"Vegas {-vegas:+g}: {pv:.0%}"))
+    for row, (line, cls, tcls, label) in enumerate(marks):
+        x, y = px(line), 13 + row * 14
+        anchor, tx = ("end", x - 4) if x > L + (W - L - R) * 0.6 else ("start", x + 4)
+        parts.append(f'<line x1="{x:.1f}" x2="{x:.1f}" y1="{T - 4}" y2="{H - B}" class="{cls}"/>'
+                     f'<text x="{tx:.1f}" y="{y}" text-anchor="{anchor}" class="{tcls}">{label}</text>')
+    parts.append(f'<path d="{path}" class="curve"/>')
+    parts.append('<g class="cursor" style="display:none">'
+                 f'<line class="cur-h" x1="{L}" x2="{L}" y1="0" y2="0"/>'
+                 f'<line class="cur-v" x1="0" x2="0" y1="{T}" y2="{H - B}"/>'
+                 '<circle class="cur-dot" r="4.5" cx="0" cy="0"/>'
+                 '<rect class="cur-box" rx="4" x="0" y="0" width="0" height="22"/>'
+                 '<text class="cur-text" x="0" y="0"></text></g>'
+                 f'<rect class="cur-hit" x="{L}" y="{T}" width="{W - L - R}" height="{H - T - B}"/>')
+    parts.append("</svg>")
+    return ui.HTML("".join(parts))
+
+
+def donut_svg(home, away, p_home):
+    hc, ac = colors(home, away)
+    size, r, w = 200, 78, 26
+    circ = 2 * math.pi * r
+    gap = 2.0
+    fav, pf = (home, p_home) if p_home >= 0.5 else (away, 1 - p_home)
+
+    def arc(frac, start, color, label):
+        length = max(frac * circ - gap, 0.0)
+        return (f'<circle cx="{size / 2}" cy="{size / 2}" r="{r}" fill="none" stroke="{color}" '
+                f'stroke-width="{w}" stroke-dasharray="{length:.2f} {circ:.2f}" '
+                f'stroke-dashoffset="{-start * circ - gap / 2:.2f}" '
+                f'transform="rotate(-90 {size / 2} {size / 2})"><title>{label}</title></circle>')
+    return ui.HTML(
+        f'<svg viewBox="0 0 {size} {size}" class="donut" role="img" '
+        f'aria-label="{home["abbr"]} {p_home:.0%}, {away["abbr"]} {1 - p_home:.0%}">'
+        + arc(p_home, 0, hc, f'{home["abbr"]} wins: {p_home:.1%}')
+        + arc(1 - p_home, p_home, ac, f'{away["abbr"]} wins: {1 - p_home:.1%}')
+        + f'<text x="{size / 2}" y="{size / 2 - 4}" text-anchor="middle" class="donut-big">{pf:.0%}</text>'
+        f'<text x="{size / 2}" y="{size / 2 + 20}" text-anchor="middle" class="donut-sub">{fav["abbr"]} win</text>'
+        '</svg>')
+
+
+def error_hist_svg(pairs, sd):
+    """Histogram of actual minus predicted home margins (3-point bins), with the bell curve of SD sd."""
+    W, H, L, R, T, B = 720, 256, 38, 10, 14, 44
+    lo, width, nb = -45, 3, 30
+    errs = [act - pred for pred, act in pairs]
+    c = [0] * nb
+    for e in errs:
+        c[min(nb - 1, max(0, int((e - lo) // width)))] += 1
+    n = len(errs)
+
+    def curve(x):
+        return n * width * math.exp(-0.5 * (x / sd) ** 2) / (sd * math.sqrt(2 * math.pi))
+    top = max(c + [curve(0), 1])
+    step = next(s for s in (2, 5, 10, 20, 25, 50, 100) if top / s <= 5)
+    ymax = step * math.ceil(top / step)
+    pw, ph = W - L - R, H - T - B
+    bw = pw / nb
+
+    def px(v):
+        return L + (v - lo) / (nb * width) * pw
+
+    def py(v):
+        return T + ph * (1 - v / ymax)
+    parts = [f'<svg viewBox="0 0 {W} {H}" class="chart hist" role="img" '
+             'aria-label="Histogram of actual minus predicted home margins">']
+    for v in range(0, ymax + 1, step):
+        parts.append(f'<line x1="{L}" x2="{W - R}" y1="{py(v):.1f}" y2="{py(v):.1f}" class="grid"/>'
+                     f'<text x="{L - 6}" y="{py(v) + 4:.1f}" class="axis" text-anchor="end">{v}</text>')
+    for i, v in enumerate(c):
+        if v:
+            lo_i = lo + i * width
+            parts.append(f'<rect x="{L + i * bw + 1:.1f}" y="{py(v):.1f}" width="{bw - 2:.1f}" '
+                         f'height="{py(0) - py(v):.1f}" rx="2" class="h-pred"><title>{v} games where the home team '
+                         f'did {lo_i:+d} to {lo_i + width:+d} points vs. the prediction</title></rect>')
+    pts = " ".join(f"{px(x):.1f},{py(curve(x)):.1f}" for x in [lo + i * 0.5 for i in range(int(nb * width / 0.5) + 1)])
+    parts.append(f'<polyline points="{pts}" class="h-curve" fill="none"/>')
+    for v in range(-45, 46, 15):
+        parts.append(f'<text x="{px(v):.1f}" y="{H - B + 16}" class="axis" text-anchor="middle">'
+                     f'{"0" if v == 0 else f"{v:+d}"}</text>')
+    parts.append(f'<text x="{L + pw / 2:.1f}" y="{H - 6}" class="axis-title" text-anchor="middle">'
+                 'Actual minus predicted home margin (points)</text></svg>')
+    return ui.HTML("".join(parts))
+
+
+def injury_label(f):
+    """out_WR1_diff -> ('Top wide receiver out', ...)"""
+    core = f.removesuffix("_diff")
+    kind, _, rest = core.partition("_")
+    pos = rest.rstrip("0123456789").rstrip("_")
+    tier = rest[len(pos):].lstrip("_")
+    name = POS.get(pos, pos)
+    rank = {"1": "Top ", "2": "Second-tier ", "3": "Third-tier "}.get(tier, "")
+    if kind == "out":
+        return f"{rank}{name} out".capitalize(), (f"Number of expected starters at {name} ranked in the league's "
+                                                  f"tier {tier} by snap-weighted value who miss the game." if tier else
+                                                  f"Number of expected {name} starters who miss the game.")
+    return f"{rank}{name} returning".capitalize(), (f"Number of {name} starters back after missing recent games.")
+
+
+def lamar(home, away, neutral, playoff, rest_h, rest_a, meta):
+    """LAMAR's margin and logistic win probability for a hypothetical game (no injuries beyond the QB)."""
+    c1, c2, cl = meta["coefs"]["stage1"], meta["coefs"]["stage2"], meta["coefs"]["logit"]
+    w = meta["pass_weight"]
+
+    def g(t, k):
+        v = t.get(k)
+        return 0.0 if v is None else v
+    x = {"off_diff": w * (g(home, "off_pass") - g(away, "off_pass")) + (1 - w) * (g(home, "off_run") - g(away, "off_run")),
+         "def_diff": w * (g(home, "def_pass") - g(away, "def_pass")) + (1 - w) * (g(home, "def_run") - g(away, "def_run")),
+         **{f: g(home, col) - g(away, col) for f, col in QB_FEATS.items()},
+         "rest_diff": min(rest_h, 14) - min(rest_a, 14), "short_diff": int(rest_h <= 5) - int(rest_a <= 5),
+         "bye_diff": int(rest_h >= 12) - int(rest_a >= 12), "home": 0 if neutral else 1, "playoff": int(playoff)}
+    base = sum(c1.get(f, 0.0) * v for f, v in x.items())
+    div = int(home["division"] == away["division"])
+    x["div_base"] = div * base
+    x["bias_diff"] = g(home, "bias") - g(away, "bias")
+    final = c2["base"] * base + c2["div_base"] * x["div_base"] + c2["bias_diff"] * x["bias_diff"]
+    z = sum(cl.get(f, 0.0) * v for f, v in x.items())
+    rows = [("Offense", c2["base"] * c1["off_diff"] * x["off_diff"]),
+            ("Defense", c2["base"] * c1["def_diff"] * x["def_diff"]),
+            ("Quarterback", c2["base"] * sum(c1[f] * x[f] for f in QB_FEATS)),
+            ("Rest", c2["base"] * sum(c1[f] * x[f] for f in ("rest_diff", "short_diff", "bye_diff"))),
+            ("Home field", c2["base"] * c1["home"] * x["home"]),
+            ("Playoff game", c2["base"] * c1["playoff"] * x["playoff"]),
+            ("Divisional game", c2["div_base"] * x["div_base"]),
+            ("Vegas gap", c2["bias_diff"] * x["bias_diff"])]
+    return final, 1 / (1 + math.exp(-z)), rows, bool(div)
+
+
+def ordinal(n):
+    return f"{n}{'th' if 10 <= n % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"
+
+
+def epa(v):
+    return "-" if v is None else f"{v:+.3f}".replace("0.", ".", 1)
+
+
+# ---------------------------------------------------------------- server
+
+def register(input, output, session):
+    """Defines the NFL outputs; returns tabs(), page() and updated() for app.py to place."""
+
+    def reader(name, secs=60):
+        @reactive.file_reader(DATA / name, interval_secs=secs)
+        def f():
+            return json.loads((DATA / name).read_text(encoding="utf-8"))
+        return f
+
+    meta, teams, games, about, matchups = (reader("meta.json"), reader("teams.json"), reader("games.json"),
+                                           reader("about.json"), reader("matchups.json", 600))
+    current_page = reactive.value("games")
+    week = reactive.value(None)
+    selected = reactive.value(None)
+    rank_sort = reactive.value(("net", True))
+
+    @reactive.effect
+    @reactive.event(input.nfl_nav)
+    def _nav():
+        if input.nfl_nav() in {k for k, _ in PAGES}:
+            current_page.set(input.nfl_nav())
+
+    @reactive.effect
+    @reactive.event(input.nfl_game_click)
+    def _click():
+        selected.set(None if selected() == input.nfl_game_click() else input.nfl_game_click())
+
+    @reactive.effect
+    @reactive.event(input.nfl_week)
+    def _week():
+        week.set(int(input.nfl_week()))
+        selected.set(None)
+
+    @reactive.effect
+    @reactive.event(input.nfl_rank_sort)
+    def _rank_sort():
+        col = input.nfl_rank_sort()
+        cur, desc = rank_sort()
+        rank_sort.set((col, not desc) if col == cur else (col, col != "team"))
+
+    def tabs():
+        return ui.div(*[ui.tags.a(label, class_="tab" + (" active" if current_page() == key else ""),
+                                  onclick=f"Shiny.setInputValue('nfl_nav', '{key}', {{priority: 'event'}})")
+                        for key, label in PAGES], class_="tabs")
+
+    def page():
+        return {"games": games_page, "rankings": rankings_page, "sim": sim_page, "about": about_page}[current_page()]()
+
+    def updated():
+        t = datetime.fromisoformat(meta()["updated_at"])
+        return f"Updated {t.strftime('%b %d, %I:%M %p').replace(' 0', ' ')} ET"
+
+    def tm(abbr):
+        return teams()[abbr]
+
+    # ---------------------------------------------------------------- game slate
+    def cur_week():
+        return week() if week() is not None else meta()["current_week"]
+
+    def game_row(g, sel):
+        home, away = tm(g["home"]["abbr"]), tm(g["away"]["abbr"])
+        p = g["p_win"]
+        fav, dog, pf = (home, away, p) if p >= 0.5 else (away, home, 1 - p)
+
+        def line(side, t):
+            s = g[side]
+            score = s["score"]
+            other = g["home" if side == "away" else "away"]["score"]
+            win = g["final"] and score is not None and other is not None and score > other
+            qb = f" · {s['qb']}" if s.get("qb") else ""
+            return ui.div(badge(t), ui.div(ui.div(t["name"], class_="team-name"),
+                                           ui.div(f"({s['record']}){qb}", class_="team-record"), class_="team-text"),
+                          ui.div("" if score is None else str(score), class_="team-score" + (" winner" if win else "")),
+                          class_="team-line")
+        where = " · Neutral site" if g["neutral"] else ""
+        vt = vegas_text(home, away, g["vegas"])
+        return ui.div(
+            ui.div(ui.div(ui.span(time_text(g), class_="tip"), ui.span(f" · {g['stadium']}{where}" if g.get("stadium") else where,
+                                                                         class_="tv"), class_="when"),
+                   line("away", away), line("home", home), class_="col-teams"),
+            ui.div(ui.div("Predicted spread", class_="label"), ui.div(spread_text(home, away, g["spread"]), class_="big"),
+                   ui.div(f"Vegas: {vt}" if vt else "Vegas: no line", class_="sub"), class_="col-spread"),
+            ui.div(ui.div("Win probability", class_="label"), ui.div(f"{fav['abbr']} {pf:.0%}", class_="big"),
+                   ui.div(ui.div(class_="bar-fill", style=f"width:{pf * 100:.1f}%;background:{fav['color']}"),
+                          class_="bar", style=f"background:{dog['color']}33"),
+                   ui.div(f"{MODEL}: regression + drive simulation", class_="sub"), class_="col-prob"),
+            ui.div(ui.tags.button("Hide" if sel else "Margin odds", class_="pill",
+                                  onclick=f"Shiny.setInputValue('nfl_game_click', '{g['id']}', {{priority: 'event'}})"),
+                   class_="col-actions"),
+            class_="game-row" + (" selected" if sel else ""))
+
+    def games_page():
+        gs = games()
+        wk = cur_week()
+        weeks = sorted({(g["week"], g["type"]) for g in gs})
+        types = dict(weeks)
+        ws = [w for w, _ in weeks]
+        i = ws.index(wk) if wk in ws else 0
+        strip = []
+        for w in ws[max(0, min(i - 3, len(ws) - 7)):][:7]:
+            n_left = sum(1 for g in gs if g["week"] == w and not g["final"])
+            strip.append(ui.tags.a(ui.div(week_label(w, types[w]).upper(), class_="dow"),
+                                   ui.div("FINAL" if not n_left else f"{n_left} TO PLAY", class_="dom"),
+                                   class_="day" + (" active" if w == wk else ""),
+                                   onclick=f"Shiny.setInputValue('nfl_week', {w}, {{priority: 'event'}})"))
+        prev_w, next_w = ws[max(0, i - 1)], ws[min(len(ws) - 1, i + 1)]
+        rows = []
+        day = None
+        for g in sorted((g for g in gs if g["week"] == wk), key=lambda g: (g["date"], g["time"])):
+            if g["date"] != day:
+                day = g["date"]
+                rows.append(ui.h3(datetime.strptime(day, "%Y-%m-%d").strftime("%A, %B %d").replace(" 0", " "),
+                                  class_="slate-day"))
+            sel = selected() == g["id"]
+            rows.append(game_row(g, sel))
+            if sel:
+                rows.append(ui.div(ui.output_ui("nfl_detail"), class_="detail"))
+        m = meta()
+        return ui.TagList(
+            ui.div(ui.h1("NFL Slate"),
+                   ui.div(ui.tags.a("‹", class_="arrow", onclick=f"Shiny.setInputValue('nfl_week', {prev_w}, {{priority: 'event'}})"),
+                          *strip,
+                          ui.tags.a("›", class_="arrow", onclick=f"Shiny.setInputValue('nfl_week', {next_w}, {{priority: 'event'}})"),
+                          class_="strip"),
+                   class_="card"),
+            ui.div(ui.div(ui.h2(f"{m['season']} season, {week_label(wk, types.get(wk, 'REG'))}"),
+                          ui.span(f"Predictions: {MODEL}", class_="muted"), class_="card-head"),
+                   *(rows or [ui.div("No games this week.", class_="empty-note")]), class_="card"))
+
+    @render.ui
+    def nfl_detail():
+        g = next((x for x in games() if x["id"] == selected()), None)
+        if g is None:
+            return None
+        home, away = tm(g["home"]["abbr"]), tm(g["away"]["abbr"])
+        pm = dist_probs(g["dist"])
+        result = g["home"]["score"] - g["away"]["score"] if g["final"] else None
+        top = max(pm.items(), key=lambda kv: kv[1])
+        one_score = sum(p for m, p in pm.items() if 0 < abs(m) <= 8)
+        p_tie = pm.get(0, 0.0)
+        pv = sum(p for m, p in pm.items() if m - g["vegas"] > 0) if g["vegas"] is not None else None
+
+        def stat(label, value, sub):
+            return ui.div(ui.div(label, class_="label"), ui.div(value, class_="big"), ui.div(sub, class_="sub"))
+        fav, flip = (home, False) if g["p_win"] >= 0.5 else (away, True)
+        pf, pf_l, pf_s = ((1 - g[k]) if flip else g[k] for k in ("p_win", "p_logit", "p_sim"))
+        most = "Tie" if top[0] == 0 else f"{(home if top[0] > 0 else away)['abbr']} by {abs(top[0])}"
+        stats = [stat("Most likely margin", most, f"{top[1]:.1%} of simulations"),
+                 stat("One-score game", f"{one_score:.0%}", "decided by 8 or fewer"),
+                 stat("Projected total", f"{g['sim_total']:.0f}" if g.get("sim_total") else "-",
+                      f"Vegas {g['total_line']:g}" if g.get("total_line") else "no Vegas total"),
+                 stat("Win probability", f"{fav['abbr']} {pf:.0%}",
+                      f"logistic {pf_l:.0%}, simulation {pf_s:.0%}")]
+        if pv is not None:
+            stats.append(stat(f"{home['abbr']} covers {-g['vegas']:+g}", f"{pv:.0%}", "by the simulation"))
+        if p_tie >= 0.002:
+            stats.append(stat("Tie", f"{p_tie:.1%}", "after overtime"))
+        rows = [ui.tags.tr(ui.tags.td(lbl), ui.tags.td("" if v is None or abs(v) < 0.005 else f"{v:+.1f}", class_="num"))
+                for lbl, v in g["factors"]]
+        table = ui.tags.table(
+            ui.tags.thead(ui.tags.tr(ui.tags.th("Factor"), ui.tags.th(f"Points to {home['abbr']}"))),
+            ui.tags.tbody(*rows),
+            ui.tags.tfoot(ui.tags.tr(ui.tags.td(MODEL), ui.tags.td(f"{g['spread']:+.1f}", class_="num"))),
+            class_="breakdown narrow")
+        return ui.TagList(
+            ui.div(*stats, class_="stats"),
+            ui.h3("Chance of each final margin"),
+            dist_svg(home, away, pm, g["spread"], g["vegas"], result),
+            ui.p(f"{MODEL} simulates the game drive by drive {10000:,} times, then reweights the results so their "
+                 "average matches the regression's margin. Margins of 3 and 7 stand out because that is how "
+                 "football is scored.", class_="muted"),
+            ui.div(ui.div(ui.h3("Where the spread comes from"), table, class_="half"),
+                   ui.div(ui.h3(f"Chance {home['abbr']} covers each spread"), cover_chart(home, pm, g["spread"], g["vegas"]),
+                          class_="half"), class_="two-col"))
+
+    # ---------------------------------------------------------------- team rankings
+    def rank_rows():
+        ts = list(teams().values())
+        mean = {k: sum((t[k] or 0) for t in ts) / len(ts) for k in ("off_pass", "off_run", "def_pass", "def_run")}
+        rows = []
+        for t in ts:
+            w = [int(x) for x in t["record"].split("-")]
+            rows.append({**t, "wpct": (w[0] + 0.5 * (w[2] if len(w) > 2 else 0)) / max(1, sum(w)),
+                         "o_pass": (t["off_pass"] or 0) - mean["off_pass"], "o_run": (t["off_run"] or 0) - mean["off_run"],
+                         "d_pass": mean["def_pass"] - (t["def_pass"] or 0), "d_run": mean["def_run"] - (t["def_run"] or 0)})
+        return rows
+
+    def rankings_page():
+        col, desc = rank_sort()
+        data = rank_rows()
+        key = {"team": lambda r: r["full"], "record": lambda r: r["wpct"]}.get(col, lambda r: r[col])
+        data.sort(key=key, reverse=desc)
+        first_desc = col != "team"
+        vals = sorted((key(r) for r in data), reverse=first_desc)
+        place = {}
+        for i, v in enumerate(vals, 1):
+            place.setdefault(v, i)
+
+        def th(k, label, tip="Sort", cls=""):
+            arrow = (" \u25BC" if desc else " \u25B2") if k == col else ""
+            return ui.tags.th(label + arrow, class_="sortable" + (" sorted" if k == col else "") + cls, title=tip,
+                              onclick=f"Shiny.setInputValue('nfl_rank_sort', '{k}', {{priority: 'event'}})")
+        body = []
+        for r in data:
+            body.append(ui.tags.tr(
+                ui.tags.td(str(place[key(r)]), class_="rank"),
+                ui.tags.td(ui.div(badge(r, "sm"), ui.span(ui.span(f"{r['city']} ", class_="city"), r["name"],
+                                                          class_="side-name"), class_="side-head")),
+                ui.tags.td(r["record"], class_="num"),
+                ui.tags.td(f"{r['net']:+.1f}", class_="num strong"),
+                ui.tags.td(f"{r['off_pts']:+.1f}", class_="num stat first grp"),
+                ui.tags.td(epa(r["o_pass"]), class_="num stat"),
+                ui.tags.td(epa(r["o_run"]), class_="num stat"),
+                ui.tags.td(f"{r['def_pts']:+.1f}", class_="num stat first grp"),
+                ui.tags.td(epa(r["d_pass"]), class_="num stat"),
+                ui.tags.td(epa(r["d_run"]), class_="num stat"),
+                ui.tags.td(ui.div(r.get("qb") or "-", class_="qb-name"),
+                           ui.div(f"{r['qb_pts']:+.1f} pts", class_="muted small"), class_="stat first qb-cell"),
+            ))
+        head = ui.tags.thead(
+            ui.tags.tr(ui.tags.th("", colspan="4", class_="grp-blank"),
+                       ui.tags.th("Offense", colspan="3", class_="grp-head"),
+                       ui.tags.th("Defense", colspan="3", class_="grp-head"),
+                       ui.tags.th("", class_="grp-blank"), class_="grp-row"),
+            ui.tags.tr(ui.tags.th("#"), th("team", "Team"), th("record", "Record"),
+                       th("net", "Net", f"Points {MODEL} expects the team to beat a league-average team by on a "
+                                       "neutral field"),
+                       th("off_pts", "Pts", "Offense's share of the net rating, in points", " stat first grp"),
+                       th("o_pass", "Pass", "Passing offense: EPA per dropback above league average, opponent-adjusted",
+                          " stat"),
+                       th("o_run", "Rush", "Rushing offense: EPA per run above league average, opponent-adjusted", " stat"),
+                       th("def_pts", "Pts", "Defense's share of the net rating, in points", " stat first grp"),
+                       th("d_pass", "Pass", "Pass defense: EPA per dropback allowed below league average "
+                                            "(higher is better)", " stat"),
+                       th("d_run", "Rush", "Run defense: EPA per run allowed below league average (higher is better)",
+                          " stat"),
+                       th("qb_pts", "Quarterback", "Expected starter and his share of the net rating, in points",
+                          " stat first")))
+        return ui.div(
+            ui.div(ui.h1("Team Rankings"),
+                   ui.p(f"Ranked by {MODEL}'s net rating: how many points it expects a team to beat a league-average "
+                        "team by on a neutral field with its expected starting QB. Net = offense + defense + "
+                        "quarterback + a small Vegas adjustment. Pass and rush columns are opponent-adjusted EPA per "
+                        "play against league average; for defenses, positive means allowing less. Click a column "
+                        "heading to sort.", class_="muted"),
+                   class_="card-head col"),
+            ui.div(ui.tags.table(head, ui.tags.tbody(*body), class_="rank-table nfl-rank"), class_="table-scroll"),
+            class_="card")
+
+    # ---------------------------------------------------------------- game simulator
+    def sim_page():
+        ts = teams()
+        choices = {a: t["full"] for a, t in sorted(ts.items(), key=lambda kv: kv[1]["full"])}
+        top = sorted(ts.values(), key=lambda t: -t["net"])
+        return ui.TagList(
+            ui.div(
+                ui.div(ui.h1("Game Simulator"), class_="card-head col"),
+                ui.div(ui.input_select("nfl_sim_away", "Away team", choices, selected=top[1]["abbr"]),
+                       ui.tags.button("Swap", class_="pill small swap",
+                                      onclick="Shiny.setInputValue('nfl_sim_swap', Date.now(), {priority: 'event'})"),
+                       ui.input_select("nfl_sim_home", "Home team", choices, selected=top[0]["abbr"]),
+                       class_="sim-pick"),
+                ui.div(ui.input_select("nfl_rest_away", "Away team's rest", REST, selected="7"),
+                       ui.input_select("nfl_rest_home", "Home team's rest", REST, selected="7"),
+                       class_="sim-pick"),
+                ui.div(ui.input_checkbox("nfl_sim_neutral", "Neutral site"),
+                       ui.input_checkbox("nfl_sim_playoff", "Playoff game"), class_="sim-opts"),
+                ui.output_ui("nfl_sim_result"),
+                class_="card"),
+            ui.div(ui.div(ui.h2("Team comparison"), class_="card-head"), ui.output_ui("nfl_sim_compare"), class_="card"))
+
+    @reactive.effect
+    @reactive.event(input.nfl_sim_swap)
+    def _swap():
+        h, a = input.nfl_sim_home(), input.nfl_sim_away()
+        ui.update_select("nfl_sim_home", selected=a)
+        ui.update_select("nfl_sim_away", selected=h)
+        rh, ra = input.nfl_rest_home(), input.nfl_rest_away()
+        ui.update_select("nfl_rest_home", selected=ra)
+        ui.update_select("nfl_rest_away", selected=rh)
+
+    @render.ui
+    def nfl_sim_result():
+        h, a = input.nfl_sim_home(), input.nfl_sim_away()
+        if not h or not a:
+            return None
+        if h == a:
+            return ui.div("Pick two different teams.", class_="empty-note")
+        m = meta()
+        home, away = tm(h), tm(a)
+        final, p_logit, rows, div = lamar(home, away, input.nfl_sim_neutral(), input.nfl_sim_playoff(),
+                                          int(input.nfl_rest_home()), int(input.nfl_rest_away()), m)
+        mu = matchups()[f"{h}|{a}"]
+        w = tilt(mu["lo"], mu["n"], final)
+        pm = {mu["lo"] + i: p for i, p in enumerate(w)}
+        p_sim = win_prob(pm)
+        p_home = m["w_logit"] * p_logit + (1 - m["w_logit"]) * p_sim
+        top = max(pm.items(), key=lambda kv: kv[1])
+        most = "Tie" if top[0] == 0 else f"{(home if top[0] > 0 else away)['abbr']} by {abs(top[0])}"
+        hc, ac = colors(home, away)
+        table = ui.tags.table(
+            ui.tags.thead(ui.tags.tr(ui.tags.th("Factor"), ui.tags.th(f"Points to {home['abbr']}"))),
+            ui.tags.tbody(*[ui.tags.tr(ui.tags.td(lbl), ui.tags.td("" if abs(v) < 0.005 else f"{v:+.1f}", class_="num"))
+                            for lbl, v in rows]),
+            ui.tags.tfoot(ui.tags.tr(ui.tags.td(MODEL), ui.tags.td(f"{final:+.1f}", class_="num"))),
+            class_="breakdown narrow")
+        note = "Divisional game. " if div else ""
+        return ui.div(
+            ui.div(
+                ui.div(ui.div(MODEL, class_="label"), ui.div(spread_text(home, away, final), class_="big xl"),
+                       ui.div(f"Home margin {final:+.1f}. Most likely result: {most} ({top[1]:.1%}).", class_="sub"),
+                       ui.div(f"{note}Simulated total {mu['total']:.0f} points.", class_="sub"),
+                       class_="sim-spread"),
+                ui.div(donut_svg(home, away, p_home),
+                       ui.div(ui.span(ui.span(class_="sw", style=f"background:{ac}"), badge(away, "sm"),
+                                      f"{away['abbr']} {1 - p_home:.0%}", class_="key"),
+                              ui.span(ui.span(class_="sw", style=f"background:{hc}"), badge(home, "sm"),
+                                      f"{home['abbr']} {p_home:.0%}", class_="key"),
+                              class_="legend"),
+                       class_="sim-donut"),
+                class_="sim-top"),
+            ui.h3("Chance of each final margin"),
+            dist_svg(home, away, pm, final),
+            ui.p(f"{MODEL} plays this matchup drive by drive {sum(mu['n']):,} times using both teams' current "
+                 "ratings, then reweights the results so their average matches the regression's margin. "
+                 f"Win probability blends the logistic regression ({p_logit:.0%}) with the simulation "
+                 f"({p_sim:.0%}). Injuries other than the expected starting QB are not included here.",
+                 class_="muted"),
+            ui.h3("Where the spread comes from"), table,
+            class_="sim-result")
+
+    @render.ui
+    def nfl_sim_compare():
+        h, a = input.nfl_sim_home(), input.nfl_sim_away()
+        if not h or not a or h == a:
+            return None
+        data = {r["abbr"]: r for r in rank_rows()}
+        home, away = data[h], data[a]
+        all_t = list(data.values())
+        stats = [  # label, key, format, higher is better
+            ("Record", "wpct", lambda r: r["record"], True),
+            (f"{MODEL} net rating", "net", lambda r: f"{r['net']:+.1f}", True),
+            ("Offense (points)", "off_pts", lambda r: f"{r['off_pts']:+.1f}", True),
+            ("Passing offense (EPA/play)", "o_pass", lambda r: epa(r["o_pass"]), True),
+            ("Rushing offense (EPA/play)", "o_run", lambda r: epa(r["o_run"]), True),
+            ("Defense (points)", "def_pts", lambda r: f"{r['def_pts']:+.1f}", True),
+            ("Pass defense (EPA/play)", "d_pass", lambda r: epa(r["d_pass"]), True),
+            ("Run defense (EPA/play)", "d_run", lambda r: epa(r["d_run"]), True),
+            ("Quarterback (points)", "qb_pts", lambda r: f"{r['qb_pts']:+.1f}", True),
+            ("4th-down go rate", "aggr", lambda r: "-" if r["aggr"] is None else f"{r['aggr']:.0%}", None),
+            ("Red-zone TD rate", "rz_off", lambda r: "-" if r["rz_off"] is None else f"{r['rz_off']:.0%}", True),
+            ("Red-zone TD rate allowed", "rz_def", lambda r: "-" if r["rz_def"] is None else f"{r['rz_def']:.0%}", False),
+            ("Seconds per play (vs. average)", "pace", lambda r: "-" if r["pace"] is None else f"{r['pace']:.2f}x", None),
+        ]
+        rows = []
+        for label, k, fmt, high in stats:
+            vals = sorted(((r[k] if r[k] is not None else -9) for r in all_t), reverse=high is not False)
+
+            def cell(x, other):
+                v = x[k] if x[k] is not None else -9
+                ov = other[k] if other[k] is not None else -9
+                better = high is not None and v != ov and ((v > ov) == bool(high))
+                return ui.tags.td(ui.span(fmt(x), class_="strong" if better else None),
+                                  ui.span(ordinal(vals.index(v) + 1), class_="muted rank-of"), class_="num")
+            rows.append(ui.tags.tr(cell(away, home), ui.tags.td(label, class_="stat-name"), cell(home, away)))
+        rows.append(ui.tags.tr(ui.tags.td(away.get("qb") or "-", class_="num"),
+                               ui.tags.td("Expected starting QB", class_="stat-name"),
+                               ui.tags.td(home.get("qb") or "-", class_="num")))
+        return ui.TagList(
+            ui.tags.table(
+                ui.tags.thead(ui.tags.tr(ui.tags.th(ui.div(badge(away, "sm"), away["abbr"], class_="th-team")),
+                                         ui.tags.th(""),
+                                         ui.tags.th(ui.div(badge(home, "sm"), home["abbr"], class_="th-team")))),
+                ui.tags.tbody(*rows), class_="compare"),
+            ui.p("Rank among 32 teams is in grey, and the better side of each row is bold. EPA per play is "
+                 "opponent-adjusted and measured against league average; for defenses, positive means allowing less.",
+                 class_="muted"))
+
+    # ---------------------------------------------------------------- about
+    def about_page():
+        a, m = about(), meta()
+        co = m["coefs"]
+        c1, sd1, c2 = co["stage1"], co["stage1_sd"], co["stage2"]
+        first, last = co["train"]
+
+        def tile(label, value, sub):
+            return ui.div(ui.div(label, class_="label"), ui.div(value, class_="big"), ui.div(sub, class_="sub"),
+                          class_="tile")
+        cur = a.get("current") or {}
+        n = cur.get("games", 0)
+        ho = a.get("holdout") or {}
+        # every stage-1 input on one scale: points of final margin per 1 SD (home is on in nearly every game)
+        items = []
+        for f, c in c1.items():
+            eff = c2["base"] * c * (1.0 if f in ("home", "playoff") else sd1[f])
+            if f in FEATURES:
+                label, desc = FEATURES[f]
+            else:
+                label, desc = injury_label(f)
+            items.append((label, desc, eff, c2["base"] * c, None if f in ("home", "playoff") else sd1[f]))
+        biggest = max(abs(e) for _, _, e, _, _ in items)
+        items.sort(key=lambda it: -abs(it[2]))
+        top_items = [it for it in items if abs(it[2]) >= 0.05]
+
+        def var_row(label, desc, e, coef, sd):
+            note = "full effect, on or off" if sd is None else f"1 SD = {sd:.3g}"
+            return ui.tags.tr(
+                ui.tags.td(ui.div(label, class_="strong"), ui.div(desc, class_="muted")),
+                ui.tags.td(ui.div(ui.span(class_="eff-bar", style=f"width:{min(1, abs(e) / biggest) * 100:.0f}%"),
+                                  class_="eff-track"),
+                           ui.div(ui.span(f"{e:+.2f}", class_="strong"), " ", ui.span(note, class_="muted")), class_="eff"),
+                ui.tags.td(f"{coef:+.3f}" if abs(coef) < 1 else f"{coef:+.2f}", class_="num"))
+        sim = a.get("sim")
+        sim_card = None
+        if sim:
+            sim_card = ui.div(
+                ui.div(ui.h2("The drive simulation"), class_="card-head col"),
+                ui.p("Each simulated game is played drive by drive. A drive starts where the last one left the ball "
+                     "and ends in one of eight ways: reaching the red zone, a long touchdown, a field goal try, a "
+                     "punt, a turnover, a defensive touchdown, a turnover on downs or a safety. The odds come from a "
+                     "multinomial logistic regression on the offense's passing and rushing ratings, the defense's, "
+                     "the QB, the team's 4th-down aggressiveness, weather, field position and the score and clock "
+                     "(teams trailing late hurry and take more risk, teams leading run the clock). Red-zone trips "
+                     "then end in a touchdown, field goal try or turnover by the teams' red-zone rates. Field goals "
+                     "are made or missed by distance, wind and cold. Drive length and the next drive's start come "
+                     "from real drives with the same outcome, scaled by each offense's pace."),
+                ui.p("Overtime follows the rules in force that season: in the regular season from 2025 on, 10 "
+                     "minutes and both teams get the ball even after a touchdown, and the game can end tied; in the "
+                     "playoffs both teams get the ball and periods repeat until someone wins."),
+                ui.p("The simulated margins are then reweighted so their average equals the regression's margin. "
+                     "That keeps every margin a whole number, so the chance of winning by exactly 3 or 7 stays "
+                     "realistic, which a bell curve cannot do."),
+                ui.div(tile("Margin of exactly 3", f"{sim['pred_abs3']:.1%}", f"actual {sim['actual_abs3']:.1%}"),
+                       tile("Margin of exactly 7", f"{sim['pred_abs7']:.1%}", f"actual {sim['actual_abs7']:.1%}"),
+                       tile("Ties", f"{sim['pred_tie']:.2%}", f"actual {sim['actual_tie']:.2%}"),
+                       tile("Win prob. log loss", f"{sim['logloss_sim']:.3f}", f"logistic {sim['logloss_logit']:.3f}"),
+                       class_="tiles"),
+                ui.p(f"Out-of-sample backtest, {sim['seasons'][0]} to {sim['seasons'][1]} ({sim['games']:,} games): "
+                     "the simulation's predicted share of each margin against how often it happened. Lower log loss "
+                     f"is better; the site blends {m['w_logit']:.0%} logistic, {1 - m['w_logit']:.0%} simulation.",
+                     class_="muted"),
+                class_="card about")
+        return ui.TagList(
+            ui.div(
+                ui.div(ui.h1(f"About {MODEL}"), class_="card-head col"),
+                ui.p(f"{MODEL} predicts each NFL game's final margin, home points minus away points, and the chance "
+                     "each team wins. Every input is known before kickoff."),
+                ui.p(ui.span("The margin. ", class_="strong"),
+                     f"A ridge regression on games from {first} to {last} with the inputs below, each measured as home "
+                     "team minus away team. A second step adjusts it for divisional games and for how far the model "
+                     "has run from the Vegas line in each team's games this season."),
+                ui.p(ui.span("Win probability. ", class_="strong"),
+                     "NFL margins are lumpy (3s and 7s, rare ties), so instead of a bell curve LAMAR blends two "
+                     "estimates: a logistic regression on the same inputs, with ties as half a win, and a drive-by-drive "
+                     "simulation of the game centered on the regression's margin."),
+                ui.p(ui.span("Ratings. ", class_="strong"),
+                     "Each team has four Elo-style ratings, passing and rushing on offense and defense, in "
+                     "opponent-adjusted EPA (expected points added) per play. After every game each rating moves "
+                     "part of the way toward what the team did, given the opponent; between seasons they regress "
+                     "toward average. Garbage time counts a quarter."),
+                class_="card about"),
+            ui.div(
+                ui.div(ui.h2(f"How it's doing: {a['season']}"), class_="card-head col"),
+                ui.div(tile("Standard error", f"{cur['rmse_lamar']:.1f} pts" if n else "-",
+                            f"Vegas {cur['rmse_vegas']:.1f}, {n} games" if n else ""),
+                       tile("Average miss", f"{cur['mae_lamar']:.1f} pts" if n else "-",
+                            f"Vegas {cur['mae_vegas']:.1f}" if n else ""),
+                       tile("Winners picked", f"{cur['picked_pct']:.1f}%" if n else "-", "favorite won"),
+                       tile("Log loss", f"{cur['logloss_logit']:.3f}" if n else "-",
+                            f"Vegas {cur['logloss_vegas']:.3f}" if n else ""),
+                       class_="tiles"),
+                ui.p(f"Backtest for comparison, out of sample over 2023 to 2025 (seasons tuning never saw): standard "
+                     f"error {ho.get('rmse_lamar', 0):.1f} pts against Vegas {ho.get('rmse_vegas', 0):.1f}, winners "
+                     f"picked {ho.get('picked_pct', 0):.1f}%.", class_="muted") if ho else None,
+                ui.h3("How far off: actual minus predicted"),
+                error_hist_svg(a["pairs"], co["sd"]) if a["pairs"] else ui.div("No games yet.", class_="empty-note"),
+                class_="card about"),
+            sim_card,
+            ui.div(
+                ui.div(ui.h2("The variables"), class_="card-head col"),
+                ui.p("Sorted by importance. Inputs are home minus away and come in different units, so the first "
+                     "column puts them on one scale: how many points of margin a typical gap between two teams (one "
+                     "standard deviation, SD) is worth. The coefficient is the points per unit. Variables worth less "
+                     "than 0.05 points are left out.", class_="muted"),
+                ui.tags.table(ui.tags.thead(ui.tags.tr(ui.tags.th("Variable"), ui.tags.th("Points per 1 SD"),
+                                                       ui.tags.th("Coefficient"))),
+                              ui.tags.tbody(*[var_row(*it) for it in top_items],
+                                            ui.tags.tr(ui.tags.td(ui.div(STAGE2_TXT["div_base"][0], class_="strong"),
+                                                                  ui.div(STAGE2_TXT["div_base"][1], class_="muted")),
+                                                       ui.tags.td(f"{c2['div_base']:+.3f} x margin", class_="eff"),
+                                                       ui.tags.td(f"{c2['div_base']:+.3f}", class_="num")),
+                                            ui.tags.tr(ui.tags.td(ui.div(STAGE2_TXT["bias_diff"][0], class_="strong"),
+                                                                  ui.div(STAGE2_TXT["bias_diff"][1], class_="muted")),
+                                                       ui.tags.td("per point of gap", class_="eff muted"),
+                                                       ui.tags.td(f"{c2['bias_diff']:+.2f}", class_="num"))),
+                              class_="vars"),
+                class_="card about"),
+        )
+
+    return tabs, page, updated

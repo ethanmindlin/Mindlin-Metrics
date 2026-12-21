@@ -13,10 +13,13 @@ from pathlib import Path
 
 from shiny import App, reactive, render, ui
 
+import nfl_pages
+
 HERE = Path(__file__).parent
 DATA = HERE / "data"
 
 SPORTS = ["NBA", "CBB", "WNBA", "NFL", "CFB"]
+LIVE_SPORTS = {"NBA", "NFL"}
 MODEL = "Grayson Alpha"   # the NBA model's name
 ROTATION_MPG = 12   # injured players shown on Power Rankings: rotation players only
 # Power Rankings stat groups: (key in history.json raw, column label, tooltip, format)
@@ -201,7 +204,7 @@ def player_label(p):
 
 def cover_chart(game, spread, sd):
     """Probability the home team covers each line from +30 to -30 (inline SVG)."""
-    W, H, L, R, T, B = 640, 260, 48, 16, 14, 36
+    W, H, L, R, T, B = 640, 296, 48, 16, 50, 36
     xs = [x / 2 for x in range(60, -61, -1)]       # +30 ... -30
     def px(line):
         return L + (30 - line) / 60 * (W - L - R)
@@ -222,27 +225,26 @@ def cover_chart(game, spread, sd):
                      f'{"+" if x > 0 else ""}{x}</text>')
     parts.append(f'<text x="{(L + W - R) / 2}" y="{H - 4}" class="axis-title" text-anchor="middle">'
                  f'{abbr} spread</text>')
+    marks = []   # (line, css class, label): one row each above the plot, so labels never overlap
     fair = -spread
     if -30 <= fair <= 30:
-        parts.append(f'<line x1="{px(fair):.1f}" x2="{px(fair):.1f}" y1="{T}" y2="{H - B}" class="fair"/>'
-                     f'<text x="{px(fair) + 4:.1f}" y="{T + 12}" class="mark">{MODEL} {fair:+.1f}</text>')
+        marks.append((fair, "fair", "mark", f"{MODEL} {fair:+.1f}"))
     v = game.get("vegas")
     if v is not None and -30 <= -v <= 30:
         pv = ncdf((spread - v) / sd)
-        parts.append(f'<line x1="{px(-v):.1f}" x2="{px(-v):.1f}" y1="{T}" y2="{H - B}" class="vegas"/>'
-                     f'<text x="{px(-v) - 4:.1f}" y="{T + 12}" text-anchor="end" class="mark vegas-t">Vegas {-v:+.1f}: '
-                     f'{pv:.0%}</text>')
+        marks.append((-v, "vegas", "mark vegas-t", f"Vegas {-v:+.1f}: {pv:.0%}"))
     hs, as_ = game["home"].get("score"), game["away"].get("score")
     if game["category"] == "final" and hs is not None and as_ is not None and hs != as_:
         # the realized result: the spread at which this game would have been a push
         res = as_ - hs
         if -30 <= res <= 30:
             won = game["home"] if hs > as_ else game["away"]
-            x = px(res)
-            anchor, tx = ("end", x - 5) if x > W - 150 else ("start", x + 5)
-            parts.append(f'<line x1="{x:.1f}" x2="{x:.1f}" y1="{T}" y2="{H - B}" class="result"/>'
-                         f'<text x="{tx:.1f}" y="{H - B - 8}" text-anchor="{anchor}" class="mark result-t">'
-                         f'Result: {won["abbr"]} by {abs(hs - as_)}</text>')
+            marks.append((res, "result", "mark result-t", f"Result: {won['abbr']} by {abs(hs - as_)}"))
+    for row, (line, cls, tcls, label) in enumerate(marks):
+        x, y = px(line), 13 + row * 14
+        anchor, tx = ("end", x - 4) if x > L + (W - L - R) * 0.6 else ("start", x + 4)
+        parts.append(f'<line x1="{x:.1f}" x2="{x:.1f}" y1="{T - 4}" y2="{H - B}" class="{cls}"/>'
+                     f'<text x="{tx:.1f}" y="{y}" text-anchor="{anchor}" class="{tcls}">{label}</text>')
     parts.append(f'<path d="{path}" class="curve"/>')
     # cursor readout, moved by www/chart.js: a horizontal line at the cover probability,
     # a vertical line at the spread, a dot on the curve and a label
@@ -589,8 +591,7 @@ app_ui = ui.page_fluid(
     ),
     ui.div(ui.div(ui.span("Mindlin's", class_="b1"), ui.span(" Metrics", class_="b2"), class_="brand"),
            class_="topbar"),
-    ui.div(*[ui.span(s, class_="sport" + (" active" if s == "NBA" else " soon"),
-                     title=None if s == "NBA" else "Coming soon") for s in SPORTS], class_="sportbar"),
+    ui.output_ui("sport_bar"),
     ui.div(ui.output_ui("page_tabs"), class_="wrap"),
     ui.div(ui.output_ui("page"), class_="wrap"),
     ui.div(ui.div(ui.span("Mindlin's", class_="b1"), ui.span(" Metrics", class_="b2"), class_="brand small"),
@@ -640,6 +641,25 @@ def server(input, output, session):
 
     current_page = reactive.value("games")
     selected = reactive.value(None)
+    sport = reactive.value("NBA")
+    nfl_tabs, nfl_page, nfl_updated = nfl_pages.register(input, output, session)
+
+    @reactive.effect
+    @reactive.event(input.sport)
+    def _sport():
+        if input.sport() in LIVE_SPORTS:
+            sport.set(input.sport())
+
+    @render.ui
+    def sport_bar():
+        items = []
+        for s in SPORTS:
+            if s in LIVE_SPORTS:
+                items.append(ui.tags.a(s, class_="sport" + (" active" if s == sport() else ""),
+                                       onclick=f"Shiny.setInputValue('sport', '{s}', {{priority: 'event'}})"))
+            else:
+                items.append(ui.span(s, class_="sport soon", title="Coming soon"))
+        return ui.div(*items, class_="sportbar")
     day = reactive.value(None)
 
     @reactive.effect
@@ -685,11 +705,15 @@ def server(input, output, session):
 
     @render.text
     def updated():
+        if sport() == "NFL":
+            return nfl_updated()
         t = datetime.fromisoformat(meta()["updated_at"])
         return f"Updated {t.strftime('%b %d, %I:%M %p').replace(' 0', ' ')} ET"
 
     @render.ui
     def page_tabs():
+        if sport() == "NFL":
+            return nfl_tabs()
         items = []
         for key, label in PAGES:
             items.append(ui.tags.a(label, class_="tab" + (" active" if current_page() == key else ""),
@@ -698,6 +722,8 @@ def server(input, output, session):
 
     @render.ui
     def page():
+        if sport() == "NFL":
+            return nfl_page()
         return {"games": games_page, "rankings": rankings_page, "sim": sim_page, "history": history_page,
                 "awards": awards_page, "about": about_page}[current_page()]()
 
