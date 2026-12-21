@@ -424,7 +424,7 @@ def register(input, output, session):
     selected = reactive.value(None)
     rank_sort = reactive.value(("net", True))
     rank_view = reactive.value("ratings")
-    clutch_sort = {"team": reactive.value(("net", True)), "qb": reactive.value(("change", True))}
+    clutch_sort = {"team": reactive.value(("total", True)), "qb": reactive.value(("change", True))}
 
     @reactive.effect
     @reactive.event(input.nfl_nav)
@@ -738,8 +738,10 @@ def register(input, output, session):
             ("team", "Team", "Sort", "", lambda r: team_cell(r["team"])),
             ("close_pct", "Close games", "Record in games decided by 8 points or fewer", "",
              lambda r: ui.tags.td(r["close_record"], class_="num")),
-            ("net", "Net", "Offense's clutch change plus the defense's (both positive when better)", "",
-             lambda r: ui.tags.td(epa(r["net"]), class_="num strong")),
+            ("total", "Total", "Clutch EPA per play on offense minus clutch EPA per play allowed: how well the "
+             "team plays in the clutch", "", lambda r: ui.tags.td(epa(r.get("total")), class_="num strong")),
+            ("net", "Change", "Offense's clutch change plus the defense's (both positive when better): how much "
+             "better than usual the team plays in the clutch", "", lambda r: ui.tags.td(epa(r["net"]), class_="num")),
             ("off_plays", "Plays", "Clutch plays on offense", " stat first grp",
              lambda r: ui.tags.td(str(r["off_plays"]), class_="num stat first grp")),
             ("off_clutch", "Clutch", "EPA per play on clutch plays", " stat", lambda r: num(r["off_clutch"])),
@@ -776,7 +778,8 @@ def register(input, output, session):
             ui.div(
                 ui.div(ui.h1("Team Rankings"), view_switch(),
                        ui.p(f"Clutch plays come in the last {win['secs'] // 60} minutes of the 4th quarter, or "
-                            f"overtime, with the offense within {win['pts']} points (two scores). The change is EPA "
+                            f"overtime, with the offense within {win['pts']} points (two scores). Total is the team's EPA "
+                            "per play on those plays minus the EPA per play it allows on them. The change is EPA "
                             "per play on those plays minus EPA per play on every other play. For defenses, "
                             "positive means allowing less in the clutch. Click a column heading to sort.",
                             class_="muted"),
@@ -785,7 +788,7 @@ def register(input, output, session):
                             "and adding it made the model's predictions worse.", class_="muted small"),
                        class_="card-head col"),
                 ui.h2(f"Teams, {c['season']}", class_="sub-head"),
-                sort_table("team", trows, tcols, [("", 4), ("Offense", 4), ("Defense", 4), ("", 1)], by_name),
+                sort_table("team", trows, tcols, [("", 3), ("Net", 2), ("Offense", 4), ("Defense", 4), ("", 1)], by_name),
                 class_="card"),
             ui.div(
                 ui.div(ui.h2("Quarterbacks"),
