@@ -223,16 +223,13 @@ def hist(margins, weights=None, lim=60):
     return {"lo": int(lo - lim), "p": [round(float(v), 5) for v in (p[lo:hi + 1] / p.sum())]}
 
 
-def blend_weight():
-    """Logit share of the win probability, chosen on 2019-2022 by the simulation backtest."""
+def blend_weight(season):
+    """Logit share of the win probability: chosen walk-forward on every simulation-backtest season before
+    this one (nfl.simulate.blend_weight)."""
     path = M.RESULTS / "sim_backtest.csv"
     if not path.exists():
-        return 0.5
-    d = pl.read_csv(path).filter(pl.col("season") < M.HOLDOUT_FROM)
-    y = d["home_win"].to_numpy()
-    best = min(np.linspace(0, 1, 21), key=lambda w: M.logloss(
-        y, w * d["p_logit"].to_numpy() + (1 - w) * d["p_sim"].to_numpy()))
-    return float(best)
+        return S.BLEND_DEFAULT
+    return S.blend_weight(pl.read_csv(path), season)
 
 
 def build_games(sg, wf_season, coefs, dm, rates_by, info, w_logit, rng):
@@ -318,7 +315,9 @@ def about_data(wf, season, coefs):
                "pred_abs7": float(d["p_abs7"].mean()), "actual_abs7": float(np.mean(np.abs(res) == 7)),
                "pred_tie": float(d["p_tie"].mean()), "actual_tie": float(np.mean(res == 0)),
                "logloss_sim": M.logloss(d["home_win"].to_numpy(), d["p_sim"].to_numpy()),
-               "logloss_logit": M.logloss(d["home_win"].to_numpy(), d["p_logit"].to_numpy())}
+               "logloss_logit": M.logloss(d["home_win"].to_numpy(), d["p_logit"].to_numpy()),
+               "logloss_blend": (M.logloss(d["home_win"].to_numpy(), d["p_blend"].to_numpy())
+                                 if "p_blend" in d.columns else None)}
     return {"season": season, "holdout": rows.get("2023+ (holdout)"), "tuning": rows.get("2019-2022 (tuning)"),
             "current": now, "pairs": pairs, "sim": sim}
 
@@ -355,7 +354,7 @@ def main():
         x["home_qb"] = qb_names.get(x["home_qb_used"], x["home_qb_name"])
         x["away_qb"] = qb_names.get(x["away_qb_used"], x["away_qb_name"])
         wf_season[x["game_id"]] = x
-    w_logit = blend_weight()
+    w_logit = blend_weight(season)
 
     teams = {}
     for t, s in state.items():

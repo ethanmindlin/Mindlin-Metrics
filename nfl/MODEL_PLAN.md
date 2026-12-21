@@ -175,7 +175,7 @@ Each game is simulated drive by drive, about 20,000 times.
 3. **Done.** `nfl/simulate.py`: drive-level Monte Carlo (stage A/B multinomials, FG model, real-drive
    pools, season OT rules), tilted to LAMAR's margin; backtest -> `results/nfl/sim_backtest.csv`.
 4. **Done.** `nfl/site.py` -> `app/data/nfl/*.json`; `app/nfl_pages.py`: Game Slate, Team Rankings,
-   Game Simulator, About. Blend weight (logit vs simulation) is chosen on 2019-2022 log loss.
+   Game Simulator, About. Blend weight (logit vs simulation) is chosen walk-forward: each season uses the weight with the lowest log loss over all earlier backtest seasons (0.20 for 2026).
 5. **Done.** Injury-report reader for upcoming games; `nfl/daily.py` (task MindlinNFL, 7 a.m. and
    6 p.m.) runs pull -> features -> site -> publish (pushes `app/data/nfl` to main).
 

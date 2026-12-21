@@ -861,11 +861,15 @@ def register(input, output, session):
                 ui.div(tile("Margin of exactly 3", f"{sim['pred_abs3']:.1%}", f"actual {sim['actual_abs3']:.1%}"),
                        tile("Margin of exactly 7", f"{sim['pred_abs7']:.1%}", f"actual {sim['actual_abs7']:.1%}"),
                        tile("Ties", f"{sim['pred_tie']:.2%}", f"actual {sim['actual_tie']:.2%}"),
-                       tile("Win prob. log loss", f"{sim['logloss_sim']:.3f}", f"logistic {sim['logloss_logit']:.3f}"),
+                       tile("Win prob. log loss", f"{sim['logloss_sim']:.3f}",
+                            f"logistic {sim['logloss_logit']:.3f}"
+                            + (f", blend {sim['logloss_blend']:.3f}" if sim.get("logloss_blend") else "")),
                        class_="tiles"),
                 ui.p(f"Out-of-sample backtest, {sim['seasons'][0]} to {sim['seasons'][1]} ({sim['games']:,} games): "
                      "the simulation's predicted share of each margin against how often it happened. Lower log loss "
-                     f"is better; the site blends {m['w_logit']:.0%} logistic, {1 - m['w_logit']:.0%} simulation.",
+                     f"is better. The blend's weight is chosen walk-forward: each season uses the mix that did best "
+                     f"in the seasons before it ({m['w_logit']:.0%} logistic, {1 - m['w_logit']:.0%} simulation "
+                     "this season).",
                      class_="muted"),
                 class_="card about")
         return ui.TagList(
@@ -880,7 +884,9 @@ def register(input, output, session):
                 ui.p(ui.span("Win probability. ", class_="strong"),
                      "NFL margins are lumpy (3s and 7s, rare ties), so instead of a bell curve LAMAR blends two "
                      "estimates: a logistic regression on the same inputs, with ties as half a win, and a drive-by-drive "
-                     "simulation of the game centered on the regression's margin."),
+                     f"simulation of the game centered on the regression's margin. The mix, {m['w_logit']:.0%} "
+                     "logistic this season, is whatever weighting had the lowest log loss over every earlier season "
+                     "of the backtest."),
                 ui.p(ui.span("Ratings. ", class_="strong"),
                      "Each team has four Elo-style ratings, passing and rushing on offense and defense, in "
                      "opponent-adjusted EPA (expected points added) per play. After every game each rating moves "
