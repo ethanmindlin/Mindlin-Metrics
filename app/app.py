@@ -278,7 +278,9 @@ FEATURES = [
      "bump for young players, who improve) and this season, regressed toward the league average."),
     ("rvor_edge", "Roster strength",
      "Each available player's box-score value above a replacement-level player, weighted by the minutes "
-     "he's expected to play. Injuries lower it."),
+     "he's expected to play. Injuries lower it. A player's value blends this season's box-score value with "
+     "a prior from his past seasons (each one back counting half as much, adjusted for age: players "
+     "improve through about their fifth season and decline after their tenth)."),
     ("home_court", "Home court", "1 when the home team is at home, 0 at a neutral site."),
     ("no_fans", "No fans", "1 for games without crowds (the 2020 bubble and most of 2020-21)."),
     ("b2b_diff", "Back-to-back", "1 if the team also played the night before."),

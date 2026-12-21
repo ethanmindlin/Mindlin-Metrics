@@ -24,6 +24,16 @@ DECAY = 0.97           # per-game decay for the "decay" ratings (half-life ~23 g
 ADJ_ALPHA = 10.0       # ridge penalty (in games) pulling adjusted net ratings toward the prior
 REPLACEMENT = -2.0     # replacement-level BPM
 PLAYER_PRIOR_MIN = 400  # minutes of weight on a player's prior BPM
+# A player's prior BPM: his past seasons weighted by minutes, each season back counting BPM_DECAY as
+# much, moved along an experience curve (BPM_CURVE), then regressed BPM_K minutes toward BPM_MEAN.
+# Fit on predicting next-season BPM (error 2.15 -> 1.91 vs. last season alone, regressed to
+# replacement); in the walk-forward backtest RMSE 13.441 -> 13.435 (Dec 2026).
+BPM_DECAY = 0.5
+BPM_K = 250.0
+BPM_MEAN = -1.0
+# cumulative BPM change by NBA season (1 = rookie), delta method on players with 500+ minutes both years
+BPM_CURVE = np.array([0, 1.06, 1.77, 1.95, 2.01, 2.05, 1.87, 1.69, 1.66, 0.93, 0.42, 0.08,
+                      -0.73, -1.31, -2.08, -2.69])
 TEAM_MINUTES = 240.0   # regulation player-minutes per team, filled by the depth chart in rvor
 ROTATION_MPG = 12.0    # players below this (last-10 MPG) are ignored for availability
 RECENT_TEAM_GAMES = 15  # a player must have played for the team within this many team games to count as "out"
@@ -140,6 +150,38 @@ def team_games(season, synthetic_date=None):
 
 def _curve(exp):
     return X3_CURVE[np.clip(np.asarray(exp, int), 1, len(X3_CURVE)) - 1]
+
+
+def _bcurve(exp):
+    return BPM_CURVE[np.clip(np.asarray(exp, int), 1, len(BPM_CURVE)) - 1]
+
+
+def bpm_prior_values(state, start):
+    """Each player's prior BPM for the season starting in `start`, from the carried state
+    {id: [sum of weight x BPM, sum of weight, last season, experience then]} (weight = minutes x decay)."""
+    out = {}
+    for pid, (wb, w, s, e) in state.items():
+        d = BPM_DECAY ** (start - 1 - s)
+        out[pid] = float((d * (wb + w * (_bcurve(e + start - s) - _bcurve(e))) + BPM_K * BPM_MEAN)
+                         / (d * w + BPM_K))
+    return out
+
+
+def bpm_state_next(state, finals, start, rookie=None):
+    """Carry the BPM state through the season starting in `start`. finals: {id: (BPM, minutes)}."""
+    rookie = rookie or {}
+    nxt = {pid: v for pid, v in state.items() if start - v[2] <= 6}
+    for pid, (b, m) in finals.items():
+        if pid in state:
+            wb, w, s, e = state[pid]
+            d = BPM_DECAY ** (start - s)
+            en = e + start - s
+            wb, w = d * (wb + w * (_bcurve(en) - _bcurve(e))), d * w
+        else:
+            wb = w = 0.0
+            en = start - min(rookie.get(int(pid), start), start) + 1
+        nxt[int(pid)] = [float(wb + m * b), float(w + m), start, int(en)]
+    return nxt
 
 
 def first_seasons():
@@ -477,10 +519,10 @@ def player_features(t, p, prior_val):
                                 (final.raw * final.share).groupby(final.team_id).transform("sum")) / 5
     agg = final.assign(w=final.bpm * final.c_min).groupby("player_id")[["w", "c_min"]].sum()
     bpm = agg.w / agg.c_min
-    next_prior = (bpm * agg.c_min + REPLACEMENT * 500) / (agg.c_min + 500)
+    finals = {int(pid): (float(b), float(m)) for pid, b, m in zip(agg.index, bpm, agg.c_min)}
     snap["in_pool"] = in_pool
     snap["recent"] = (snap.cur_team == snap.team_id) & (snap.last_date >= snap.cutoff_date)
-    return out[["inactive", "addback", "roster", "rvor"]], next_prior.to_dict(), snap
+    return out[["inactive", "addback", "roster", "rvor"]], finals, snap
 
 
 # --- assemble ---------------------------------------------------------------
@@ -500,7 +542,7 @@ def season_features(season, priors, synthetic_date=None, rookie=None):
 
     Returns (team-game table, player snapshot, priors for the next season).
     """
-    prev, prior_net, player_prior, lg_pps_prev, prior3 = priors
+    prev, prior_net, player_prior, lg_pps_prev, prior3, bpm_state = priors
     t = team_games(season, synthetic_date)
     real = ~t.game_id.str.startswith(SYNTHETIC_PREFIX)
     lg_pps = t.pts.sum() / (t.fga + 0.44 * t.fta).sum()
@@ -519,26 +561,29 @@ def season_features(season, priors, synthetic_date=None, rookie=None):
         feats.append(sos_adjnet(t, prior_net)[["sos", "adjnet"]])
     feats.append(standings_features(t, season, current=season == CURRENT_SEASON)[
         ["eliminated", "tank", "race", "secure"]])
-    pf, player_prior_next, snap = player_features(t, p, player_prior)
+    pf, finals, snap = player_features(t, p, player_prior)
+    bpm_state_new = bpm_state_next(bpm_state, finals, season_start(season), rookie)
+    player_prior_next = bpm_prior_values(bpm_state_new, season_start(season) + 1)
     feats.append(pf)
     tt = pd.concat(feats, axis=1)
     tt = tt.loc[:, ~tt.columns.duplicated()]
 
     net_prev = team_rates["off"] - team_rates["def"]
     next_priors = ((team_rates, league_rates, den_pg), (PRIOR_REGRESS * net_prev).to_dict(),
-                   player_prior_next, lg_pps, prior3_next)
+                   player_prior_next, lg_pps, prior3_next, bpm_state_new)
     return tt, snap, p, next_priors
 
 
 def save_priors(priors, path=PRIORS_FILE):
-    (team_rates, league_rates, den_pg), prior_net, player_prior, lg_pps, prior3 = priors
+    (team_rates, league_rates, den_pg), prior_net, player_prior, lg_pps, prior3, bpm_state = priors
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps({
         "team_rates": {str(k): v for k, v in team_rates.to_dict(orient="index").items()},
         "league_rates": league_rates.to_dict(), "den_pg": den_pg,
         "prior_net": {str(k): v for k, v in prior_net.items()},
         "player_prior": {str(k): v for k, v in player_prior.items()}, "lg_pps": lg_pps,
-        "three_prior": {"lg": prior3["lg"], "players": {str(k): v for k, v in prior3["players"].items()}}}))
+        "three_prior": {"lg": prior3["lg"], "players": {str(k): v for k, v in prior3["players"].items()}},
+        "bpm_state": {str(k): v for k, v in bpm_state.items()}}))
 
 
 def load_priors(path=PRIORS_FILE):
@@ -547,7 +592,8 @@ def load_priors(path=PRIORS_FILE):
     prev = (team_rates, pd.Series(d["league_rates"]), d["den_pg"])
     return (prev, {int(k): v for k, v in d["prior_net"].items()},
             {int(k): v for k, v in d["player_prior"].items()}, d["lg_pps"],
-            {"lg": d["three_prior"]["lg"], "players": {int(k): v for k, v in d["three_prior"]["players"].items()}})
+            {"lg": d["three_prior"]["lg"], "players": {int(k): v for k, v in d["three_prior"]["players"].items()}},
+            {int(k): v for k, v in d["bpm_state"].items()})
 
 
 def current_state(synthetic_date):
@@ -556,7 +602,7 @@ def current_state(synthetic_date):
 
 
 def build():
-    priors = (None, {}, {}, None, {})
+    priors = (None, {}, {}, None, {}, {})
     rookie = first_seasons()
     all_games = []
     for season in ALL_SEASONS:
