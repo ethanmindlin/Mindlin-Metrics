@@ -24,10 +24,13 @@ MODEL = "Grayson Alpha"   # the NBA model's name
 ROTATION_MPG = 12   # injured players shown on Power Rankings: rotation players only
 # Power Rankings stat groups: (key in history.json raw, column label, tooltip, format)
 RANK_GROUPS = {
+    # ortg/drtg/net here are the season's ratings with 3-point luck taken out (rankings.json season_x)
     "ratings": ("Ratings", [
-        ("ortg", "Off. rtg", "Offensive rating: points scored per 100 possessions", "1"),
-        ("drtg", "Def. rtg", "Defensive rating: points allowed per 100 possessions (lower is better)", "1"),
-        ("net", "Net rtg", "Net rating: points scored minus allowed per 100 possessions", "+1"),
+        ("ortg", "Off. rtg", "Offensive rating, 3P luck-adjusted: points scored per 100 possessions, with "
+         "made threes replaced by each shooter's attempts x expected 3P%", "1"),
+        ("drtg", "Def. rtg", "Defensive rating, 3P luck-adjusted: points allowed per 100 possessions, with "
+         "opponents' made threes replaced by each shooter's attempts x expected 3P% (lower is better)", "1"),
+        ("net", "Net rtg", "Net rating, 3P luck-adjusted: off. rating minus def. rating", "+1"),
         ("pace", "Pace", "Possessions per 48 minutes", "1")]),
     "factors": ("Four factors", [
         ("efg", "eFG%", "Effective field goal %: 3s count 1.5 times", "pct"),
@@ -42,8 +45,12 @@ RANK_GROUPS = {
 }
 RANK_STAT_KEYS = [k for _, cols in RANK_GROUPS.values() for k, *_ in cols]
 RANK_ASC = {"team", "drtg", "tov_pct"}   # columns whose first click sorts low to high
+LUCK_ADJ = {"ortg", "drtg", "net"}       # Ratings columns taken from rankings.json season_x
+THREES_ASC = {"name", "team"}            # 3P Shooting columns whose first click sorts low to high
+THREES_MIN = [25, 50, 100, 200]          # minimum-attempt choices on the 3P Shooting page
 CLUTCH_ASC = {"team", "drtg_clutch", "drtg_other", "drtg_change"}   # same, for the clutch table
-PAGES = [("games", "Games Today"), ("rankings", "Power Rankings"), ("sim", "Game Simulator"),
+PAGES = [("games", "Games Today"), ("rankings", "Power Rankings"), ("threes", "3P Shooting"),
+         ("sim", "Game Simulator"),
          ("history", "Historical Comparison"), ("awards", "Award Leaders"), ("about", "About")]
 TEAM_COLORS = {
     "ATL": "#C8102E", "BOS": "#007A33", "BKN": "#000000", "CHA": "#1D1160", "CHI": "#CE1141",
@@ -620,6 +627,10 @@ def server(input, output, session):
     def rankings():
         return json.loads((DATA / "rankings.json").read_text(encoding="utf-8"))
 
+    @reactive.file_reader(DATA / "threes.json", interval_secs=600)
+    def threes():
+        return json.loads((DATA / "threes.json").read_text(encoding="utf-8"))
+
     @reactive.file_reader(DATA / "clutch.json", interval_secs=600)
     def clutch():
         return json.loads((DATA / "clutch.json").read_text(encoding="utf-8"))
@@ -732,7 +743,8 @@ def server(input, output, session):
     def page():
         if sport() == "NFL":
             return nfl_page()
-        return {"games": games_page, "rankings": rankings_page, "sim": sim_page, "history": history_page,
+        return {"games": games_page, "rankings": rankings_page, "threes": threes_page, "sim": sim_page,
+                "history": history_page,
                 "awards": awards_page, "about": about_page}[current_page()]()
 
     # ---------------------------------------------------------------- games page
@@ -968,12 +980,12 @@ def server(input, output, session):
             return [p for p in r["out"] if p["mpg"] >= ROTATION_MPG]
 
         def stat(r, k):
-            v = raw.get(r["id"], {}).get(k)
+            v = (r.get("season_x") or {}).get(k) if k in LUCK_ADJ else raw.get(r["id"], {}).get(k)
             return float("-inf") if v is None else v
         keys = {"rank": lambda r: -r["rank"], "team": lambda r: f"{r['city']} {r['name']}",
                 "record": win_pct, "rating": lambda r: r["rating"],
                 "healthy": lambda r: r["rating_healthy"],
-                "luck": lambda r: r.get("luck", 0.0),
+                "luck": lambda r: (r.get("season_x") or {}).get("luck", 0.0),
                 "out": lambda r: sum(p["mpg"] for p in rotation_out(r))}
         for k in RANK_STAT_KEYS:
             keys[k] = (lambda k: lambda r: stat(r, k))(k)
@@ -997,7 +1009,7 @@ def server(input, output, session):
         rows = []
         for r in data:
             team = {"abbr": r["abbr"], "id": r["id"]}
-            tr = raw.get(r["id"], {})
+            tr = {**raw.get(r["id"], {}), **{k: v for k, v in (r.get("season_x") or {}).items() if k in LUCK_ADJ}}
             rows.append(ui.tags.tr(
                 ui.tags.td(str(place[keys[col](r)]), class_="rank"),
                 ui.tags.td(ui.div(badge(team, "sm"), ui.span(ui.span(f"{r['city']} ", class_="city"), r["name"], class_="side-name"),
@@ -1005,7 +1017,7 @@ def server(input, output, session):
                 ui.tags.td(r["record"], class_="num"),
                 ui.tags.td(f"{r['rating']:+.1f}", class_="num strong"),
                 ui.tags.td(f"{r['rating_healthy']:+.1f}", class_="num"),
-                ui.tags.td(f"{r.get('luck', 0.0):+.1f}", class_="num"),
+                ui.tags.td(f"{keys['luck'](r):+.1f}", class_="num"),
                 *[ui.tags.td(fmt_stat(tr.get(k), f), class_="num stat" + (" first" if i == 0 else ""))
                   for i, (k, _, _, f) in enumerate(stat_cols)],
                 out_cell(r),
@@ -1021,20 +1033,101 @@ def server(input, output, session):
             ui.div(ui.h1("Power Rankings"),
                    ui.p(f"Ranked by {MODEL}'s predicted margin against a league-average team on a neutral "
                         "court. Click a column heading to sort.", class_="muted"),
+                   ui.p("Ratings are this season's with 3-point luck taken out on both ends: every made three is "
+                        "replaced by the shooter's attempts times his expected 3P%. 3P luck is how much the "
+                        "actual net rating differs.", class_="muted small") if group == "ratings" else None,
                    seg,
                    class_="card-head col"),
             ui.tags.table(
                 ui.tags.thead(ui.tags.tr(th("rank", "#"), th("team", "Team"), th("record", "Record"),
                                          th("rating", "Rating"), th("healthy", "Healthy"),
-                                         th("luck", "3P luck", "3-point luck, points per 100 possessions: the "
-                                            "team's net rating minus its net rating with every made three on both "
-                                            "ends replaced by the shooter's expected 3P%. Positive = lucky. Recent "
-                                            "games count more, as in the model."),
+                                         th("luck", "3P luck", "3-point luck this season, points per 100 "
+                                            "possessions: the team's actual net rating minus its luck-adjusted net "
+                                            "rating. Positive = lucky."),
                                          *[th(k, label, tip, " stat" + (" first" if i == 0 else ""))
                                            for i, (k, label, tip, _) in enumerate(stat_cols)],
                                          th("out", "Injured", f"Rotation players ({ROTATION_MPG}+ minutes a game) "
                                             "listed Out or Doubtful. Sort by minutes missing."))),
                 ui.tags.tbody(*rows), class_="rank-table"),
+            class_="card")
+
+    # ---------------------------------------------------------------- 3P shooting page
+    threes_sort = reactive.value(("above", True))
+    threes_min = reactive.value(100)
+
+    @reactive.effect
+    @reactive.event(input.threes_sort)
+    def _threes_sort():
+        col = input.threes_sort()
+        cur, desc = threes_sort()
+        threes_sort.set((col, not desc) if col == cur else (col, col not in THREES_ASC))
+
+    @reactive.effect
+    @reactive.event(input.threes_min)
+    def _threes_min():
+        threes_min.set(int(input.threes_min()))
+
+    def threes_page():
+        d = threes()
+        teams = sim_teams()
+        col, desc = threes_sort()
+        least = threes_min()
+
+        def abbr(r):
+            return teams.get(str(r["team_id"]), {}).get("abbr", "")
+        keys = {"name": lambda r: r["name"], "team": abbr}
+        key = keys.get(col, lambda r: r[col])
+        data = sorted((r for r in d["players"] if r["fg3a"] >= least), key=key, reverse=desc)
+        vals = sorted((key(r) for r in data), reverse=col not in THREES_ASC)
+        place = {}
+        for i, v in enumerate(vals, 1):
+            place.setdefault(v, i)
+
+        def th(k, label, tip="Sort", cls=""):
+            arrow = (" \u25BC" if desc else " \u25B2") if k == col else ""
+            return ui.tags.th(label + arrow, class_="sortable" + (" sorted" if k == col else "") + cls, title=tip,
+                              onclick=f"Shiny.setInputValue('threes_sort', '{k}', {{priority: 'event'}})")
+
+        def pct(v):
+            return f"{v * 100:.1f}"
+        rows = [ui.tags.tr(
+            ui.tags.td(str(place[key(r)]), class_="rank"),
+            ui.tags.td(r["name"], class_="strong"),
+            ui.tags.td(ui.div(badge({"abbr": abbr(r), "id": r["team_id"]}, "sm"), ui.span(abbr(r)),
+                              class_="side-head")),
+            ui.tags.td(str(r["games"]), class_="num"),
+            ui.tags.td(f"{r['fg3m']}-{r['fg3a']}", class_="num"),
+            ui.tags.td(pct(r["pct"]), class_="num stat first"),
+            ui.tags.td(pct(r["xpct"]), class_="num stat"),
+            ui.tags.td(f"{r['diff'] * 100:+.1f}", class_="num stat strong"),
+            ui.tags.td(f"{r['above']:+.1f}", class_="num stat"),
+            ui.tags.td(pct(r["now"]), class_="num stat first"),
+        ) for r in data]
+        head = ui.tags.thead(ui.tags.tr(
+            ui.tags.th("#"), th("name", "Player"), th("team", "Team"), th("games", "G", "Games played"),
+            th("fg3a", "3PM-3PA", "Made and attempted threes this season (sorts by attempts)"),
+            th("pct", "3P%", "His 3P% this season", " stat first"),
+            th("xpct", "Expected", "What his shots were expected to make: the average, over his attempts, of his "
+               "expected 3P% going into each game", " stat"),
+            th("diff", "Diff", "3P% minus expected 3P%, in percentage points", " stat"),
+            th("above", "Makes vs exp.", "Threes made minus expected makes", " stat"),
+            th("now", "Expected now", "His expected 3P% for his next game, with this season's shooting folded in",
+               " stat first")))
+        filt = ui.div(ui.span("At least:", class_="muted"),
+                      *[ui.tags.a(f"{n} 3PA", class_="seg" + (" active" if n == least else ""),
+                                  onclick=f"Shiny.setInputValue('threes_min', '{n}', {{priority: 'event'}})")
+                        for n in THREES_MIN], class_="segs")
+        return ui.div(
+            ui.div(ui.h1("3P Shooting"),
+                   ui.p(f"Each player's 3P% this season against what his shots were expected to make. Expected "
+                        "3P% comes from his past seasons (each one back counting 80% as much, with a bump for "
+                        "young players, who tend to improve) and this season so far, regressed toward the league "
+                        "average for a shooter of his volume. It's what "
+                        f"{MODEL} uses in place of made threes to take 3-point luck out of team ratings. Click a "
+                        "column heading to sort.", class_="muted"),
+                   filt,
+                   class_="card-head col"),
+            ui.div(ui.tags.table(head, ui.tags.tbody(*rows), class_="rank-table"), class_="table-scroll"),
             class_="card")
 
     # ---------------------------------------------------------------- about page

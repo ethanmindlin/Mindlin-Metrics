@@ -84,6 +84,24 @@ def current_entry(r, names):
             "recent": bool(r.recent)}
 
 
+def write_threes(p, names):
+    """app/data/threes.json: each player's 3P% this season against what his shots were expected to
+    make (the pre-game expected 3P% the model uses), and his expected 3P% now."""
+    p = p.sort_values("date")
+    g = p.groupby("player_id")
+    d = pd.DataFrame({"fg3m": g.fg3m.sum(), "fg3a": g.fg3a.sum(), "x3pm": g.x3pm.sum(),
+                      "x3p_now": g.x3p_now.last(), "team_id": g.team_id.last(), "games": g.size()})
+    d = d[d.fg3a > 0]
+    rows = [{"id": int(pid), "name": names.get(pid, str(pid)), "team_id": int(r.team_id),
+             "games": int(r.games), "fg3a": int(r.fg3a), "fg3m": int(r.fg3m),
+             "pct": round(r.fg3m / r.fg3a, 4), "xpct": round(r.x3pm / r.fg3a, 4),
+             "diff": round((r.fg3m - r.x3pm) / r.fg3a, 4), "above": round(float(r.fg3m - r.x3pm), 1),
+             "now": round(float(r.x3p_now), 4)} for pid, r in d.iterrows()]
+    out = ROOT / "app" / "data" / "threes.json"
+    out.write_text(json.dumps({"season": CURRENT_SEASON, "players": rows}, separators=(",", ":")),
+                   encoding="utf-8")
+
+
 def main():
     model = json.loads((SITE / "model.json").read_text())
     coef = model["stage1"]["coef"]
@@ -116,6 +134,14 @@ def main():
     played_players = {k: sorted(({**player_entry(r, names), "played": bool(r.played)}
                                  for r in grp.itertuples()), key=lambda d: -d["mpg"])
                       for k, grp in pl.groupby(["game_id", "team_id"])}
+
+    # ---- season ratings with 3-point luck taken out (features.py, X3_*), per 100 possessions
+    sums = tt[real].groupby("team_id")[["pts", "opp_pts", "pts_x", "opp_pts_x", "poss_avg"]].sum()
+    season_x = pd.DataFrame({"ortg": 100 * sums.pts_x / sums.poss_avg,
+                             "drtg": 100 * sums.opp_pts_x / sums.poss_avg})
+    season_x["net"] = season_x.ortg - season_x.drtg
+    season_x["luck"] = 100 * (sums.pts - sums.opp_pts) / sums.poss_avg - season_x.net
+    write_threes(p, names)
 
     # ---- each team's current state (placeholder rows)
     cur = tt[~real].set_index("team_id")
@@ -187,6 +213,9 @@ def main():
             "name": teams_csv.loc[tid, "name"], "record": [w, l], "home": [hw, hl], "away": [aw, al],
             "rank_base": round(float(sum(coef[f] * comp.loc[tid, f] for f in comp.columns)), 4),
             "net": round(float(cur.loc[tid, "net"]), 2),
+            # season-long, 3P luck-adjusted (luck = actual net rating minus the adjusted one)
+            "season_x": {k: round(float(season_x.loc[tid, k]), 2) for k in season_x.columns}
+            if tid in season_x.index else None,
             # the model's team inputs, for the game simulator
             "feat": {f: round(float(cur.loc[tid, f]), 4)
                      for f in ("net", "sos", "momentum", "eliminated", "tank", "race", "secure")},
