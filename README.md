@@ -111,11 +111,16 @@ change in roster edge.
 |---|---|---|---|
 | Refit the site model (each season) | `features.py`, `models.py`, `site_model.py` | home PC | `site_data/priors.json`, `site_data/model.json` |
 | Daily: pull this season, rebuild every game's inputs | `pull_data.py --refresh-current`, `site_build.py` (home PC, `update_daily.py`); in the cloud, where stats.nba.com does not answer, `cdn_pull.py`, `site_build.py --no-stats` | GitHub Actions `daily.yml`, and the PC when it runs | `site_data/state.json`, `schedule.csv` |
+| Daily: clutch ratings (Power Rankings, Clutch) | `nba_clutch.py`: play-by-play from cdn.nba.com, cached in `data/raw/cdn_pbp/` | GitHub Actions `daily.yml`, and the PC when it runs | `app/data/clutch.json` |
 | Every 30 min: Vegas lines, injury report, scores, predictions | `site_live.py` | GitHub Actions `live.yml` | `site_data/lines.csv`, `site_data/injuries.csv`, `app/data/` |
 
 `cdn_pull.py` rebuilds the season's team and player box scores from cdn.nba.com. Against
 stats.nba.com it gives the same games and players; projected lines differ by at most 0.02
 points (possessions are estimated, about 1.5 per game).
+
+`nba_clutch.py` uses the NBA's clutch definition (last 5 minutes of the 4th quarter or overtime,
+score within 5). Its points, FGA, FTA, turnovers and offensive rebounds match stats.nba.com's clutch
+dashboard exactly (checked on Dec 10-14, 2026); clutch minutes are within about 0.1 a game.
 
 Each push to GitHub makes Connect Cloud republish the app with the new data.
 

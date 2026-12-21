@@ -404,25 +404,25 @@ a.sport:not(.active):hover { background: #eceef3; color: var(--navy); }
 .chart .fair-t { fill: var(--navy); }
 .two-col { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 28px; align-items: start; }
 table.breakdown.narrow { max-width: 420px; }
-.nfl-rank th.grp-head { text-align: center; color: var(--navy); border-bottom: 2px solid var(--navy); padding-bottom: 4px; }
-.nfl-rank th.grp-blank { border-bottom: none; }
-.nfl-rank tr.grp-row th { padding-top: 0; }
-.nfl-rank td.grp, .nfl-rank th.grp { border-left: 1px solid var(--line); }
+.grp-table th.grp-head { text-align: center; color: var(--navy); border-bottom: 2px solid var(--navy); padding-bottom: 4px; }
+.grp-table th.grp-blank { border-bottom: none; }
+.grp-table tr.grp-row th { padding-top: 0; }
+.grp-table td.grp, .grp-table th.grp { border-left: 1px solid var(--line); }
 .nfl-rank .qb-cell, .nfl-rank th.stat:last-child { white-space: nowrap; text-align: left; padding-left: 18px; }
 .nfl-rank .qb-name { font-weight: 600; font-size: 14px; }
 @media (max-width: 900px) { .two-col { grid-template-columns: 1fr; } }
 @media (max-width: 600px) {
-  .nfl-rank, .nfl-rank thead, .nfl-rank tbody { display: table-row-group; }
-  table.nfl-rank { display: table; }
-  .nfl-rank tr { display: table-row; }
-  table.nfl-rank { min-width: 760px; }
-  .nfl-rank th, .nfl-rank td, .nfl-rank th.stat, .nfl-rank td.stat,
-  .nfl-rank th.stat.first, .nfl-rank td.stat.first { padding: 6px 5px; font-size: 13px; text-align: right; }
-  .nfl-rank th:nth-child(2), .nfl-rank td:nth-child(2) { text-align: left; position: sticky; left: 0; background: #fff; z-index: 1; }
+  .grp-table, .grp-table thead, .grp-table tbody { display: table-row-group; }
+  table.grp-table { display: table; }
+  .grp-table tr { display: table-row; }
+  table.grp-table { min-width: 760px; }
+  .grp-table th, .grp-table td, .grp-table th.stat, .grp-table td.stat,
+  .grp-table th.stat.first, .grp-table td.stat.first { padding: 6px 5px; font-size: 13px; text-align: right; }
+  .grp-table th:nth-child(2), .grp-table td:nth-child(2) { text-align: left; position: sticky; left: 0; background: #fff; z-index: 1; }
   .nfl-rank .qb-cell, .nfl-rank th.stat:last-child { text-align: left; padding-left: 12px; }
-  .nfl-rank tr.grp-row th { text-align: center; }
-  .nfl-rank tr > :last-child { grid-column: auto; padding: 6px 5px; }
-  .nfl-rank .side-name { font-size: 13px; }
+  .grp-table tr.grp-row th { text-align: center; }
+  .grp-table tr > :last-child { grid-column: auto; padding: 6px 5px; }
+  .grp-table .side-name { font-size: 13px; }
 }
 .inj-row { margin: 5px 0; }
 .rank-views { margin: -4px 0 12px; }

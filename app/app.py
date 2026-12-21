@@ -42,6 +42,7 @@ RANK_GROUPS = {
 }
 RANK_STAT_KEYS = [k for _, cols in RANK_GROUPS.values() for k, *_ in cols]
 RANK_ASC = {"team", "drtg", "tov_pct"}   # columns whose first click sorts low to high
+CLUTCH_ASC = {"team", "drtg_clutch", "drtg_other", "drtg_change"}   # same, for the clutch table
 PAGES = [("games", "Games Today"), ("rankings", "Power Rankings"), ("sim", "Game Simulator"),
          ("history", "Historical Comparison"), ("awards", "Award Leaders"), ("about", "About")]
 TEAM_COLORS = {
@@ -616,6 +617,10 @@ def server(input, output, session):
     def rankings():
         return json.loads((DATA / "rankings.json").read_text(encoding="utf-8"))
 
+    @reactive.file_reader(DATA / "clutch.json", interval_secs=600)
+    def clutch():
+        return json.loads((DATA / "clutch.json").read_text(encoding="utf-8"))
+
     @reactive.file_reader(DATA / "teams.json", interval_secs=60)
     def sim_teams():
         return json.loads((DATA / "teams.json").read_text(encoding="utf-8"))
@@ -840,6 +845,7 @@ def server(input, output, session):
     # ---------------------------------------------------------------- rankings page
     rank_sort = reactive.value(("rating", True))   # (column, descending)
     rank_group = reactive.value("ratings")
+    clutch_sort = reactive.value(("net_clutch", True))
 
     @reactive.effect
     @reactive.event(input.rank_sort)
@@ -854,12 +860,99 @@ def server(input, output, session):
     def _rank_group():
         g = input.rank_group()
         rank_group.set(g)
+        if g == "clutch":
+            return
         if rank_sort()[0] in RANK_STAT_KEYS and rank_sort()[0] not in {k for k, *_ in RANK_GROUPS[g][1]}:
             rank_sort.set(("rating", True))
+
+    @reactive.effect
+    @reactive.event(input.clutch_sort)
+    def _clutch_sort():
+        col = input.clutch_sort()
+        cur, desc = clutch_sort()
+        clutch_sort.set((col, not desc) if col == cur else (col, col not in CLUTCH_ASC))
+
+    def group_switch(group):
+        return ui.div(ui.span("Team stats:", class_="muted"),
+                      *[ui.tags.a(label, class_="seg" + (" active" if g == group else ""),
+                                  onclick=f"Shiny.setInputValue('rank_group', '{g}', {{priority: 'event'}})")
+                        for g, label in [*((g, label) for g, (label, _) in RANK_GROUPS.items()), ("clutch", "Clutch")]],
+                      class_="segs")
+
+    def clutch_rank_page():
+        c = clutch()
+        col, desc = clutch_sort()
+
+        def win_pct(r):
+            w, l = (int(x) for x in r["clutch_record"].split("-"))
+            return w / (w + l) if w + l else 0.0
+        keys = {"team": lambda r: f"{r['city']} {r['name']}", "clutch_record": win_pct}
+        key = keys.get(col, lambda r: r[col])
+        data = sorted(c["teams"], key=key, reverse=desc)
+        vals = sorted((key(r) for r in data), reverse=col not in CLUTCH_ASC)
+        place = {}
+        for i, v in enumerate(vals, 1):
+            place.setdefault(v, i)
+
+        def th(k, label, tip="Sort", cls=""):
+            arrow = (" \u25BC" if desc else " \u25B2") if k == col else ""
+            return ui.tags.th(label + arrow, class_="sortable" + (" sorted" if k == col else "") + cls, title=tip,
+                              onclick=f"Shiny.setInputValue('clutch_sort', '{k}', {{priority: 'event'}})")
+        groups = [("Net rating", "net", "+1", "points scored minus allowed per 100 possessions"),
+                  ("Off. rating", "ortg", "1", "points per 100 possessions"),
+                  ("Def. rating", "drtg", "1", "points allowed per 100 possessions (lower is better)"),
+                  ("TS%", "ts", "pct", "true shooting: points / (2 x (FGA + 0.44 x FTA))")]
+        heads = []
+        for name, k, _, tip in groups:
+            heads += [th(f"{k}_clutch", "Clutch", f"Clutch time: {tip}", " stat first grp"),
+                      th(f"{k}_other", "Other", f"The rest of the game: {tip}", " stat"),
+                      th(f"{k}_change", "Change", "Clutch minus other", " stat")]
+
+        def chg(v, fmt):
+            if fmt == "pct":
+                return f"{v * 100:+.1f}"
+            return f"{v:+.1f}"
+        rows = []
+        for r in data:
+            cells = []
+            for name, k, fmt, _ in groups:
+                cells += [ui.tags.td(fmt_stat(r[f"{k}_clutch"], fmt), class_="num stat first grp" + (" strong" if k == "net" else "")),
+                          ui.tags.td(fmt_stat(r[f"{k}_other"], fmt), class_="num stat"),
+                          ui.tags.td(chg(r[f"{k}_change"], fmt), class_="num stat")]
+            rows.append(ui.tags.tr(
+                ui.tags.td(str(place[key(r)]), class_="rank"),
+                ui.tags.td(ui.div(badge({"abbr": r["abbr"], "id": r["id"]}, "sm"),
+                                  ui.span(ui.span(f"{r['city']} ", class_="city"), r["name"], class_="side-name"),
+                                  class_="side-head")),
+                ui.tags.td(r["clutch_record"], class_="num"),
+                ui.tags.td(f"{r['minutes']:.0f}", class_="num"),
+                *cells))
+        head = ui.tags.thead(
+            ui.tags.tr(ui.tags.th("", colspan="4", class_="grp-blank"),
+                       *[ui.tags.th(name, colspan="3", class_="grp-head") for name, *_ in groups], class_="grp-row"),
+            ui.tags.tr(ui.tags.th("#"), th("team", "Team"),
+                       th("clutch_record", "Clutch games", "Record in games that had clutch time"),
+                       th("minutes", "Min", "Minutes of clutch time played"), *heads))
+        win = c["window"]
+        return ui.div(
+            ui.div(ui.h1("Power Rankings"),
+                   ui.p(f"Clutch time is the NBA's definition: the last {win['secs'] // 60} minutes of the 4th "
+                        f"quarter or overtime with the score within {win['pts']} points. Each column compares a "
+                        "team's clutch time with the rest of its games this season; the change is clutch minus "
+                        "the rest. Possessions are the NBA's estimate (FGA + TOV + 0.44 x FTA - OREB). Click a "
+                        "column heading to sort.", class_="muted"),
+                   ui.p(f"These describe what happened; {MODEL} doesn't use them. Clutch results don't carry over "
+                        "well, and adding them didn't improve the model's predictions.", class_="muted small"),
+                   group_switch("clutch"),
+                   class_="card-head col"),
+            ui.div(ui.tags.table(head, ui.tags.tbody(*rows), class_="rank-table grp-table"), class_="table-scroll"),
+            class_="card")
 
     def rankings_page():
         col, desc = rank_sort()
         group = rank_group()
+        if group == "clutch":
+            return clutch_rank_page()
         stat_cols = RANK_GROUPS[group][1]
         h = hist()
         raw = {t["team_id"]: t["raw"] for t in h["teams"] if t["season"] == h["current_season"]}
@@ -918,11 +1011,7 @@ def server(input, output, session):
             return ui.tags.th(label + arrow, class_="sortable" + (" sorted" if key == col else "") + cls,
                               title=tip,
                               onclick=f"Shiny.setInputValue('rank_sort', '{key}', {{priority: 'event'}})")
-        seg = ui.div(ui.span("Team stats:", class_="muted"),
-                     *[ui.tags.a(label, class_="seg" + (" active" if g == group else ""),
-                                 onclick=f"Shiny.setInputValue('rank_group', '{g}', {{priority: 'event'}})")
-                       for g, (label, _) in RANK_GROUPS.items()],
-                     class_="segs")
+        seg = group_switch(group)
         return ui.div(
             ui.div(ui.h1("Power Rankings"),
                    ui.p(f"Ranked by {MODEL}'s predicted margin against a league-average team on a neutral "

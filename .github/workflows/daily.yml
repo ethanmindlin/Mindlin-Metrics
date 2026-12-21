@@ -34,6 +34,12 @@ jobs:
           path: data/raw/cdn_box
           key: cdn-box-${{ github.run_id }}
           restore-keys: cdn-box-
+      - name: Restore cached play-by-play
+        uses: actions/cache@v4
+        with:
+          path: data/raw/cdn_pbp
+          key: cdn-pbp-${{ github.run_id }}
+          restore-keys: cdn-pbp-
       - name: Check that stats.nba.com answers
         id: probe
         run: |
@@ -55,7 +61,8 @@ jobs:
           python history.py shots
           python history.py build
           python awards.py build
-          echo "REGEN=python site_build.py && python site_live.py && python history.py build && python awards.py build" >> "$GITHUB_ENV"
+          python nba_clutch.py
+          echo "REGEN=python site_build.py && python site_live.py && python history.py build && python awards.py build && python nba_clutch.py" >> "$GITHUB_ENV"
       - name: Pull from cdn.nba.com and rebuild
         if: steps.probe.outputs.ok != 'true'
         run: |
@@ -65,6 +72,7 @@ jobs:
           python history.py shots
           python history.py build
           python awards.py build
-          echo "REGEN=python cdn_pull.py && python site_build.py --no-stats && python site_live.py && python history.py build && python awards.py build" >> "$GITHUB_ENV"
+          python nba_clutch.py
+          echo "REGEN=python cdn_pull.py && python site_build.py --no-stats && python site_live.py && python history.py build && python awards.py build && python nba_clutch.py" >> "$GITHUB_ENV"
       - name: Commit changed data
         run: bash .github/commit_data.sh "Daily update" "$REGEN"
