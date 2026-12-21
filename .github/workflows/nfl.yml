@@ -1,0 +1,46 @@
+# Twice a day: pull nflverse, rebuild LAMAR's ratings, predictions and simulations, push app/data/nfl.
+# Morning picks up the previous day's games (nflverse rebuilds play-by-play overnight); evening picks
+# up the late-week injury reports. Finished seasons come from the cache; the current one is re-pulled.
+name: nfl-update
+
+on:
+  schedule:
+    - cron: "23 12 * * *"   # 7:23 a.m. ET (8:23 during daylight time)
+    - cron: "23 23 * * *"   # 6:23 p.m. ET (7:23 during daylight time)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# Its own group: the NBA jobs share "site-data", where a queued run is cancelled by a newer one.
+# NFL pushes only touch app/data/nfl, so commit_data.sh's rebase handles a race with them.
+concurrency:
+  group: nfl-data
+  cancel-in-progress: false
+
+jobs:
+  nfl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.15"
+          cache: pip
+          cache-dependency-path: nfl/requirements.txt
+      - run: pip install -r nfl/requirements.txt
+      - name: Restore cached nflverse data
+        uses: actions/cache@v4
+        with:
+          path: data/nfl/raw
+          key: nflverse-${{ github.run_id }}
+          restore-keys: nflverse-
+      - name: Pull nflverse
+        run: python -m nfl.pull
+      - name: Build features
+        run: python -m nfl.features
+      - name: Build the site data
+        run: python -m nfl.site
+      - name: Commit changed data
+        run: bash .github/commit_data.sh "NFL data update" "python -m nfl.site"

@@ -1,2 +1,5 @@
-nflreadpy>=0.1.5
-polars
+# The NFL pipeline's packages (local venv and .github/workflows/nfl.yml), pinned to the tested versions.
+nflreadpy==0.1.5
+numpy==2.5.5
+polars==2.2.0
+scikit-learn==1.10.0

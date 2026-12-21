@@ -18,8 +18,8 @@ Usage:
     python -m nfl.pull --list                  # show the datasets
     python -m nfl.pull --log nfl_pull.log      # append output to a log (scheduled runs)
 
-Run by nfl/daily.py, which Windows Task Scheduler runs as "MindlinNFL": 7:00 a.m. (overnight nflverse rebuild of
-the previous day's games) and 6:00 p.m. (late-week injury reports and practice status).
+Run by .github/workflows/nfl.yml (GitHub Actions) at about 7:20 a.m. ET (overnight nflverse rebuild of
+the previous day's games) and 6:20 p.m. (late-week injury reports and practice status).
 """
 import argparse
 import sys
