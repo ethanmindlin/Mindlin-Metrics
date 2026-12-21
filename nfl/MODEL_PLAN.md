@@ -192,7 +192,7 @@ Each game is simulated drive by drive, about 20,000 times.
    out-of-sample log loss on clutch drives; weighting clutch dropbacks 0.5-3x in QB talent didn't help.
    A plain within-reach game-state flag lowered drive-level log loss, but in the full simulation backtest
    it changed game log loss by under 0.0005 and moved the share of 3-point margins further from actual,
-   so it was left out. Clutch ratings are shown on the site's Clutch Ratings page (nfl/clutch.py).
+   so it was left out. Clutch ratings are shown on the Clutch view of the site's Team Rankings (nfl/clutch.py).
 
 ## Open questions
 

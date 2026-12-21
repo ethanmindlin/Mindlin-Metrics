@@ -1,4 +1,4 @@
-"""Clutch ratings for the NFL site's Clutch Ratings page -> app/data/nfl/clutch.json (written by nfl/site.py).
+"""Clutch ratings for the Clutch view of the NFL site's Team Rankings -> app/data/nfl/clutch.json (written by nfl/site.py).
 
 Clutch plays: the last 6 minutes of the 4th quarter, or overtime, with the offense within two scores
 (features.clutch_flag). A clutch rating is the change in EPA/play: EPA per play on clutch plays minus
@@ -6,9 +6,9 @@ EPA per play on every other play.
 
   Teams  this season only. Offense: its clutch change. Defense: the change in EPA/play it allows
          (negative is better). Net = offense change minus defense change. Plus the record in games
-         decided by 8 points or fewer.
-  QBs    dropbacks, with past seasons counted like QB talent: last season as much as this one, each
-         season before that SEASON_DECAY times the one after it.
+         decided by 8 points or fewer, and the expected starting QB's clutch change.
+  QBs    dropbacks, this season counted fully and each season before it SEASON_DECAY (0.8) times the
+         season after it: last season 0.8, the one before 0.64, and so on.
 
 Descriptive only, not a model input: clutch EPA doesn't repeat from one half of a season to the other
 (odd/even-week r about 0) and adding it made LAMAR's predictions worse out of sample.
@@ -66,36 +66,47 @@ def team_ratings(p, season):
 
 
 def qb_ratings(p, season, names):
+    """Every QB with a dropback this season or before: {gsis_id: rating}."""
     d = p.filter(pl.col("qb_dropback") == 1, pl.col("id").is_not_null(), pl.col("season").is_between(FIRST_SEASON, season))
-    w = pl.when(pl.col("season") >= season - 1).then(1.0).otherwise(pl.lit(SEASON_DECAY).pow(season - 1 - pl.col("season")))
-    by = (d.with_columns(w=w)
+    by = (d.with_columns(w=pl.lit(SEASON_DECAY).pow(season - pl.col("season")))
           .group_by("id")
           .agg(n_c=(pl.col("w") * pl.col("c")).sum(), epa_c=(pl.col("w") * pl.col("epa")).filter("c").sum(),
                n_o=(pl.col("w") * ~pl.col("c")).sum(), epa_o=(pl.col("w") * pl.col("epa")).filter(~pl.col("c")).sum()))
     cur = split(d.filter(pl.col("season") == season), "id")
     team = (d.filter(pl.col("season") == season).sort("game_id")
             .group_by("id").agg(team=pl.col("posteam").last(), n=pl.len()))
-    rows = by.join(cur, on="id", suffix="_now").join(team, on="id").filter(pl.col("n") >= QB_MIN_DROPBACKS)
-    out = []
+    rows = by.join(cur, on="id", how="left", suffix="_now").join(team, on="id", how="left")
+    out = {}
     for x in rows.iter_rows(named=True):
-        c, o = x["epa_c"] / max(x["n_c"], 1e-9), x["epa_o"] / max(x["n_o"], 1e-9)
-        now = (x["epa_c_now"] / x["n_c_now"] - x["epa_o_now"] / x["n_o_now"]) if x["n_c_now"] else None
-        out.append({"qb": names.get(x["id"], x["id"]), "team": x["team"], "dropbacks": x["n"],
-                    "clutch_dropbacks": r(x["n_c"], 1), "clutch": r(c), "other": r(o), "change": r(c - o),
-                    "season_clutch_dropbacks": x["n_c_now"], "season_change": r(now)})
-    return sorted(out, key=lambda x: -x["change"])
+        c = x["epa_c"] / x["n_c"] if x["n_c"] else None
+        o = x["epa_o"] / x["n_o"] if x["n_o"] else None
+        now = (x["epa_c_now"] / x["n_c_now"] - x["epa_o_now"] / x["n_o_now"]) if x["n_c_now"] and x["n_o_now"] else None
+        out[x["id"]] = {"qb": names.get(x["id"], x["id"]), "team": x["team"], "dropbacks": x["n"] or 0,
+                        "clutch_dropbacks": r(x["n_c"], 1), "clutch": r(c), "other": r(o),
+                        "change": r(c - o) if c is not None and o is not None else None,
+                        "season_clutch_dropbacks": x["n_c_now"] or 0, "season_change": r(now)}
+    return out
 
 
-def build(season):
+def build(season, starters):
+    """starters: {team: gsis_id of its expected starting QB}."""
     p = plays()
     players = read("players", columns=["gsis_id", "display_name"])
     names = dict(zip(players["gsis_id"], players["display_name"]))
-    return {"season": season, "window": {"secs": REACH_SECS, "pts": REACH_PTS}, "teams": team_ratings(p, season),
-            "qbs": qb_ratings(p, season, names)}
+    qbs = qb_ratings(p, season, names)
+    teams = team_ratings(p, season)
+    for row in teams:
+        q = qbs.get(starters.get(row["team"]), {})
+        row |= {"qb": q.get("qb") or names.get(starters.get(row["team"])), "qb_change": q.get("change"),
+                "qb_clutch_dropbacks": q.get("clutch_dropbacks")}
+    listed = sorted((q for q in qbs.values() if q["dropbacks"] >= QB_MIN_DROPBACKS and q["change"] is not None),
+                    key=lambda q: -q["change"])
+    return {"season": season, "window": {"secs": REACH_SECS, "pts": REACH_PTS}, "decay": SEASON_DECAY,
+            "teams": teams, "qbs": listed}
 
 
 if __name__ == "__main__":
     import json
     s = int(read("schedules")["season"].max())
-    b = build(s)
-    print(json.dumps(b["teams"][:3], indent=1), json.dumps(b["qbs"][:3], indent=1), len(b["qbs"]))
+    b = build(s, {})
+    print(json.dumps(b["teams"][:2], indent=1), json.dumps(b["qbs"][:2], indent=1), len(b["qbs"]))

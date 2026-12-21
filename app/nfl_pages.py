@@ -15,8 +15,8 @@ from shiny import reactive, render, ui
 
 DATA = Path(__file__).parent / "data" / "nfl"
 MODEL = "LAMAR"
-PAGES = [("games", "Game Slate"), ("rankings", "Team Rankings"), ("clutch", "Clutch Ratings"), ("sim", "Game Simulator"),
-         ("about", "About")]
+PAGES = [("games", "Game Slate"), ("rankings", "Team Rankings"), ("sim", "Game Simulator"), ("about", "About")]
+RANK_VIEWS = [("ratings", "Power ratings"), ("clutch", "Clutch")]
 ROUND_NAMES = {"WC": "Wild Card", "DIV": "Divisional", "CON": "Conference", "SB": "Super Bowl"}
 REST = {"7": "Normal week (7 days)", "4": "Short week (Thursday, 4 days)", "6": "Monday night last week (6 days)",
         "10": "Extra rest (10 days)", "14": "Off a bye (14 days)"}
@@ -423,6 +423,7 @@ def register(input, output, session):
     week = reactive.value(None)
     selected = reactive.value(None)
     rank_sort = reactive.value(("net", True))
+    rank_view = reactive.value("ratings")
     clutch_sort = {"team": reactive.value(("net", True)), "qb": reactive.value(("change", True))}
 
     @reactive.effect
@@ -450,6 +451,11 @@ def register(input, output, session):
         rank_sort.set((col, not desc) if col == cur else (col, col != "team"))
 
     @reactive.effect
+    @reactive.event(input.nfl_rank_view)
+    def _rank_view():
+        rank_view.set(input.nfl_rank_view())
+
+    @reactive.effect
     @reactive.event(input.nfl_clutch_sort)
     def _clutch_sort():
         table, col = input.nfl_clutch_sort().split(":")
@@ -462,8 +468,7 @@ def register(input, output, session):
                         for key, label in PAGES], class_="tabs")
 
     def page():
-        return {"games": games_page, "rankings": rankings_page, "clutch": clutch_page, "sim": sim_page,
-                "about": about_page}[current_page()]()
+        return {"games": games_page, "rankings": rankings_page, "sim": sim_page, "about": about_page}[current_page()]()
 
     def updated():
         t = datetime.fromisoformat(meta()["updated_at"])
@@ -621,7 +626,14 @@ def register(input, output, session):
                          "d_pass": mean["def_pass"] - (t["def_pass"] or 0), "d_run": mean["def_run"] - (t["def_run"] or 0)})
         return rows
 
+    def view_switch():
+        return ui.div(*[ui.tags.a(label, class_="seg" + (" active" if rank_view() == key else ""),
+                                  onclick=f"Shiny.setInputValue('nfl_rank_view', '{key}', {{priority: 'event'}})")
+                        for key, label in RANK_VIEWS], class_="segs rank-views")
+
     def rankings_page():
+        if rank_view() == "clutch":
+            return clutch_page()
         col, desc = rank_sort()
         data = rank_rows()
         key = {"team": lambda r: r["full"], "record": lambda r: r["wpct"]}.get(col, lambda r: r[col])
@@ -673,7 +685,7 @@ def register(input, output, session):
                        th("qb_pts", "Quarterback", "Expected starter and his share of the net rating, in points",
                           " stat first")))
         return ui.div(
-            ui.div(ui.h1("Team Rankings"),
+            ui.div(ui.h1("Team Rankings"), view_switch(),
                    ui.p(f"Ranked by {MODEL}'s net rating: how many points it expects a team to beat a league-average "
                         "team by on a neutral field with its expected starting QB. Net = offense + defense + "
                         "quarterback + a small Vegas adjustment. Pass and rush columns are opponent-adjusted EPA per "
@@ -683,7 +695,7 @@ def register(input, output, session):
             ui.div(ui.tags.table(head, ui.tags.tbody(*body), class_="rank-table nfl-rank"), class_="table-scroll"),
             class_="card")
 
-    # ---------------------------------------------------------------- clutch ratings
+    # ---------------------------------------------------------------- team rankings: clutch view
     def sort_table(table, rows, cols, groups, key_of):
         """A sortable ranking table. cols: (key, label, tip, cell(row) -> td). groups: header row above."""
         col, desc = clutch_sort[table]()
@@ -739,6 +751,13 @@ def register(input, output, session):
             ("def_other", "Other", "EPA per play allowed on every other play", " stat", lambda r: num(r["def_other"])),
             ("def_better", "Change", "Other minus clutch EPA allowed: positive when the defense is better in the clutch",
              " stat", lambda r: num(r["def_better"], "num stat strong")),
+            ("qb_change", "Quarterback", f"Expected starter's clutch change on dropbacks, each past season weighted "
+                                         f"{c['decay']} times the season after it", " stat first",
+             lambda r: ui.tags.td(ui.div(r.get("qb") or "-", class_="qb-name"),
+                                  ui.div(f"{epa(r.get('qb_change'))} on {r['qb_clutch_dropbacks']:.0f} dropbacks"
+                                         if r.get("qb_change") is not None
+                                         else "no clutch dropbacks", class_="muted small"),
+                                  class_="stat first qb-cell")),
         ]
         qcols = [
             ("qb", "Quarterback", "Sort", "", lambda r: team_cell(r["team"], r["qb"])),
@@ -755,7 +774,7 @@ def register(input, output, session):
         by_name = {"team": lambda r: r["full"], "qb": lambda r: r["qb"]}
         return ui.TagList(
             ui.div(
-                ui.div(ui.h1("Clutch Ratings"),
+                ui.div(ui.h1("Team Rankings"), view_switch(),
                        ui.p(f"Clutch plays come in the last {win['secs'] // 60} minutes of the 4th quarter, or "
                             f"overtime, with the offense within {win['pts']} points (two scores). The change is EPA "
                             "per play on those plays minus EPA per play on every other play. For defenses, "
@@ -766,14 +785,15 @@ def register(input, output, session):
                             "and adding it made the model's predictions worse.", class_="muted small"),
                        class_="card-head col"),
                 ui.h2(f"Teams, {c['season']}", class_="sub-head"),
-                sort_table("team", trows, tcols, [("", 4), ("Offense", 4), ("Defense", 4)], by_name),
+                sort_table("team", trows, tcols, [("", 4), ("Offense", 4), ("Defense", 4), ("", 1)], by_name),
                 class_="card"),
             ui.div(
                 ui.div(ui.h2("Quarterbacks"),
-                       ui.p("Every QB with 100 or more dropbacks this season. Career columns count last season as "
-                            "much as this one and each season before that 0.8 times the one after it, like the "
-                            "model's QB talent.", class_="muted"), class_="card-head col"),
-                sort_table("qb", c["qbs"], qcols, [("", 2), ("Career, decayed", 4), ("This season", 2)], by_name),
+                       ui.p("Every QB with 100 or more dropbacks this season. Career columns count this season fully "
+                            f"and each season before it {c['decay']} times the season after it (last season "
+                            f"{c['decay']}, the one before {c['decay'] ** 2:.2f}, and so on).", class_="muted"),
+                       class_="card-head col"),
+                sort_table("qb", c["qbs"], qcols, [("", 2), (f"Career, decayed {c['decay']}", 4), ("This season", 2)], by_name),
                 class_="card"))
 
     # ---------------------------------------------------------------- game simulator

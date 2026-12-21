@@ -36,7 +36,7 @@ QB_K = 250                       # dropbacks of replacement-level prior mixed in
 QB_PRESS_K = 60                  # pressured dropbacks of prior for the pressure z-score
 
 # clutch: the game is within reach late, i.e. the last 6 minutes of the 4th quarter (or overtime)
-# with the offense within two scores. Used by the Clutch Ratings page (nfl/clutch.py). Not a model input:
+# with the offense within two scores. Used by the Clutch view of Team Rankings (nfl/clutch.py). Not a model input:
 # clutch EPA doesn't repeat (odd/even-week r ~ 0), and up-weighting clutch dropbacks in QB talent didn't help.
 REACH_SECS, REACH_PTS = 360, 16
 
