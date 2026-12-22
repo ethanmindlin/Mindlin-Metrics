@@ -27,9 +27,9 @@ RANK_GROUPS = {
     # ortg/drtg/net here are the season's ratings with 3-point luck taken out (rankings.json season_x)
     "ratings": ("Ratings", [
         ("ortg", "Off. rtg", "Offensive rating, 3P luck-adjusted: points scored per 100 possessions, with "
-         "made threes replaced by each shooter's attempts x expected 3P%", "1"),
+         "made threes replaced by what the shots were expected to make", "1"),
         ("drtg", "Def. rtg", "Defensive rating, 3P luck-adjusted: points allowed per 100 possessions, with "
-         "opponents' made threes replaced by each shooter's attempts x expected 3P% (lower is better)", "1"),
+         "opponents' made threes replaced by what the shots were expected to make (lower is better)", "1"),
         ("net", "Net rtg", "Net rating, 3P luck-adjusted: off. rating minus def. rating", "+1"),
         ("pace", "Pace", "Possessions per 48 minutes", "1")]),
     "factors": ("Four factors", [
@@ -280,19 +280,19 @@ def cover_chart(game, spread, sd):
 FEATURES = [
     ("net_edge_dc", "Net rating",
      "Points scored minus points allowed per 100 possessions, with recent games counting more "
-     "(each game back counts 3% less). 3-point luck is taken out on both ends: made threes are "
+     "(each game back counts 3% less) and last season's rating filling in early on. 3-point luck is taken out on both ends: made threes are "
      "replaced by what each shot was expected to make: the league make rate for a three of its "
      "distance and type (corner, pull-up, fastbreak, second chance) plus the shooter's skill above "
      "the quality of his shots, from his past seasons (with a bump for young players, who improve) "
-     "and this season, regressed toward the league average."),
+     "and this season, regressed toward what shooters with his volume make."),
     ("rvor_edge", "Roster strength",
      "Each available player's box-score value above a replacement-level player, weighted by the minutes "
      "he's expected to play. Injuries lower it. A player's value starts from his box score and moves with how his teams do with him on the floor "
      "(adjusted plus-minus). The box-score part blends this season with "
      "a prior from his past seasons (each one back counting half as much, adjusted for age: players "
-     "improve through about their fifth season and decline after their tenth)."),
+     "improve through about their sixth season, then slip, faster from their tenth)."),
     ("home_court", "Home court", "1 when the home team is at home, 0 at a neutral site."),
-    ("no_fans", "No fans", "1 for games without crowds (the 2020 bubble and most of 2020-21)."),
+    ("no_fans", "No fans", "1 for games without crowds (the 2020 bubble) or with few fans (2020-21)."),
     ("b2b_diff", "Back-to-back", "1 if the team also played the night before."),
     ("sos_diff", "Strength of schedule", "Average net rating of the opponents a team has faced so far."),
     ("momentum_diff", "Momentum", "Net rating over the last 10 games minus the season net rating."),
@@ -1056,8 +1056,8 @@ def server(input, output, session):
             ui.div(ui.h1("Power Rankings"),
                    ui.p(f"Ranked by {MODEL}'s predicted margin against a league-average team on a neutral "
                         "court. Click a column heading to sort.", class_="muted"),
-                   ui.p("Ratings are this season's with 3-point luck taken out on both ends: every made three is "
-                        "replaced by the shooter's attempts times his expected 3P%. 3P luck is how much the "
+                   ui.p("Ratings are this season's with 3-point luck taken out on both ends: made threes are "
+                        "replaced by what each shot was expected to make, given the shot and the shooter. 3P luck is how much the "
                         "actual net rating differs.", class_="muted small") if group == "ratings" else None,
                    seg,
                    class_="card-head col"),
@@ -1490,7 +1490,7 @@ def server(input, output, session):
              "ones that would leave a player short of 65 games."),
             ("Checking it. ", "Each past season on this page is predicted by a model that never saw that "
              "season's vote, so the highlighted winners are a fair test."),
-            ("Inputs. ", "Box scores only, refreshed every morning. WAR estimates the wins a player adds over a "
+            ("Inputs. ", "Box scores only, refreshed daily. WAR estimates the wins a player adds over a "
              "replacement-level player, and per-game stats are measured against the season's other "
              "candidates."),
         ]

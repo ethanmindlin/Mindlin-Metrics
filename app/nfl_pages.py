@@ -1014,7 +1014,9 @@ def register(input, output, session):
                      "each team wins. Every input is known before kickoff."),
                 ui.p(ui.span("The margin. ", class_="strong"),
                      f"A ridge regression on games from {first} to {last} with the inputs below, each measured as home "
-                     "team minus away team. A second step adjusts it for divisional games and for how far the model "
+                     "team minus away team. It is fit to a blend of each past game's final margin (25%) and closing "
+                     "Vegas spread (75%), a steadier measure of how much better a team was; the line on the game "
+                     "being predicted is never used. A second step adjusts it for divisional games and for how far the model "
                      "has run from the Vegas line in each team's games this season."),
                 ui.p(ui.span("Win probability. ", class_="strong"),
                      "NFL margins are lumpy (3s and 7s, rare ties), so instead of a bell curve LAMAR blends two "
@@ -1035,10 +1037,10 @@ def register(input, output, session):
                        tile("Average miss", f"{cur['mae_lamar']:.1f} pts" if n else "-",
                             f"Vegas {cur['mae_vegas']:.1f}" if n else ""),
                        tile("Winners picked", f"{cur['picked_pct']:.1f}%" if n else "-", "favorite won"),
-                       tile("Log loss", f"{cur['logloss_logit']:.3f}" if n else "-",
+                       tile("Log loss, logistic", f"{cur['logloss_logit']:.3f}" if n else "-",
                             f"Vegas {cur['logloss_vegas']:.3f}" if n else ""),
                        class_="tiles"),
-                ui.p(f"Backtest for comparison, out of sample over 2023 to 2025 (seasons tuning never saw): standard "
+                ui.p(f"Backtest for comparison, out of sample on games since 2023 (seasons tuning never saw): standard "
                      f"error {ho.get('rmse_lamar', 0):.1f} pts against Vegas {ho.get('rmse_vegas', 0):.1f}, winners "
                      f"picked {ho.get('picked_pct', 0):.1f}%.", class_="muted") if ho else None,
                 ui.h3("How far off: actual minus predicted"),
