@@ -618,6 +618,7 @@ app_ui = ui.page_fluid(
         ui.tags.meta(name="google", content="notranslate"),
         ui.include_css(HERE / "www" / "styles.css"),
         ui.include_js(HERE / "www" / "chart.js"),
+        ui.include_js(HERE / "www" / "leaderboards.js"),
     ),
     ui.div(ui.div(ui.span("Mindlin's", class_="b1"), ui.span(" Metrics", class_="b2"), class_="brand"),
            class_="topbar"),
@@ -983,7 +984,8 @@ def server(input, output, session):
                         "well, and adding them didn't improve the model's predictions.", class_="muted small"),
                    group_switch("clutch"),
                    class_="card-head col"),
-            ui.div(ui.tags.table(head, ui.tags.tbody(*rows), class_="rank-table grp-table"), class_="table-scroll"),
+            ui.div(ui.tags.table(head, ui.tags.tbody(*rows), class_="rank-table grp-table",
+                                 data_m="Net rating/Clutch|Net rating/Other|Net rating/Change"), class_="table-scroll"),
             class_="card")
 
     def rankings_page():
@@ -1035,7 +1037,8 @@ def server(input, output, session):
             tr = {**raw.get(r["id"], {}), **{k: v for k, v in (r.get("season_x") or {}).items() if k in LUCK_ADJ}}
             rows.append(ui.tags.tr(
                 ui.tags.td(str(place[keys[col](r)]), class_="rank"),
-                ui.tags.td(ui.div(badge(team, "sm"), ui.span(ui.span(f"{r['city']} ", class_="city"), r["name"], class_="side-name"),
+                ui.tags.td(ui.div(badge(team, "sm"), ui.span(ui.span(f"{r['city']} ", class_="city"), r["name"],
+                                                                 ui.span(r["record"], class_="m-only"), class_="side-name"),
                                   class_="side-head")),
                 ui.tags.td(r["record"], class_="num"),
                 ui.tags.td(f"{r['rating']:+.1f}", class_="num strong"),
@@ -1061,7 +1064,7 @@ def server(input, output, session):
                         "actual net rating differs.", class_="muted small") if group == "ratings" else None,
                    seg,
                    class_="card-head col"),
-            ui.tags.table(
+            ui.div(ui.tags.table(
                 ui.tags.thead(ui.tags.tr(th("rank", "#"), th("team", "Team"), th("record", "Record"),
                                          th("rating", "Rating"), th("healthy", "Healthy"),
                                          th("luck", "3P luck", "3-point luck this season, points per 100 "
@@ -1071,7 +1074,8 @@ def server(input, output, session):
                                            for i, (k, label, tip, _) in enumerate(stat_cols)],
                                          th("out", "Injured", f"Rotation players ({ROTATION_MPG}+ minutes a game) "
                                             "listed Out or Doubtful. Sort by minutes missing."))),
-                ui.tags.tbody(*rows), class_="rank-table"),
+                ui.tags.tbody(*rows), class_="rank-table",
+                data_m="Rating|Healthy|" + ("3P luck" if group == "ratings" else stat_cols[0][1])), class_="table-scroll"),
             class_="card")
 
     # ---------------------------------------------------------------- Player Rankings page
@@ -1169,7 +1173,7 @@ def server(input, output, session):
                      " stat"), total, box, adj]
         rows = [ui.tags.tr(
             ui.tags.td(str(place[key(r)]), class_="rank"),
-            ui.tags.td(r["name"], class_="strong"),
+            ui.tags.td(r["name"], ui.span(abbr(r), class_="m-only"), class_="strong"),
             ui.tags.td(ui.div(badge({"abbr": abbr(r), "id": r["team_id"]}, "sm"), ui.span(abbr(r)),
                               class_="side-head")),
             *[ui.tags.td(format(r[k], f), class_="num" + cls) for k, _, f, _, cls in cols]) for r in data]
@@ -1191,7 +1195,8 @@ def server(input, output, session):
                    segs("rapm_span", spans, span, "Years:"),
                    segs("rapm_min", [(n, f"{n:,} {unit}") for n in choices], least, "At least:"),
                    class_="card-head col"),
-            ui.div(ui.tags.table(head, ui.tags.tbody(*rows), class_="rank-table"), class_="table-scroll")
+            ui.div(ui.tags.table(head, ui.tags.tbody(*rows), class_="rank-table",
+                                 data_m="Min|RAPM|Impact" if model else "Offense|Defense|RAPM"), class_="table-scroll")
             if data else ui.div("No players have played that much yet.", class_="empty-note"),
             class_="card")
 
@@ -1246,7 +1251,7 @@ def server(input, output, session):
             return "-" if r.get("skill") is None else f"{r['skill'] * 100:+.1f}"
         rows = [ui.tags.tr(
             ui.tags.td(str(place[key(r)]), class_="rank"),
-            ui.tags.td(r["name"], class_="strong"),
+            ui.tags.td(r["name"], ui.span(abbr(r), class_="m-only"), class_="strong"),
             ui.tags.td(ui.div(badge({"abbr": abbr(r), "id": r["team_id"]}, "sm"), ui.span(abbr(r)),
                               class_="side-head")),
             ui.tags.td(str(r["games"]), class_="num"),
@@ -1283,7 +1288,8 @@ def server(input, output, session):
                         "excluded.", class_="muted small") if view == "detail" else None,
                    views, filt,
                    class_="card-head col"),
-            ui.div(ui.tags.table(head, ui.tags.tbody(*rows), class_="rank-table" + (" grp-table" if view == "detail" else "")), class_="table-scroll"),
+            ui.div(ui.tags.table(head, ui.tags.tbody(*rows), class_="rank-table" + (" grp-table" if view == "detail" else ""),
+                                 data_m="3P%|Shot quality|3P talent" if view == "detail" else "3P%|Expected|Makes vs exp."), class_="table-scroll"),
             class_="card")
 
     def threes_detail(data, place, key, th, abbr):
@@ -1311,7 +1317,7 @@ def server(input, output, session):
                       ui.tags.th("Change", class_="stat")]
         rows = [ui.tags.tr(
             ui.tags.td(str(place[key(r)]), class_="rank"),
-            ui.tags.td(r["name"], class_="strong"),
+            ui.tags.td(r["name"], ui.span(abbr(r), class_="m-only"), class_="strong"),
             ui.tags.td(ui.div(badge({"abbr": abbr(r), "id": r["team_id"]}, "sm"), ui.span(abbr(r)),
                               class_="side-head")),
             ui.tags.td(f"{r['fg3m']}-{r['fg3a']}", class_="num"),
@@ -1446,7 +1452,7 @@ def server(input, output, session):
                      "chance: how often a player in his position has gone on to win. Past seasons are predicted "
                      "without seeing that season's vote, with the actual winner highlighted.", class_="muted"),
                 ui.output_ui("aw_rule"),
-                class_="card"),
+                class_="card aw-intro"),
             ui.output_ui("aw_body"),
             awards_method(),
         )
@@ -1557,7 +1563,7 @@ def server(input, output, session):
                 pic = ui.tags.img(src=HEADSHOT_URL.format(id=r["id"]), class_="headshot", alt="", loading="lazy",
                                   onerror="this.style.visibility='hidden'")
                 who = ui.div(pic, ui.div(ui.div(r["name"], class_="pname"),
-                                         ui.div(badge(team, "xs"), r.get("abbr", ""), class_="aw-team muted")),
+                                         ui.div(badge(team, "xs"), r.get("abbr", ""), ui.span(f"\u00B7 {r['rec']}", class_="m-only"), class_="aw-team muted")),
                              class_="aw-player")
                 cells = [ui.tags.td(str(r["rank"]), class_="rank"), ui.tags.td(who),
                          ui.tags.td(r["rec"], class_="num"), ui.tags.td(str(r["gp"]), class_="num")]
@@ -1588,7 +1594,7 @@ def server(input, output, session):
             cards.append(ui.div(
                 ui.div(ui.h2(title), class_="card-head"),
                 ui.div(ui.tags.table(ui.tags.thead(ui.tags.tr(*head)), ui.tags.tbody(*body),
-                                     class_="aw-table"), class_="aw-scroll")
+                                     class_="aw-table", data_m="Projected|" + ("Win chance" if live else "Actual")), class_="aw-scroll")
                 if rows else ui.p("No eligible players yet.", class_="muted"),
                 ui.div(*foot, class_="aw-foot") if foot else None,
                 class_="card"))

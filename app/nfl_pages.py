@@ -532,7 +532,7 @@ def register(input, output, session):
                    ui.p("Win chance: each player's chance of winning the AP award, from his EPA per play, box score, "
                         "position and team success, allowing for the games left. Pick a past season to see who "
                         "the model says should have won: it is predicted without seeing that season's vote, with the actual "
-                        "winner highlighted.", class_="muted"), class_="card"),
+                        "winner highlighted.", class_="muted"), class_="card aw-intro"),
             ui.output_ui("nfl_aw_body"), awards_method())
 
     def awards_method():
@@ -611,7 +611,8 @@ def register(input, output, session):
                 pic = ui.tags.img(src=HEADSHOT + r["pic"], class_="headshot", alt="", loading="lazy",
                                   onerror="this.style.visibility='hidden'") if r["pic"] else ui.div(class_="headshot")
                 who = ui.div(pic, ui.div(ui.div(r["name"], class_="pname"),
-                                         ui.div(badge(tm(r["team"]), "xs"), f"{r['team']} \u00B7 {r['pos']}", class_="aw-team muted")),
+                                         ui.div(badge(tm(r["team"]), "xs"), f"{r['team']} \u00B7 {r['pos']}",
+                                                ui.span(f"\u00B7 {r['rec']}", class_="m-only"), class_="aw-team muted")),
                              class_="aw-player")
                 body.append(ui.tags.tr(
                     ui.tags.td(str(r["rank"]), class_="rank"), ui.tags.td(who), ui.tags.td(r["rec"], class_="num"),
@@ -635,7 +636,8 @@ def register(input, output, session):
                                            onclick=f"Shiny.setInputValue('nfl_aw_expand', '{key}', {{priority: 'event'}})"))
             cards.append(ui.div(
                 ui.div(ui.h2(title), class_="card-head"),
-                ui.div(ui.tags.table(ui.tags.thead(ui.tags.tr(*head)), ui.tags.tbody(*body), class_="aw-table"), class_="aw-scroll")
+                ui.div(ui.tags.table(ui.tags.thead(ui.tags.tr(*head)), ui.tags.tbody(*body), class_="aw-table",
+                                     data_m=cols[0][1] + "|Win chance"), class_="aw-scroll")
                 if rows else ui.p("No eligible players yet.", class_="muted"),
                 ui.div(*foot, class_="aw-foot") if foot else None, class_="card"))
         return ui.TagList(*cards)
@@ -816,7 +818,7 @@ def register(input, output, session):
             body.append(ui.tags.tr(
                 ui.tags.td(str(place[key(r)]), class_="rank"),
                 ui.tags.td(ui.div(badge(r, "sm"), ui.span(ui.span(f"{r['city']} ", class_="city"), r["name"],
-                                                          class_="side-name"), class_="side-head")),
+                                                          ui.span(r["record"], class_="m-only"), class_="side-name"), class_="side-head")),
                 ui.tags.td(r["record"], class_="num"),
                 ui.tags.td(f"{r['net']:+.1f}", class_="num strong"),
                 ui.tags.td(f"{r['off_pts']:+.1f}", class_="num stat first grp"),
@@ -856,12 +858,13 @@ def register(input, output, session):
                         "play against league average; for defenses, positive means allowing less. Click a column "
                         "heading to sort.", class_="muted"),
                    class_="card-head col"),
-            ui.div(ui.tags.table(head, ui.tags.tbody(*body), class_="rank-table grp-table nfl-rank"), class_="table-scroll"),
+            ui.div(ui.tags.table(head, ui.tags.tbody(*body), class_="rank-table grp-table nfl-rank",
+                                 data_m="Net|Offense/Pts|Defense/Pts"), class_="table-scroll"),
             class_="card")
 
     # ---------------------------------------------------------------- team rankings: clutch view
-    def sort_table(table, rows, cols, groups, key_of):
-        """A sortable ranking table. cols: (key, label, tip, cell(row) -> td). groups: header row above."""
+    def sort_table(table, rows, cols, groups, key_of, pins):
+        """A sortable ranking table. cols: (key, label, tip, cell(row) -> td). groups: header row above. pins: columns shown on phones."""
         col, desc = clutch_sort[table]()
         key = key_of.get(col, lambda r: float("-inf") if r[col] is None else r[col])
         rows = sorted(rows, key=key, reverse=desc)
@@ -880,7 +883,8 @@ def register(input, output, session):
                        class_="grp-row"),
             ui.tags.tr(ui.tags.th("#"), *[th(k, label, tip, cls) for k, label, tip, cls, _ in cols]))
         body = [ui.tags.tr(ui.tags.td(str(place[key(r)]), class_="rank"), *[cell(r) for *_, cell in cols]) for r in rows]
-        return ui.div(ui.tags.table(head, ui.tags.tbody(*body), class_="rank-table grp-table nfl-rank"), class_="table-scroll")
+        return ui.div(ui.tags.table(head, ui.tags.tbody(*body), class_="rank-table grp-table nfl-rank",
+                                    data_m=pins), class_="table-scroll")
 
     def team_cell(abbr, name=None):
         t = tm(abbr)
@@ -952,7 +956,8 @@ def register(input, output, session):
                             "and adding it made the model's predictions worse.", class_="muted small"),
                        class_="card-head col"),
                 ui.h2(f"Teams, {c['season']}", class_="sub-head"),
-                sort_table("team", trows, tcols, [("", 3), ("Net", 2), ("Offense", 4), ("Defense", 4), ("", 1)], by_name),
+                sort_table("team", trows, tcols, [("", 3), ("Net", 2), ("Offense", 4), ("Defense", 4), ("", 1)], by_name,
+                           "Net/Total|Offense/Change|Defense/Change"),
                 class_="card"),
             ui.div(
                 ui.div(ui.h2("Quarterbacks"),
@@ -960,7 +965,8 @@ def register(input, output, session):
                             f"and each season before it {c['decay']} times the season after it (last season "
                             f"{c['decay']}, the one before {c['decay'] ** 2:.2f}, and so on).", class_="muted"),
                        class_="card-head col"),
-                sort_table("qb", c["qbs"], qcols, [("", 2), (f"Career, decayed {c['decay']}", 4), ("This season", 2)], by_name),
+                sort_table("qb", c["qbs"], qcols, [("", 2), (f"Career, decayed {c['decay']}", 4), ("This season", 2)], by_name,
+                           "|".join(f"Career, decayed {c['decay']}/{k}" for k in ("Clutch", "Other", "Change"))),
                 class_="card"))
 
     # ---------------------------------------------------------------- game simulator
