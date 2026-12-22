@@ -573,13 +573,20 @@ AWARD_METHOD = {
              "Defensive WAR, team win %, team defensive rating, blocks, steals and defensive rebounds per "
              "game, and last season's DPOY votes."),
     "roy": ("Rookies who have played at least a quarter of their team's games.",
-            "WAR, team win %, and points, rebounds, assists and steals + blocks per game."),
+            "WAR, team win %, share of games played, and points, rebounds, assists and steals + blocks "
+            "per game."),
     "smoy": ("Players who came off the bench in more than half their games.",
-             "WAR, team win %, and points, rebounds, assists and steals + blocks per game."),
+             "WAR, team win %, share of his games off the bench, share of his team's minutes, and points, "
+             "rebounds, assists and steals + blocks per game."),
     "mip": ("Players with 20+ games last season and no MVP votes last season (no MIP winner since "
             "1996-97 had any).",
-            "Change from last season in WAR, points and minutes per game, and team win %."),
+            "Change from last season in WAR, points and minutes per game, points per game against his best "
+            "past season, share of his team's minutes, team win %, and whether he has ever had MVP votes."),
 }   # columns whose first click sorts low to high
+
+
+def win_chance(p):
+    return "-" if p is None else "<1%" if p < 0.01 else ">95%" if p > 0.95 else f"{p * 100:.0f}%"
 
 
 def award_cell(r, key, fmt):
@@ -1387,10 +1394,11 @@ def server(input, output, session):
                 ui.div(ui.h1("Award Leaders"),
                        ui.input_select("aw_season", "Season", seasons, selected=cur),
                        class_="card-head aw-head"),
-                ui.p("Projected: each player's share of all ballot points if the season ended today. The shares "
-                     "add up to 100%; a unanimous winner gets 38% for MVP (10 of the 26 points on each ballot) "
-                     "and 56% for the other awards (5 of 9). Past seasons are predicted without seeing that "
-                     "season's vote, with the actual winner highlighted.", class_="muted"),
+                ui.p("Projected: each player's expected share of all ballot points in the final vote, allowing for "
+                     "how much can change in the games left. The shares add up to 100%; a unanimous winner gets 38% "
+                     "for MVP (10 of the 26 points on each ballot) and 56% for the other awards (5 of 9; before 2002-03 voters named one player, so 100%). Win "
+                     "chance: how often a player in his position has gone on to win. Past seasons are predicted "
+                     "without seeing that season's vote, with the actual winner highlighted.", class_="muted"),
                 ui.output_ui("aw_rule"),
                 class_="card"),
             ui.output_ui("aw_body"),
@@ -1420,16 +1428,20 @@ def server(input, output, session):
             ("What it predicts. ", f"Each player's share of all the ballot points cast for an award, learned "
              f"from the actual vote splits from {first} to {last}. Every player gets a score: his stats "
              "multiplied by the weights below and added up. The vote is then split among that season's "
-             "candidates by score, with a higher score getting a much bigger slice (a logistic regression "
-             "across each season's candidates). Because it is a split, the field matters: the same stat line "
-             "wins easily against weak competition and gets a small slice against strong competition."),
-            ("How the weights were set. ", f"They are the weights that best reproduce the actual votes, with "
-             f"recent seasons counting more (a season {hl} years back counts half). This picked more winners "
-             "than a straight regression on vote share for every award (MVP: the winner picked 67% of the "
-             "time vs. 53%)."),
-            ("From odds to ballots. ", "4,000 voters are simulated, each filling out a ballot from those odds "
-             "(10-7-5-3-1 points for MVP, 5-3-1 for the others). Projected is each player's average share of "
-             "the points."),
+             "candidates by score, with a higher score getting a much bigger slice. Because it is a split, "
+             "the field matters: the same stat line wins easily against weak competition and gets a small "
+             "slice against strong competition."),
+            ("From scores to ballots. ", "Each voter names players in turn, and a higher score makes a player "
+             "more likely to be named at every spot. Projected is his expected share of the points (10-7-5-3-1 "
+             "for MVP, 5-3-1 for the others; before 2002-03 voters named one player for everything but MVP)."),
+            ("How the weights were set. ", f"They are the weights whose ballots best reproduce the actual votes, "
+             f"with recent seasons counting more (a season {hl} years back counts half)."),
+            ("Early in the season. ", "Past ladders were rebuilt after 12, 29, 42, 55 and 70 games and compared "
+             "with the final votes. Early leads fade, so scores count about half as much after 12 games and in "
+             "full by the end. Win chance is set the same way: over all five awards, players given 20-35% won "
+             "27% of the time and players given 50-70% won 56%. Favorites above 95% won about 90% of the "
+             "time, so nothing higher is shown. It does not know about injuries still to come, including "
+             "ones that would leave a player short of 65 games."),
             ("Checking it. ", "Each past season on this page is predicted by a model that never saw that "
              "season's vote, so the highlighted winners are a fair test."),
             ("Inputs. ", "Box scores only, refreshed every morning. WAR estimates the wins a player adds over a "
@@ -1440,8 +1452,8 @@ def server(input, output, session):
             ui.div(ui.h2("Methodology"), class_="card-head col"),
             *[ui.p(ui.span(a, class_="strong"), b) for a, b in steps],
             ui.h3("The fitted weights"),
-            ui.p("How much one standard deviation more of each input multiplies a player's predicted share "
-                 "(before the shares are rescaled to add up to 100%). \u00D71 means no effect; below 1 "
+            ui.p("How much one standard deviation more of each input multiplies a player's odds of being named "
+                 "first on a ballot. \u00D71 means no effect; below 1 "
                  "lowers it. Bold: the strongest effects.", class_="muted"),
             ui.div(ui.tags.table(
                 ui.tags.thead(ui.tags.tr(ui.tags.th("Award"), ui.tags.th("Candidates"),
@@ -1473,6 +1485,7 @@ def server(input, output, session):
             if rows is None:
                 continue
             expanded = key in opened
+            most = 1 if key != "mvp" and int(season[:4]) < 2002 else AWARD_MAX[key]   # one-name ballots
             shown = [r for r in rows if r["rank"] <= (20 if expanded else 5) or r.get("won")]
             col, desc = sorts.get(key, ("rank", False))
             missing = float("-inf") if desc else float("inf")   # players without a value go last
@@ -1487,7 +1500,10 @@ def server(input, output, session):
                     th("gp", "GP", "Games played")]
             head += [th(k, label, tip) for k, label, _, tip in cols]
             head += [th("proj", "Projected", "Projected share of all ballot points", "num share")]
-            if not live:
+            if live:
+                head += [th("win", "Win chance", "How often a player in his position has gone on to win the award",
+                            "num strong")]
+            else:
                 head += [th("actual", "Actual", "Actual share of all ballot points", "num share")]
             body = []
             for r in shown:
@@ -1500,10 +1516,12 @@ def server(input, output, session):
                 cells = [ui.tags.td(str(r["rank"]), class_="rank"), ui.tags.td(who),
                          ui.tags.td(r["rec"], class_="num"), ui.tags.td(str(r["gp"]), class_="num")]
                 cells += [ui.tags.td(award_cell(r, k, f), class_="num") for k, _, f, _ in cols]
-                cells.append(ui.tags.td(ui.div(ui.span(class_="aw-bar", style=f"width:{min(r['proj'] / AWARD_MAX[key], 1) * 100:.0f}%"),
+                cells.append(ui.tags.td(ui.div(ui.span(class_="aw-bar", style=f"width:{min(r['proj'] / most, 1) * 100:.0f}%"),
                                                class_="aw-track"),
                                         ui.span(f"{r['proj'] * 100:.0f}%"), class_="num share"))
-                if not live:
+                if live:
+                    cells.append(ui.tags.td(win_chance(r.get("win")), class_="num strong"))
+                else:
                     cells.append(ui.tags.td(f"{r['actual'] * 100:.0f}%" if r["actual"] else "-",
                                             class_="num share strong" if r.get("won") else "num share"))
                 body.append(ui.tags.tr(*cells, class_="aw-won" if r.get("won") else None,

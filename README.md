@@ -91,8 +91,8 @@ rotation players out), **Game Simulator** (any two teams, home, away or
 neutral, back-to-backs and players out, with the spread broken down by input and a team stat
 comparison), **Historical Comparison** (any team since 1996-97 and its nearest neighbors by play
 style and success, with every stat standardized within its own season, playoff runs marked and each team's roster a click away; built by `history.py`), **Award Leaders** (MVP, DPOY, ROTY,
-6MOY and MIP ladders: projected vote share from a vote-split model fit to every award vote since
-1996-97, live with the 65-game cut, and past seasons predicted out of sample with the real winner
+6MOY and MIP ladders: projected ballot share and chance to win from a ballot model fit to every award vote
+since 1996-97, live with the 65-game cut, and past seasons predicted out of sample with the real winner
 highlighted; built by `awards.py`) and
 **About** (the model in plain words, each variable's effect per standard deviation, coefficients
 with standard errors, and the distribution of this season's errors). The NBA model is named **Grayson Alpha**.

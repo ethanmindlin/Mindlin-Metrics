@@ -8,14 +8,22 @@
                                # model -> site_data/award_model.json (home PC, once a season)
     python awards.py build     # this season's ladders -> app/data/awards.json (works in the cloud)
 
-Method (chosen from leave-one-season-out tests): a vote-split model. Within a season each candidate
-gets a score, b . x, and his projected share of the vote points is exp(score) / sum of exp(score)
-over that season's candidates, so a player's share depends on who he is up against. The b are fit
-to past voting (each player's share of the season's points), with a season 10 years older counting
-half as much. Box-score "wow" stats are z-scores within the season's candidates.
+Method (chosen from leave-one-season-out tests): a ballot model. Within a season each candidate gets a
+score, b . x. A voter names players in turn, each time with chances proportional to exp(score) among
+those not named yet, and the projected share is the expected share of ballot points (10-7-5-3-1 for
+MVP, 5-3-1 for the others). The b are fit so those expected shares match past voting, with a season 10
+years older counting half as much. Box-score "wow" stats are z-scores within the season's candidates.
 
 Every feature is a rate or a share of the team's games, so a ladder built in December uses the same
-scale as a full season: nothing grows just because more games have been played.
+scale as a full season. How much can still change is handled by CONFIDENCE: scores are scaled down
+early in the season, by the amount that made past ladders built at that point match the final vote.
+The chance to win uses the same scores: exp(k . score), shared out over the candidates.
+
+Tested leaving each season out, all five awards and 30 seasons (Dec 2026 upgrade; before -> after):
+winners picked 90 -> 94 of 149 at the end of the season, 72 -> 85 of 144 after 55 games, 62 -> 63 of 149
+after 29; error of the vote shares .123 -> .111, .132 -> .125, .148 -> .145. New inputs were picked on
+seasons before 2015-16 only. Tried and left out: more DPOY inputs (share of the team's defensive WAR,
+minutes, scoring, age: worse on 2015-16 on), age, draft pick, voter fatigue, team improvement, on-court +/-.
 """
 import json
 import re
@@ -37,10 +45,15 @@ OUT = ROOT / "app" / "data" / "awards.json"
 OUT_PAST = ROOT / "app" / "data" / "awards_past.json"
 HALF_LIFE = 10       # seasons
 SEASON_GAMES = 82
+L2 = 0.05            # ridge penalty on the weights
+CONTENDERS = 35      # players per season who count in the fit, besides those with votes
 MIN_GAMES = 65       # award eligibility from 2023-24: 20+ minute games, plus up to two of 15-20 minutes
 INJURY_GAMES = 62    # ...or 62 and a season-ending injury, so past voting includes some 62-64 players
 RULE_FROM = 2023
 RULE_AWARDS = {"mvp", "dpoy", "smoy", "mip"}   # not Rookie of the Year
+# (games played, factor on the scores for vote shares, for the chance to win); 0 at 0 games is assumed
+CONFIDENCE = np.array([[0, 0, 0], [12, .50, .56], [29, .68, .79], [42, .76, .89], [55, .86, .96], [70, .97, 1.07],
+                       [82, .97, 1.11]])
 BALLOT = {"mvp": [10, 7, 5, 3, 1], "dpoy": [5, 3, 1], "roy": [5, 3, 1], "smoy": [5, 3, 1], "mip": [5, 3, 1]}
 LADDER = 20
 FIRST = 1996
@@ -296,17 +309,20 @@ DEF_BOX = ["blk_pg_z", "stl_pg_z", "dreb_pg_z"]
 FEATURES = {
     "mvp": ["war", "win_pct", "avail"] + BOX,
     "dpoy": ["dwar", "win_pct", "team_drtg_rel", "dpoy_share_prev"] + DEF_BOX,
-    "roy": ["war", "win_pct"] + BOX,
-    "smoy": ["war", "win_pct"] + BOX,
-    "mip": ["war_chg", "pts_pg_chg", "mpg_chg", "win_pct"],
+    "roy": ["war", "win_pct", "avail"] + BOX,
+    "smoy": ["war", "win_pct", "bench_frac", "min_share"] + BOX,
+    "mip": ["war_chg", "pts_pg_chg", "pts_pg_up", "mpg_chg", "min_share", "win_pct", "mvp_ever"],
 }
 LABELS = {"war": "WAR", "win_pct": "Team win %", "avail": "Games available", "pts_pg_z": "Points (z)",
           "reb_pg_z": "Rebounds (z)", "ast_pg_z": "Assists (z)", "stocks_pg_z": "Steals + blocks (z)",
           "dwar": "Defensive WAR", "team_drtg_rel": "Team def. rating vs. league",
           "dpoy_share_prev": "Last season's DPOY share", "blk_pg_z": "Blocks (z)", "stl_pg_z": "Steals (z)",
           "dreb_pg_z": "Defensive rebounds (z)", "war_chg": "Change in WAR", "pts_pg_chg": "Change in points",
-          "mpg_chg": "Change in minutes", "mvp_share_prev": "Last season's MVP share"}
-PREV_COLS = ["pts_pg", "mpg", "war", "bpm", "dbpm", "gp", "dpoy_share", "mvp_share"]
+          "mpg_chg": "Change in minutes", "mvp_share_prev": "Last season's MVP share",
+          "bench_frac": "Share of games off the bench", "min_share": "Share of team minutes",
+          "pts_pg_up": "Points vs. best past season", "mvp_ever": "Ever had MVP votes"}
+PREV_COLS = ["pts_pg", "mpg", "war", "bpm", "dbpm", "gp", "dpoy_share", "mvp_share",
+             "pts_pg_best", "mvp_ever"]   # the last two: over his career through that season
 PRIOR_MIN = 400      # minutes of weight on last season's BPM (steadies the early-season numbers)
 
 
@@ -327,7 +343,21 @@ def add_prev(f, prev):
     f["dwar"] = WINS_PER_POINT * (f.dbpm - REPLACEMENT / 2) * f.min_share
     for c in ["pts_pg", "mpg", "war", "bpm"]:
         f[c + "_chg"] = f[c] - f[c + "_prev"]
+    f["pts_pg_up"] = f.pts_pg - f.pts_pg_best_prev
+    f["mvp_ever"] = f.mvp_ever_prev.fillna(0.0)
+    if "bench_gp" in f:
+        f["bench_frac"] = f.bench_gp / f.gp.clip(lower=1)
     return f
+
+
+def add_career(df):
+    """Each player's best points per game (20+ game seasons) and whether he has had MVP votes, through
+    each season."""
+    df = df.sort_values("season", kind="stable").copy()
+    best = df.pts_pg.where(df.gp >= 20)
+    df["pts_pg_best"] = best.groupby(df.player_id).cummax().groupby(df.player_id).ffill()
+    df["mvp_ever"] = (df.mvp_share > 0).astype(float).groupby(df.player_id).cummax()
+    return df
 
 
 def counted_games(f):
@@ -359,7 +389,49 @@ def prepare(award, d, live=False):
     return d
 
 
-def fit_softmax(X, y, seasons, w, l2=1e-3):
+def ballot(award, season):
+    """Points for each place on that season's ballot. Before 2002-03 only the MVP ballot had more than one name."""
+    pts = np.zeros(5)
+    k = BALLOT[award] if award == "mvp" or season_start(season) >= 2002 else [1]
+    pts[:len(k)] = k
+    return pts
+
+
+# A voter naming players in turn with chances p is a race: player i finishes at a random (exponential) time
+# with rate p_i, and places go in order of finish. Expected points then need one integral over time.
+# MAX_GAP keeps a runaway favorite from pushing everyone else past the end of the time grid.
+MAX_GAP = 18.0
+RACE_T = np.exp(np.linspace(np.log(2e-3), np.log(2e10), 56))
+RACE_DT = RACE_T * np.log(RACE_T[1] / RACE_T[0])
+
+
+def ballot_share(s, pts):
+    """Expected share of all ballot points for players with scores s (..., players); pts (..., places).
+    Players with a score of -inf are padding."""
+    s = np.asarray(s, float)
+    p = np.where(np.isfinite(s), np.exp(np.maximum(s - s.max(-1, keepdims=True), -MAX_GAP)), 0.0)
+    p /= p.sum(-1, keepdims=True)
+    e = np.exp(-p[..., None, :] * RACE_T[:, None])     # chance he has not finished by each time
+    n, places = p.shape[-1], pts.shape[-1]
+    first = np.zeros(e.shape[:-1] + (n, places))       # chances that 0, 1, 2.. of the players before i have finished
+    first[..., 0, 0] = 1.0
+    for i in range(1, n):
+        x, prev = e[..., i - 1, None], first[..., i - 1, :]
+        first[..., i, :] = prev * x
+        first[..., i, 1:] += prev[..., :-1] * (1 - x)
+    rest = np.broadcast_to(np.asarray(pts, float)[..., None, :], e.shape[:-1] + (places,)).copy()
+    q = np.zeros(p.shape)
+    for i in range(n - 1, -1, -1):                     # rest: expected points given how many already finished
+        x = e[..., i]
+        q[..., i] = p[..., i] * (x * (first[..., i, :] * rest).sum(-1) @ RACE_DT)
+        nxt = rest * x[..., None]
+        nxt[..., :-1] += rest[..., 1:] * (1 - x[..., None])
+        rest = nxt
+    return q / q.sum(-1, keepdims=True)
+
+
+def fit_softmax(X, y, seasons, w, l2):
+    """Plain vote split, share ~ exp(score): the starting point for fit_ballot."""
     from scipy.optimize import minimize
     groups = [np.where(seasons == s)[0] for s in np.unique(seasons)]
 
@@ -375,42 +447,63 @@ def fit_softmax(X, y, seasons, w, l2=1e-3):
     return minimize(nll, np.zeros(X.shape[1]), jac=True, method="L-BFGS-B").x
 
 
-def train(award, d):
-    """Standardization and weights from these seasons."""
+def fit_ballot(award, X, y, seasons, w, l2, start):
+    """Weights whose expected ballot shares best match the vote shares y (cross-entropy, by season)."""
+    from scipy.optimize import minimize
+    score0, ss = X @ start, np.unique(seasons)
+    rows = []
+    for s in ss:    # the contenders and everyone with votes; the rest get next to nothing
+        g = np.where(seasons == s)[0]
+        g = g[np.argsort(-score0[g])]
+        rows.append(np.r_[g[:CONTENDERS], [i for i in g[CONTENDERS:] if y[i] > 0]].astype(int))
+    n = max(map(len, rows))
+    idx = np.array([np.r_[r, np.full(n - len(r), -1)] for r in rows])
+    real = idx >= 0
+    Xs, ys = X[idx], np.where(real, y[idx], 0.0)
+    ws, pts = np.array([w[r[0]] for r in rows]), np.array([ballot(award, s) for s in ss])
+    step = 1e-4
+
+    def loss(b):
+        bs = np.vstack([b, b + step * np.eye(len(b))])           # b, then each weight nudged in turn
+        s = np.where(real, np.einsum("snk,bk->bsn", Xs, bs), -np.inf)
+        q = ballot_share(s, np.broadcast_to(pts, (len(bs),) + pts.shape))
+        v = -(ws * (ys * np.log(q + 1e-12)).sum(-1)).sum(-1) + l2 * (bs ** 2).sum(-1)
+        return v[0], (v[1:] - v[0]) / step
+    return minimize(loss, start, jac=True, method="L-BFGS-B", options={"maxiter": 60, "ftol": 1e-7}).x
+
+
+def train(award, d, start=None):
+    """Standardization and weights from these seasons. start: weights to begin the search from."""
     d = d[d.groupby("season")[f"{award}_share"].transform("sum") > 0]
     X = d[FEATURES[award]].to_numpy(float)
     mu, sd = X.mean(0), X.std(0)
     y = (d[f"{award}_share"] / d.groupby("season")[f"{award}_share"].transform("sum")).to_numpy()
     yr = d.season.str[:4].astype(int)
     w = 0.5 ** ((yr.max() - yr) / HALF_LIFE).to_numpy()
-    b = fit_softmax((X - mu) / sd, y, d.season.to_numpy(), w)
+    X, seasons = (X - mu) / sd, d.season.to_numpy()
+    if start is None:
+        start = fit_softmax(X, y, seasons, w, L2)
+    b = fit_ballot(award, X, y, seasons, w, L2, np.asarray(start))
     return {"features": FEATURES[award], "mean": mu.tolist(), "sd": sd.tolist(), "coef": b.tolist()}
 
 
 def score(model, d):
-    """Projected share of the season's vote points for each candidate in d (one season)."""
+    """Each candidate's score (d: one season)."""
     X = (d[model["features"]].to_numpy(float) - np.array(model["mean"])) / np.array(model["sd"])
-    s = X @ np.array(model["coef"])
-    e = np.exp(s - s.max())
-    return e / e.sum()
+    return X @ np.array(model["coef"])
 
 
-def vote_share(p, award, n=4000):
-    """Expected share of all ballot points if each voter fills a ballot by drawing players in turn with
-    chances p. The shares of a season's players add up to 1; a unanimous winner gets the first-place
-    points over the points on a ballot (10 of 26 for MVP, 5 of 9 for the others)."""
-    pts = np.array(BALLOT[award], float)
-    k = min(len(pts), len(p))
-    keys = np.log(np.asarray(p) + 1e-300) + np.random.default_rng(0).gumbel(size=(n, len(p)))
-    order = np.argsort(-keys, axis=1)[:, :k]
-    tot = np.zeros(len(p))
-    for j in range(k):
-        np.add.at(tot, order[:, j], pts[j])
-    return tot / n / pts.sum()
+def project(s, award, season, games=SEASON_GAMES):
+    """Projected share of the final ballot points and chance to win, from scores built after `games` games."""
+    k_share, k_win = (np.interp(games, CONFIDENCE[:, 0], CONFIDENCE[:, i]) for i in (1, 2))
+    s = np.asarray(s) - np.max(s)
+    win = np.exp(k_win * s)
+    return ballot_share(k_share * s, ballot(award, season)), win / win.sum()
 
 
-def ladder_rows(award, d, share, actual=None):
-    d = d.assign(proj=vote_share(share, award))
+def ladder_rows(award, d, s, season, games=SEASON_GAMES, actual=None):
+    proj, win = project(s, award, season, games)
+    d = d.assign(proj=proj, win=win)
     if actual is not None:
         d = d.assign(actual=actual)
     d = d.sort_values("proj", ascending=False).reset_index(drop=True)
@@ -421,12 +514,13 @@ def ladder_rows(award, d, share, actual=None):
     out = []
     for _, r in keep.iterrows():
         row = {"id": int(r.player_id), "name": r["name"], "team_id": int(r.team_id), "rank": int(r["rank"]),
-               "rec": f"{int(r.team_w)}-{int(r.team_l)}", "gp": int(r.gp), "proj": round(float(r.proj), 4)}
+               "rec": f"{int(r.team_w)}-{int(r.team_l)}", "gp": int(r.gp), "proj": round(float(r.proj), 4),
+               "win": round(float(r.win), 4)}
         for k in ["mpg", "pts_pg", "reb_pg", "ast_pg", "stl_pg", "blk_pg", "dreb_pg", "stocks_pg", "ts", "bpm",
                   "dbpm", "war", "dwar", "team_drtg_rel", "win_pct"]:
             row[k] = round(float(r[k]), 3)
         if award == "mip":
-            for k in ["pts_pg_chg", "mpg_chg", "war_chg", "pts_pg_prev"]:
+            for k in ["pts_pg_chg", "mpg_chg", "war_chg", "pts_pg_prev", "pts_pg_up"]:
                 row[k] = round(float(r[k]), 3)
         if award == "smoy":
             row["bench_gp"] = int(r.bench_gp)
@@ -455,7 +549,7 @@ def attach_teams(rows, season, names):
 
 
 def fit():
-    df = pd.read_csv(PROCESSED / "award_players.csv")
+    df = add_career(pd.read_csv(PROCESSED / "award_players.csv"))
     prev = df.assign(season=df.season.map(lambda s: season_str(season_start(s) + 1)))
     parts = []
     for s, f in df.groupby("season"):
@@ -467,11 +561,12 @@ def fit():
         d = prepare(award, df)
         models[award] = train(award, d)
         for s in sorted(d.season.unique()):
-            m = train(award, d[d.season != s])          # out of sample: this season's votes unseen
+            m = train(award, d[d.season != s], models[award]["coef"])   # out of sample: this season's votes unseen
             te = d[d.season == s]
             # basketball-reference's share is points / maximum points; as a share of all ballot points:
-            actual = te[f"{award}_share"].to_numpy() * BALLOT[award][0] / sum(BALLOT[award])
-            rows = attach_teams(ladder_rows(award, te, score(m, te), actual), s, names)
+            pts = ballot(award, s)
+            actual = te[f"{award}_share"].to_numpy() * pts[0] / pts.sum()
+            rows = attach_teams(ladder_rows(award, te, score(m, te), s, actual=actual), s, names)
             past.setdefault(s, {})[award] = rows
         done = [s for s in past if award in past[s]]
         hits = sum(next(r for r in past[s][award] if r["rank"] == 1)["won"] for s in done)
@@ -509,11 +604,12 @@ def build():
     # each award's fitted weights (per standard deviation of the input), for the page's methodology
     weights = {a: sorted(([LABELS[k], round(c, 3)] for k, c in zip(m["features"], m["coef"])), key=lambda x: -abs(x[1]))
                for a, m in spec["models"].items()}
+    games = float(f.groupby("team_id").team_games.max().median())   # played by a typical team
     out = {"season": CURRENT_SEASON, "games": int(lg.GAME_ID.nunique()), "awards": {}, "weights": weights,
            "half_life": spec["half_life"], "fit_seasons": spec["seasons"]}
     for award in AWARDS:
         d = prepare(award, f, live=True)
-        rows = ladder_rows(award, d, score(spec["models"][award], d)) if len(d) else []
+        rows = ladder_rows(award, d, score(spec["models"][award], d), CURRENT_SEASON, games) if len(d) else []
         out["awards"][award] = attach_teams(rows, CURRENT_SEASON, names)
     OUT.write_text(json.dumps(out, separators=(",", ":")), encoding="utf-8")
     print("awards:", {a: r[0]["name"] for a, r in out["awards"].items() if r})
