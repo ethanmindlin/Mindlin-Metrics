@@ -9,11 +9,12 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 import polars as pl
 
-from nfl.config import RAW
+from nfl.config import RAW, ROOT
 from nfl.features import TEAM_FIX
 
 FIRST = 1999
 FOLDER = RAW / "award_stats"
+ALL_PROS = ROOT / "site_data" / "nfl_all_pros.csv"     # defenders on the AP All-Pro teams since 1996
 SUM = ["completions", "attempts", "passing_yards", "passing_tds", "passing_interceptions", "sacks_suffered", "passing_epa",
        "carries", "rushing_yards", "rushing_tds", "rushing_epa", "receptions", "targets", "receiving_yards",
        "receiving_tds", "receiving_epa", "fumbles_lost_total", "special_teams_tds", "def_tackles_solo",
@@ -78,6 +79,13 @@ def positions(week):
                     .when(p.is_in(["CB", "DB", "S", "FS", "SS", "SAF"])).then(pl.lit("DB")))
 
 
+def reputation():
+    """All-Pro selections in the three seasons before each one: 1 for the first team, half for the second."""
+    a = pl.read_csv(ALL_PROS).select("player_id", "season", ap=pl.when(pl.col("team") == 1).then(1.0).otherwise(0.5))
+    return pl.concat([a.with_columns(pl.col("season") + k) for k in (1, 2, 3)]).group_by("season", "player_id").agg(
+        all_pro=pl.col("ap").sum()).with_columns(pl.col("season").cast(pl.Int32))
+
+
 def latest_season():
     """The last season with a finished regular-season game."""
     s = pl.read_parquet(RAW / "schedules" / "all.parquet")
@@ -132,7 +140,8 @@ def build(week, through=99):
         "sacks_z": "def_sacks_p", "ints_z": "def_interceptions_p", "pd_z": "def_pass_defended_p", "ff_z": "def_fumbles_forced_p",
         "dtd_z": "def_tds_p", "tackles_z": "tackles_p"}.items()})
     d = d.with_columns(**{f"is_{x.lower()}": (c("pos") == x).cast(pl.Float64) for x in OFFENSE + DEFENSE})
-    return d.sort("season", "player_id")
+    d = d.with_columns(c("season").cast(pl.Int32)).join(reputation(), on=["season", "player_id"], how="left")
+    return d.with_columns(c("all_pro").fill_null(0)).sort("season", "player_id")
 
 
 def side_z(c, k, offense):

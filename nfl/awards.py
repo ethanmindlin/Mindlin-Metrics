@@ -5,7 +5,7 @@ EPA per play, box-score stats and team success), and his chance of winning is ex
 season's candidates. b is fit to the AP winners since 1999. The MVP's share of the vote is known too, so a close
 MVP race counts as evidence for the field as well as the winner; for the other awards only the winner is used.
 
-    python -m nfl.awards fit      yearly, after the awards: read any new winners, refit, rebuild past seasons
+    python -m nfl.awards fit      yearly, after the awards: read new winners and All-Pros, refit, rebuild past seasons
                                   -> site_data/nfl_award_model.json, app/data/nfl/awards_past.json
     python -m nfl.awards build    every update: this season's ladders with the saved weights
                                   -> app/data/nfl/awards.json
@@ -45,7 +45,7 @@ DEF = [("sacks_z", "Sacks"), ("ints_z", "Interceptions"), ("pd_z", "Passes defen
 AWARDS = {   # inputs and ridge penalty
     "mvp": (POS_OFF + OFF, 0.1),
     "opoy": (POS_OFF + OFF + [("big", "Scrimmage yards past a 1,500 pace")], 0.1),
-    "dpoy": (POS_DEF + DEF, 1.0),
+    "dpoy": (POS_DEF + DEF + [("all_pro", "All-Pro teams, last 3 seasons")], 1.0),
     "oroy": (POS_OFF + OFF, 0.1),
     "droy": (POS_DEF + DEF + [("pick", "Draft position")], 0.5),
 }
@@ -56,18 +56,31 @@ WIKI = {"mvp": ("AP_NFL_Most_Valuable_Player", 0), "opoy": ("AP_NFL_Offensive_Pl
         "droy": ("AP_NFL_Offensive_Rookie_of_the_Year", 1)}     # page, which of its season tables
 
 
-# ---------------------------------------------------------------- winners
+# Wikipedia's name -> nflverse's, where they differ
+ALIAS = {"Patrick Surtain II": "Pat Surtain", "Darius Leonard": "Shaquille Leonard"}
+
+
+# ---------------------------------------------------------------- winners and All-Pros
 
 def key(name):
     name = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower()
     return re.sub(r"[^a-z]", "", re.sub(r"\s+(jr|sr|ii|iii|iv)\.?$", "", name))
 
 
+def wiki(page):
+    req = urllib.request.Request(f"https://en.wikipedia.org/wiki/{page}", headers={"User-Agent": "nfl-award-winners/1.0"})
+    return urllib.request.urlopen(req, timeout=60).read().decode("utf-8")
+
+
+def clean(x, gap=""):
+    """Text of a piece of HTML, tags replaced by gap."""
+    x = re.sub(r"<[^>]+>", gap, re.sub(r"<(style|sup).*?</\1>", "", x, flags=re.S))
+    return re.sub(r"\s+", " ", html.unescape(x)).strip()
+
+
 def wiki_winner(page, table, season):
     """(name, vote share or None) of a season's winner from Wikipedia's list."""
-    req = urllib.request.Request(f"https://en.wikipedia.org/wiki/{page}", headers={"User-Agent": "nfl-award-winners/1.0"})
-    text = urllib.request.urlopen(req, timeout=60).read().decode("utf-8")
-    clean = lambda x: re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", re.sub(r"<(style|sup).*?</\1>", "", x, flags=re.S)))).strip()
+    text = wiki(page)
     tables = []
     for t in re.findall(r"<table[^>]*wikitable.*?</table>", text, re.S):
         rows = [[clean(x) for x in re.findall(r"<t[hd][^>]*>(.*?)</t[hd]>", r, re.S)] for r in re.findall(r"<tr.*?</tr>", t, re.S)]
@@ -78,6 +91,53 @@ def wiki_winner(page, table, season):
         raise ValueError("not listed on Wikipedia yet")
     votes = next((re.match(r"([\d.]+) ?of (\d+)", x.replace("+1⁄2", ".5")) for x in row[2:] if re.match(r"[\d.+⁄]+ ?of \d+", x)), None)
     return re.sub(r"\s*(\(\d+\)|[\^†‡*#§]+)$", "", row[1]), round(float(votes[1]) / float(votes[2]), 3) if votes else None
+
+
+def all_pros(season):
+    """[(name, 1 or 2)]: the AP's first- and second-team defenders, from Wikipedia."""
+    text = wiki(f"{season}_All-Pro_Team")
+    label = r"^((Free|Strong|Inside|Outside|Middle|Left|Right|Edge|Interior|Defensive|Slot|Flex) )*" \
+            r"(Cornerback|Safety|Linebacker|End|Tackle|Back|Rusher|Lineman) "
+    found = {}
+    for t in re.findall(r"<table.*?</table>", text, re.S):
+        t = clean(t, " ")
+        if "First team" not in t or not re.search("cornerback", t, re.I):
+            continue
+        for name, picks in re.findall(r"([A-Z][\w.'’\-]*(?: [A-Z][\w.'’\-]*)+) ?, [^()]+? ?\(([^)]*)\)", t):
+            picks = [x.strip() for x in picks.split(",")]
+            team = 1 if any(re.fullmatch(r"AP(-?1)?(-?t)?", x) for x in picks) else 2 if any(re.match(r"AP-?2", x) for x in picks) else 0
+            if team:
+                name = re.sub(label, "", name, flags=re.I)
+                found[name] = min(team, found.get(name, 2))
+    return list(found.items())
+
+
+def add_all_pros(d, season):
+    """Add a finished season's All-Pro defenders if they are missing (they feed the next three seasons' DPOY model)."""
+    with D.ALL_PROS.open(encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    if any(int(r["season"]) == season for r in rows):
+        return
+    try:
+        picks = all_pros(season)
+        if not 18 <= len(picks) <= 40:
+            raise ValueError(f"{len(picks)} defenders read, about 24 expected")
+        defenders = d.filter(pl.col("season") == season, ~pl.col("pos").is_in(D.OFFENSE)).sort("games", descending=True)
+        ids = {}
+        for i, n in zip(defenders["player_id"], defenders["name"]):
+            ids.setdefault(key(n), i)
+        missing = [n for n, _ in picks if key(ALIAS.get(n, n)) not in ids]
+        if len(missing) > 3:
+            raise ValueError("no stats found for " + ", ".join(missing))
+        new = [{"season": season, "team": t, "player": n, "player_id": ids[key(ALIAS.get(n, n))]} for n, t in picks if n not in missing]
+    except Exception as e:      # noqa: BLE001 - the models still work without the newest season
+        print(f"no {season} All-Pros added ({type(e).__name__}: {e}); add them to {D.ALL_PROS.name} by hand", flush=True)
+        return
+    with D.ALL_PROS.open("w", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, list(new[0]), lineterminator="\n")
+        w.writeheader()
+        w.writerows(rows + new)
+    print(f"added {len(new)} All-Pro defenders for {season}" + (f"; not found: {', '.join(missing)}" if missing else ""), flush=True)
 
 
 def read_winners():
@@ -94,6 +154,7 @@ def add_winners(d, season):
     try:
         for a, (page, table) in WIKI.items():
             name, share = wiki_winner(page, table, season)
+            name = ALIAS.get(name, name)
             p = pool(a, d.filter(pl.col("season") == season))
             hit = [i for i, x in zip(p["player_id"], p["name"]) if key(x) == key(name)]
             if len(hit) != 1:
@@ -208,6 +269,8 @@ def ladder(award, p, chance, won=None):
         out = {"rank": rank, "id": r["player_id"], "name": r["name"], "team": r["team"], "pos": r["pos"], "gp": r["games"],
                "rec": f"{r['w']}-{r['l']}" + (f"-{r['t']}" if r["t"] else ""), "win_pct": round(r["win_pct"], 3),
                "pic": (r["headshot"] or "").removeprefix("https://static.www.nfl.com/image/"), "chance": round(float(chance[i]), 4)}
+        if award == "dpoy":
+            out["all_pro"] = r["all_pro"]
         out.update({k: round(r[k], 3 if k in ("epa_play", "def_epa") else 1) for k in SHOW[side]})
         if w:
             out["won"] = True
@@ -224,6 +287,7 @@ def fit():
     # a season is finished once every team has played its full schedule
     if d.filter(pl.col("season") == season)["team_games"].min() >= 16:
         add_winners(d, season)
+        add_all_pros(d, season)
     winners = read_winners()
     last = max(int(r["season"]) for r in winners)
     d = d.filter(pl.col("season") <= last)

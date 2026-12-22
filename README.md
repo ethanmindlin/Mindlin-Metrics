@@ -197,6 +197,6 @@ It counts runs and dropbacks with EPA and leaves out two-point tries.
 over that season's candidates, on position dummies, EPA per play, box-score stats and team success, from
 `nfl/award_data.py` (player-seasons since 1999, cached in `data/nfl/raw/award_stats/`). It is fit to the AP winners in
 `site_data/nfl_award_winners.csv`; each past season is predicted by a model that never saw it. The February
-refit reads the new winners from Wikipedia; if it can't, it says so and they need adding to that file by hand.
+refit reads the new winners and All-Pro defenders (`site_data/nfl_all_pros.csv`, an input for DPOY) from Wikipedia; if it can't, it says so and they need adding to those files by hand.
 
 nflverse data is licensed CC-BY 4.0.

@@ -54,7 +54,7 @@ _DEF = [("def_sacks", "SACK", "1", "Sacks"), ("def_interceptions", "INT", "0", "
         ("def_epa", "Team D", "+3", "Team EPA per play allowed (negative is better)")]
 AWARDS = [("mvp", "Most Valuable Player", _OFF, "Regulars at QB, RB, WR and TE."),
           ("opoy", "Offensive Player of the Year", _OFF, "Same as MVP."),
-          ("dpoy", "Defensive Player of the Year", _DEF, "Defenders who have played 60% of their team's games, with regular production."),
+          ("dpoy", "Defensive Player of the Year", [*_DEF, ("all_pro", "All-Pro", "1", "All-Pro teams in the three seasons before (second team counts half)")], "Defenders who have played 60% of their team's games, with regular production."),
           ("oroy", "Offensive Rookie of the Year", _OFF, "Rookies at QB, RB, WR and TE with 5+ plays per team game."),
           ("droy", "Defensive Rookie of the Year", _DEF, "Rookie defenders who have played half their team's games.")]
 AWARD_ASC = {"rank", "turnovers", "def_epa"}     # columns whose first click sorts low to high
@@ -557,11 +557,13 @@ def register(input, output, session):
              f"Recent seasons count more (a season {now['half_life']} years back counts half)."),
             ("Inputs. ", "EPA per play, yards, touchdowns and turnovers are measured against that season's regulars at the "
              "same position; defensive stats against all regular defenders. Totals are on a 17-game pace, so missed games "
-             "cost a player. Position dummies are measured against wide receivers on offense and linebackers on defense."),
+             "cost a player. Position dummies are measured against wide receivers on offense and linebackers on defense. "
+             "Defensive Player of the Year also counts All-Pro teams from the three seasons before (second team half): "
+             "voters favor established names, and box scores miss a lot of what defenders do."),
             ("During the season. ", "Past seasons were rebuilt as they stood every two weeks. Early leads fade, so scores count "
              "about a third as much after two weeks and in full by the end. Favorites were also winning less often than "
              "their scores implied, so chances above 50% are trimmed."),
-            ("What it misses. ", "Injuries still to come, blocking, coverage that keeps the ball away, reputation and "
+            ("What it misses. ", "Injuries still to come, blocking, coverage that keeps the ball away, and "
              "storylines. Defensive Player of the Year is the hardest to call."),
         ]
         return ui.div(
