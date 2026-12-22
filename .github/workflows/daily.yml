@@ -6,6 +6,9 @@ name: daily-update
 
 on:
   schedule:
+    # GitHub has started these 4 to 8 hours late (Dec 2026), so the first is set for right after the last
+    # games end; the second picks up anything that wasn't posted yet
+    - cron: "43 7 * * *"    # 2:43 a.m. ET (3:43 during daylight time)
     - cron: "17 13 * * *"   # 8:17 a.m. ET (9:17 during daylight time); off the busy top of the hour
   workflow_dispatch:
 
