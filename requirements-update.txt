@@ -3,4 +3,6 @@ nba_api>=1.10
 numpy
 pandas>=2.2
 pdfplumber
+pyarrow
 requests
+scipy

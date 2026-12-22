@@ -15,6 +15,7 @@ import json
 import numpy as np
 import pandas as pd
 
+import nba_rapm
 from config import ALL_SEASONS, CURRENT_SEASON, PROCESSED, RAW, ROOT, SEASONS, season_start
 
 # --- tunable settings -------------------------------------------------------
@@ -551,7 +552,7 @@ def player_frame(season, t, lg_pps):
     return p
 
 
-def player_features(t, p, prior_val):
+def player_features(t, p, prior_val, season):
     """Inactive impact, addback and roster strength per team-game; final values for next season."""
     tg = t[["game_id", "team_id", "date", "team_idx"]].copy()
     net_raw = t["net_raw"]
@@ -577,6 +578,9 @@ def player_features(t, p, prior_val):
     snap["bpm"] = snap.raw + adj
     prior = snap.player_id.map(prior_val).fillna(REPLACEMENT)
     snap["value"] = (snap.bpm * snap.c_min + prior * PLAYER_PRIOR_MIN) / (snap.c_min + PLAYER_PRIOR_MIN)
+    snap["box"] = snap["value"]
+    if season in SEASONS:   # move each box-score value by what his lineups' results support (nba_rapm.py)
+        snap["value"] = nba_rapm.adjust(snap, season, prior_val)
 
     played = set(zip(p.game_id, p.player_id))
     snap["played"] = [(g, pl) in played for g, pl in zip(snap.game_id, snap.player_id)]
@@ -672,7 +676,7 @@ def season_features(season, priors, synthetic_date=None, rookie=None):
         feats.append(sos_adjnet(t, prior_net)[["sos", "adjnet"]])
     feats.append(standings_features(t, season, current=season == CURRENT_SEASON)[
         ["eliminated", "tank", "race", "secure"]])
-    pf, finals, snap = player_features(t, p, player_prior)
+    pf, finals, snap = player_features(t, p, player_prior, season)
     bpm_state_new = bpm_state_next(bpm_state, finals, season_start(season), rookie)
     player_prior_next = bpm_prior_values(bpm_state_new, season_start(season) + 1)
     feats.append(pf)

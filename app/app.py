@@ -46,11 +46,14 @@ RANK_GROUPS = {
 RANK_STAT_KEYS = [k for _, cols in RANK_GROUPS.values() for k, *_ in cols]
 RANK_ASC = {"team", "drtg", "tov_pct"}   # columns whose first click sorts low to high
 LUCK_ADJ = {"ortg", "drtg", "net"}       # Ratings columns taken from rankings.json season_x
+RAPM_ASC = {"name", "team"}               # RAPM Leaders columns whose first click sorts low to high
+RAPM_MIN = [100, 250, 500, 750]          # minimum-minutes choices on the RAPM Leaders page
 THREES_ASC = {"name", "team"}            # 3P Shooting columns whose first click sorts low to high
 THREES_MIN = [25, 50, 100, 200]          # minimum-attempt choices on the 3P Shooting page
 TALENT_TIP = "Points of 3P% above the league make rate on the same shots"
 CLUTCH_ASC = {"team", "drtg_clutch", "drtg_other", "drtg_change"}   # same, for the clutch table
-PAGES = [("games", "Games Today"), ("rankings", "Power Rankings"), ("threes", "3P Shooting"),
+PAGES = [("games", "Games Today"), ("rankings", "Power Rankings"), ("rapm", "RAPM Leaders"),
+         ("threes", "3P Shooting"),
          ("sim", "Game Simulator"),
          ("history", "Historical Comparison"), ("awards", "Award Leaders"), ("about", "About")]
 TEAM_COLORS = {
@@ -205,7 +208,7 @@ def player_label(p):
     worth_txt = f", worth {worth:+.1f} pts" if worth is not None else ""
     return ui.span(ui.span(p["name"], class_="pname"), chip,
                    ui.span(usage + worth_txt, class_="muted",
-                           title=f"Box-score value {p['value']:+.1f} per 100 possessions (0 = average player, "
+                           title=f"Player value {p['value']:+.1f} per 100 possessions (0 = average player, "
                                  "-2 = replacement level). Worth = how much the projected margin moves "
                                  "if he plays instead of sitting."),
                    played, class_="plabel")
@@ -281,7 +284,8 @@ FEATURES = [
      "and this season, regressed toward the league average."),
     ("rvor_edge", "Roster strength",
      "Each available player's box-score value above a replacement-level player, weighted by the minutes "
-     "he's expected to play. Injuries lower it. A player's value blends this season's box-score value with "
+     "he's expected to play. Injuries lower it. A player's value starts from his box score and moves with how his teams do with him on the floor "
+     "(adjusted plus-minus). The box-score part blends this season with "
      "a prior from his past seasons (each one back counting half as much, adjusted for age: players "
      "improve through about their fifth season and decline after their tenth)."),
     ("home_court", "Home court", "1 when the home team is at home, 0 at a neutral site."),
@@ -636,6 +640,10 @@ def server(input, output, session):
     def threes():
         return json.loads((DATA / "threes.json").read_text(encoding="utf-8"))
 
+    @reactive.file_reader(DATA / "rapm.json", interval_secs=600)
+    def rapm():
+        return json.loads((DATA / "rapm.json").read_text(encoding="utf-8"))
+
     @reactive.file_reader(DATA / "clutch.json", interval_secs=600)
     def clutch():
         return json.loads((DATA / "clutch.json").read_text(encoding="utf-8"))
@@ -748,7 +756,7 @@ def server(input, output, session):
     def page():
         if sport() == "NFL":
             return nfl_page()
-        return {"games": games_page, "rankings": rankings_page, "threes": threes_page, "sim": sim_page,
+        return {"games": games_page, "rankings": rankings_page, "rapm": rapm_page, "threes": threes_page, "sim": sim_page,
                 "history": history_page,
                 "awards": awards_page, "about": about_page}[current_page()]()
 
@@ -1054,6 +1062,80 @@ def server(input, output, session):
                                          th("out", "Injured", f"Rotation players ({ROTATION_MPG}+ minutes a game) "
                                             "listed Out or Doubtful. Sort by minutes missing."))),
                 ui.tags.tbody(*rows), class_="rank-table"),
+            class_="card")
+
+    # ---------------------------------------------------------------- RAPM leaders page
+    rapm_sort = reactive.value(("rapm", True))
+    rapm_min = reactive.value(None)   # None: the highest choice at least 100 players meet
+
+    @reactive.effect
+    @reactive.event(input.rapm_sort)
+    def _rapm_sort():
+        col = input.rapm_sort()
+        cur, desc = rapm_sort()
+        rapm_sort.set((col, not desc) if col == cur else (col, col not in RAPM_ASC))
+
+    @reactive.effect
+    @reactive.event(input.rapm_min)
+    def _rapm_min():
+        rapm_min.set(int(input.rapm_min()))
+
+    def rapm_page():
+        d = rapm()
+        teams = sim_teams()
+        col, desc = rapm_sort()
+        least = rapm_min() or max((n for n in RAPM_MIN if sum(r["min"] >= n for r in d["players"]) >= 100),
+                                  default=RAPM_MIN[0])
+
+        def abbr(r):
+            return teams.get(str(r["team_id"]), {}).get("abbr", "")
+        keys = {"name": lambda r: r["name"], "team": abbr}
+        key = keys.get(col, lambda r: r[col])
+        data = sorted((r for r in d["players"] if r["min"] >= least), key=key, reverse=desc)
+        place = {}
+        for i, v in enumerate(sorted((key(r) for r in data), reverse=col not in RAPM_ASC), 1):
+            place.setdefault(v, i)
+
+        def th(k, label, tip="Sort", cls=""):
+            arrow = (" \u25BC" if desc else " \u25B2") if k == col else ""
+            return ui.tags.th(label + arrow, class_="sortable" + (" sorted" if k == col else "") + cls, title=tip,
+                              onclick=f"Shiny.setInputValue('rapm_sort', '{k}', {{priority: 'event'}})")
+        rows = [ui.tags.tr(
+            ui.tags.td(str(place[key(r)]), class_="rank"),
+            ui.tags.td(r["name"], class_="strong"),
+            ui.tags.td(ui.div(badge({"abbr": abbr(r), "id": r["team_id"]}, "sm"), ui.span(abbr(r)),
+                              class_="side-head")),
+            ui.tags.td(str(r["games"]), class_="num"),
+            ui.tags.td(f"{r['min']:,}", class_="num"),
+            ui.tags.td(f"{r['mpg']:.1f}", class_="num"),
+            ui.tags.td(f"{r['rapm']:+.1f}", class_="num stat first strong"),
+            ui.tags.td(f"{r['box']:+.1f}", class_="num stat"),
+            ui.tags.td(f"{r['adj']:+.1f}", class_="num stat"),
+            ui.tags.td(f"{r['impact']:+.1f}", class_="num stat first strong"),
+        ) for r in data]
+        head = ui.tags.thead(ui.tags.tr(
+            ui.tags.th("#"), th("name", "Player"), th("team", "Team"), th("games", "G", "Games played"),
+            th("min", "Min", "Minutes this season"), th("mpg", "MPG (last 10)", "Minutes a game over his last 10 games"),
+            th("rapm", "RAPM", "Points per 100 possessions better than an average player", " stat first"),
+            th("box", "Box value", "His value from the box score alone, where his RAPM starts", " stat"),
+            th("adj", "Lineup effect", "RAPM minus box value: what his teams' results with him on the floor add or "
+               "take away", " stat"),
+            th("impact", "Impact", "Points a game above a replacement-level player in his minutes: what he adds to "
+               "his team's roster strength (his last-10 minutes)", " stat first")))
+        filt = ui.div(ui.span("At least:", class_="muted"),
+                      *[ui.tags.a(f"{n} min", class_="seg" + (" active" if n == least else ""),
+                                  onclick=f"Shiny.setInputValue('rapm_min', '{n}', {{priority: 'event'}})")
+                        for n in RAPM_MIN], class_="segs")
+        return ui.div(
+            ui.div(ui.h1("RAPM Leaders"),
+                   ui.p("Regularized adjusted plus-minus: how many points per 100 possessions better than "
+                        "average a player is, given the nine others on the floor. Each player starts at his "
+                        "box-score value and moves as far as his teams' results with him on the floor support. Uses "
+                        f"this season and the three before it, recent seasons counting more. {MODEL} uses these "
+                        "values for roster strength and injuries.", class_="muted"),
+                   filt, class_="card-head col"),
+            ui.div(ui.tags.table(head, ui.tags.tbody(*rows), class_="rank-table"), class_="table-scroll")
+            if data else ui.div("No players have that many minutes yet.", class_="empty-note"),
             class_="card")
 
     # ---------------------------------------------------------------- 3P shooting page

@@ -46,6 +46,12 @@ jobs:
           path: data/raw/cdn_threes
           key: cdn-threes-${{ github.run_id }}
           restore-keys: cdn-threes-
+      - name: Restore cached possessions
+        uses: actions/cache@v4
+        with:
+          path: data/raw/possessions
+          key: possessions-${{ github.run_id }}
+          restore-keys: possessions-
       - name: Check that stats.nba.com answers
         id: probe
         run: |
@@ -63,6 +69,7 @@ jobs:
           SEASON=$(python -c "from config import CURRENT_SEASON; print(CURRENT_SEASON)")
           python pull_data.py --seasons "$SEASON" --refresh-current
           python nba_threes.py
+          python nba_rapm.py
           python site_build.py
           python site_live.py
           python history.py shots
@@ -75,6 +82,7 @@ jobs:
         run: |
           python cdn_pull.py
           python nba_threes.py
+          python nba_rapm.py
           python site_build.py --no-stats
           python site_live.py
           python history.py shots

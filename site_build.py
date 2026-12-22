@@ -129,6 +129,21 @@ def write_threes(p, names):
                    encoding="utf-8")
 
 
+def write_rapm(cs, p, names, through):
+    """app/data/rapm.json: every player's RAPM (the value the model uses), the box-score value it
+    starts from, and his impact: points a game over a replacement player in his minutes, which is
+    what he adds to roster strength. cs has one row per player, on his current team."""
+    season = p.groupby("player_id").agg(games=("game_id", "size"), minutes=("min", "sum"))
+    rows = [{"id": int(r.player_id), "name": names.get(r.player_id, str(r.player_id)), "team_id": int(r.team_id),
+             "games": int(season.games[r.player_id]), "min": round(float(season.minutes[r.player_id])),
+             "mpg": round(float(r.mpg), 1), "rapm": round(float(r.value), 2), "box": round(float(r.box), 2),
+             "adj": round(float(r.value - r.box), 2),
+             "impact": round(float((r.value - REPLACEMENT) * r.mpg / 48), 2)} for r in cs.itertuples()]
+    out = ROOT / "app" / "data" / "rapm.json"
+    out.write_text(json.dumps({"season": CURRENT_SEASON, "through": str(through), "players": rows},
+                              separators=(",", ":")), encoding="utf-8")
+
+
 def main():
     model = json.loads((SITE / "model.json").read_text())
     coef = model["stage1"]["coef"]
@@ -179,6 +194,7 @@ def main():
     healthy = {tid: sorted((current_entry(r, names) for r in grp.itertuples()),
                            key=lambda d: (not d["recent"], -d["mpg"]))
                for tid, grp in cs.groupby("team_id")}
+    write_rapm(cs, p, names, last_logged)
 
     # ---- every scheduled game
     sched = sched.sort_values("tip_utc").reset_index(drop=True)

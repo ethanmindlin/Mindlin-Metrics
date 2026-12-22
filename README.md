@@ -46,6 +46,10 @@ about 100 KB.
 | Per-game actual and estimated ratings, possessions | `TeamGameLogs` (Advanced) | 1 per season |
 | Player games (availability, player value) | `PlayerGameLogs` | 1 per season |
 
+Possessions with the ten players on the floor (2014-15 on) come from
+[SportsDataverse](https://github.com/sportsdataverse/sportsdataverse-data) releases
+(Data: SportsDataverse, sportsdataverse.org, CC BY 4.0), cached in `data/raw/possessions/`.
+
 ## Features (every one uses only games before the game date)
 
 - **Team ratings**: season-to-date (`_sd`) and decayed (`_dc`, 0.97/game) offensive/defensive,
@@ -55,6 +59,10 @@ about 100 KB.
 - **sos_diff**: average current net rating of opponents faced.
 - **Player value**: box-score BPM approximation (BPM 2.0 core coefficients, team-adjusted so each
   team's minutes-weighted sum equals its net rating), shrunk toward last season's value.
+- **Lineup adjustment (RAPM)**, `nba_rapm.py`: a ridge regression on every possession (the five on offense
+  against the five on defense) moves each box-score value toward what his teams' results with him on the
+  floor support. Uses this season so far plus the three before it. Site line, walk-forward: RMSE 13.447 ->
+  13.409 (2019-20 on), and 13.740 -> 13.701 on 2023-24 on, which the settings never saw.
 - **inactive_diff / addback_diff**: (value - replacement) x MPG/48 for rotation players who are out,
   and for returning players scaled by the share of games they missed.
 - **roster_edge**: minutes-weighted value of the players who actually played (the older roster term).
@@ -112,6 +120,7 @@ change in roster edge.
 | Refit the site model (each season) | `features.py`, `models.py`, `site_model.py` | home PC | `site_data/priors.json`, `site_data/model.json` |
 | Daily: pull this season, rebuild every game's inputs | `pull_data.py --refresh-current`, `site_build.py` (home PC, `update_daily.py`); in the cloud, where stats.nba.com does not answer, `cdn_pull.py`, `site_build.py --no-stats` | GitHub Actions `daily.yml`, and the PC when it runs | `site_data/state.json`, `schedule.csv` |
 | Daily: shot detail for every three (expected 3P%) | `nba_threes.py`: play-by-play from cdn.nba.com, cached in `data/raw/cdn_threes/` (from 2019-20 on) | GitHub Actions `daily.yml`, and the PC when it runs | used by `site_build.py` |
+| Daily: possessions with lineups (player values) | `nba_rapm.py`: SportsDataverse release files on GitHub, cached in `data/raw/possessions/` | GitHub Actions `daily.yml`, and the PC when it runs | used by `site_build.py`, which also writes `app/data/rapm.json` (RAPM Leaders page) |
 | Daily: clutch ratings (Power Rankings, Clutch) | `nba_clutch.py`: play-by-play from cdn.nba.com, cached in `data/raw/cdn_pbp/` | GitHub Actions `daily.yml`, and the PC when it runs | `app/data/clutch.json` |
 | Every 30 min: Vegas lines, injury report, scores, predictions | `site_live.py` | GitHub Actions `live.yml` | `site_data/lines.csv`, `site_data/injuries.csv`, `app/data/` |
 
