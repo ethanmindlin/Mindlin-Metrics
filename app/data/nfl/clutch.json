@@ -109,6 +109,23 @@
    "qb_clutch_dropbacks": 187.3
   },
   {
+   "team": "NE",
+   "off_plays": 75,
+   "off_clutch": 0.13,
+   "off_other": 0.004,
+   "off_change": 0.127,
+   "def_plays": 52,
+   "def_clutch": -0.042,
+   "def_other": 0.012,
+   "def_change": -0.054,
+   "net": 0.18,
+   "total": 0.172,
+   "close_record": "5-3",
+   "qb": "Tommy DeVito",
+   "qb_change": 0.131,
+   "qb_clutch_dropbacks": 30.1
+  },
+  {
    "team": "BUF",
    "off_plays": 107,
    "off_clutch": 0.223,
@@ -177,40 +194,6 @@
    "qb_clutch_dropbacks": 331.3
   },
   {
-   "team": "KC",
-   "off_plays": 88,
-   "off_clutch": 0.057,
-   "off_other": 0.122,
-   "off_change": -0.065,
-   "def_plays": 72,
-   "def_clutch": -0.057,
-   "def_other": -0.087,
-   "def_change": 0.03,
-   "net": -0.096,
-   "total": 0.114,
-   "close_record": "3-2",
-   "qb": "Patrick Mahomes",
-   "qb_change": 0.016,
-   "qb_clutch_dropbacks": 275.2
-  },
-  {
-   "team": "NE",
-   "off_plays": 58,
-   "off_clutch": 0.094,
-   "off_other": 0.007,
-   "off_change": 0.087,
-   "def_plays": 47,
-   "def_clutch": 0.01,
-   "def_other": 0.016,
-   "def_change": -0.007,
-   "net": 0.094,
-   "total": 0.085,
-   "close_record": "4-3",
-   "qb": "Tommy DeVito",
-   "qb_change": -0.105,
-   "qb_clutch_dropbacks": 15.1
-  },
-  {
    "team": "CIN",
    "off_plays": 77,
    "off_clutch": -0.006,
@@ -277,6 +260,23 @@
    "qb": "Jayden Daniels",
    "qb_change": 0.067,
    "qb_clutch_dropbacks": 132.7
+  },
+  {
+   "team": "KC",
+   "off_plays": 93,
+   "off_clutch": 0.025,
+   "off_other": 0.109,
+   "off_change": -0.084,
+   "def_plays": 89,
+   "def_clutch": 0.002,
+   "def_other": -0.084,
+   "def_change": 0.086,
+   "net": -0.17,
+   "total": 0.023,
+   "close_record": "3-3",
+   "qb": "Patrick Mahomes",
+   "qb_change": 0.013,
+   "qb_clutch_dropbacks": 279.2
   },
   {
    "team": "CLE",
@@ -478,9 +478,9 @@
    "net": -0.078,
    "total": -0.184,
    "close_record": "1-4",
-   "qb": "Andy Dalton",
-   "qb_change": -0.094,
-   "qb_clutch_dropbacks": 132.4
+   "qb": "Daniel Jones",
+   "qb_change": -0.151,
+   "qb_clutch_dropbacks": 182.0
   },
   {
    "team": "IND",
@@ -619,6 +619,17 @@
    "season_change": 0.185
   },
   {
+   "qb": "Tommy DeVito",
+   "team": "NE",
+   "dropbacks": 176,
+   "clutch_dropbacks": 30.1,
+   "clutch": 0.042,
+   "other": -0.089,
+   "change": 0.131,
+   "season_clutch_dropbacks": 25,
+   "season_change": 0.103
+  },
+  {
    "qb": "Bo Nix",
    "team": "DEN",
    "dropbacks": 498,
@@ -742,13 +753,13 @@
   {
    "qb": "Patrick Mahomes",
    "team": "KC",
-   "dropbacks": 479,
-   "clutch_dropbacks": 275.2,
-   "clutch": 0.186,
-   "other": 0.17,
-   "change": 0.016,
-   "season_clutch_dropbacks": 46,
-   "season_change": -0.132
+   "dropbacks": 511,
+   "clutch_dropbacks": 279.2,
+   "clutch": 0.178,
+   "other": 0.165,
+   "change": 0.013,
+   "season_clutch_dropbacks": 50,
+   "season_change": -0.136
   },
   {
    "qb": "Baker Mayfield",
@@ -925,17 +936,6 @@
    "change": -0.094,
    "season_clutch_dropbacks": 32,
    "season_change": -0.132
-  },
-  {
-   "qb": "Tommy DeVito",
-   "team": "NE",
-   "dropbacks": 136,
-   "clutch_dropbacks": 15.1,
-   "clutch": -0.217,
-   "other": -0.112,
-   "change": -0.105,
-   "season_clutch_dropbacks": 10,
-   "season_change": -0.208
   },
   {
    "qb": "C.J. Stroud",
