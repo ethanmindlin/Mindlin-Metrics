@@ -137,9 +137,8 @@ def game_rows(game, date, neutral):
 
 def league_schedule():
     """(season, regular-season schedule, teams) as the NBA posts them now, in schedule.csv's columns."""
-    from nba_api.library.http import STATS_HEADERS
-    r = requests.get(SCHEDULE_URL, timeout=60, headers={"User-Agent": STATS_HEADERS["User-Agent"],
-                                                        "Referer": "https://www.nba.com/"})
+    from nba_api.live.nba.library.http import NBALiveHTTP
+    r = requests.get(SCHEDULE_URL, timeout=60, headers=NBALiveHTTP.headers)
     r.raise_for_status()
     league = r.json()["leagueSchedule"]
     rows, teams = [], {}
