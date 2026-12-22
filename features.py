@@ -224,7 +224,7 @@ def load_shots(season):
 
 def write_shot_profiles(before_start, path=None):
     """site_data/shot_profiles.json: each player's threes in past seasons (each season back counting
-    X3_DECAY as much): average distance, corner share, pull-up share and attempts. For the 3P Shooting
+    X3_DECAY as much): average distance, corner share, pull-up share and attempts. For the Player Rankings
     page's comparison with this season (the cloud keeps only this season's shot detail)."""
     path = path or ROOT / "site_data" / "shot_profiles.json"
     parts = []

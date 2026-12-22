@@ -46,14 +46,17 @@ RANK_GROUPS = {
 RANK_STAT_KEYS = [k for _, cols in RANK_GROUPS.values() for k, *_ in cols]
 RANK_ASC = {"team", "drtg", "tov_pct"}   # columns whose first click sorts low to high
 LUCK_ADJ = {"ortg", "drtg", "net"}       # Ratings columns taken from rankings.json season_x
-RAPM_ASC = {"name", "team"}               # RAPM Leaders columns whose first click sorts low to high
-RAPM_MIN = [100, 250, 500, 750]          # minimum-minutes choices on the RAPM Leaders page
-THREES_ASC = {"name", "team"}            # 3P Shooting columns whose first click sorts low to high
-THREES_MIN = [25, 50, 100, 200]          # minimum-attempt choices on the 3P Shooting page
-TALENT_TIP = "Points of 3P% above the league make rate on the same shots"
+PLAYER_VIEWS = [("rapm", "RAPM"), ("threes", "3 Point")]   # Player Rankings: what to rank by
+RAPM_ASC = {"name", "team"}               # RAPM columns whose first click sorts low to high
+RAPM_SPANS = [("season", "This season"), ("three", "3 years"), ("model", "Model value")]
+RAPM_MIN = {"season": [250, 500, 1000, 1500], "three": [1000, 2500, 5000, 7500],   # possessions
+            "model": [100, 250, 500, 750]}                                          # minutes
+THREES_ASC = {"name", "team"}            # 3 Point columns whose first click sorts low to high
+THREES_MIN = [25, 50, 100, 200]          # minimum-attempt choices in the 3 Point view
+TALENT_TIP = ("Points of 3P% above what an average NBA shooter would make on the same shots. Recent threes count "
+              "most; small samples lean on his volume, free throws and mid-range shooting")
 CLUTCH_ASC = {"team", "drtg_clutch", "drtg_other", "drtg_change"}   # same, for the clutch table
-PAGES = [("games", "Games Today"), ("rankings", "Power Rankings"), ("rapm", "RAPM Leaders"),
-         ("threes", "3P Shooting"),
+PAGES = [("games", "Games Today"), ("rankings", "Power Rankings"), ("players", "Player Rankings"),
          ("sim", "Game Simulator"),
          ("history", "Historical Comparison"), ("awards", "Award Leaders"), ("about", "About")]
 TEAM_COLORS = {
@@ -763,7 +766,7 @@ def server(input, output, session):
     def page():
         if sport() == "NFL":
             return nfl_page()
-        return {"games": games_page, "rankings": rankings_page, "rapm": rapm_page, "threes": threes_page, "sim": sim_page,
+        return {"games": games_page, "rankings": rankings_page, "players": players_page, "sim": sim_page,
                 "history": history_page,
                 "awards": awards_page, "about": about_page}[current_page()]()
 
@@ -1071,9 +1074,32 @@ def server(input, output, session):
                 ui.tags.tbody(*rows), class_="rank-table"),
             class_="card")
 
-    # ---------------------------------------------------------------- RAPM leaders page
+    # ---------------------------------------------------------------- Player Rankings page
+    player_view = reactive.value("rapm")
+
+    @reactive.effect
+    @reactive.event(input.player_view)
+    def _player_view():
+        if input.player_view() in {v for v, _ in PLAYER_VIEWS}:
+            player_view.set(input.player_view())
+
+    def segs(name, choices, current, label=None):
+        """A row of pill buttons that set input `name`."""
+        return ui.div(ui.span(label, class_="muted") if label else None,
+                      *[ui.tags.a(text, class_="seg" + (" active" if v == current else ""),
+                                  onclick=f"Shiny.setInputValue('{name}', '{v}', {{priority: 'event'}})")
+                        for v, text in choices], class_="segs")
+
+    def players_page():
+        return {"rapm": rapm_page, "threes": threes_page}[player_view()]()
+
+    def players_head():
+        return ui.TagList(ui.h1("Player Rankings"), segs("player_view", PLAYER_VIEWS, player_view(), "Rank by:"))
+
+    # ---- RAPM
     rapm_sort = reactive.value(("rapm", True))
-    rapm_min = reactive.value(None)   # None: the highest choice at least 100 players meet
+    rapm_span = reactive.value("season")
+    rapm_min = reactive.value({})   # by span; missing: the highest choice at least 100 players meet
 
     @reactive.effect
     @reactive.event(input.rapm_sort)
@@ -1083,22 +1109,40 @@ def server(input, output, session):
         rapm_sort.set((col, not desc) if col == cur else (col, col not in RAPM_ASC))
 
     @reactive.effect
+    @reactive.event(input.rapm_span)
+    def _rapm_span():
+        if input.rapm_span() in RAPM_MIN:
+            rapm_span.set(input.rapm_span())
+            if rapm_sort()[0] not in ("off", "def", "rapm", "box", "adj", "name", "team") or (
+                    input.rapm_span() == "model" and rapm_sort()[0] in ("off", "def")):
+                rapm_sort.set(("rapm", True))   # the new view doesn't have the sorted column
+
+    @reactive.effect
     @reactive.event(input.rapm_min)
     def _rapm_min():
-        rapm_min.set(int(input.rapm_min()))
+        rapm_min.set({**rapm_min(), rapm_span(): int(input.rapm_min())})
 
     def rapm_page():
-        d = rapm()
         teams = sim_teams()
+        everyone = rapm()["players"]
+        spans = [(k, label) for k, label in RAPM_SPANS if k == "model" or any(k in r.get("spans", {}) for r in everyone)]
+        span = rapm_span() if rapm_span() in dict(spans) else "model"
+        model = span == "model"
+        rows_all = everyone if model else [{"name": r["name"], "team_id": r["team_id"], **r["spans"][span]}
+                                           for r in everyone if span in r.get("spans", {})]
+        size, unit = ("min", "min") if model else ("poss", "poss")
         col, desc = rapm_sort()
-        least = rapm_min() or max((n for n in RAPM_MIN if sum(r["min"] >= n for r in d["players"]) >= 100),
-                                  default=RAPM_MIN[0])
+        if model and col in ("off", "def"):
+            col, desc = "rapm", True
+        choices = RAPM_MIN[span]
+        least = rapm_min().get(span) or max((n for n in choices if sum(r[size] >= n for r in rows_all) >= 100),
+                                            default=choices[0])
 
         def abbr(r):
             return teams.get(str(r["team_id"]), {}).get("abbr", "")
         keys = {"name": lambda r: r["name"], "team": abbr}
         key = keys.get(col, lambda r: r[col])
-        data = sorted((r for r in d["players"] if r["min"] >= least), key=key, reverse=desc)
+        data = sorted((r for r in rows_all if r[size] >= least), key=key, reverse=desc)
         place = {}
         for i, v in enumerate(sorted((key(r) for r in data), reverse=col not in RAPM_ASC), 1):
             place.setdefault(v, i)
@@ -1107,45 +1151,51 @@ def server(input, output, session):
             arrow = (" \u25BC" if desc else " \u25B2") if k == col else ""
             return ui.tags.th(label + arrow, class_="sortable" + (" sorted" if k == col else "") + cls, title=tip,
                               onclick=f"Shiny.setInputValue('rapm_sort', '{k}', {{priority: 'event'}})")
+        # key, label, format, tooltip, cell class
+        total = ("rapm", "RAPM", "+.1f", "Points per 100 possessions better than an average player", " stat first strong")
+        box = ("box", "Box value", "+.1f", "His value from the box score alone, where his RAPM starts", " stat")
+        adj = ("adj", "Lineup effect", "+.1f", "RAPM minus box value: what his teams' results with him on the floor add "
+               "or take away", " stat")
+        if model:
+            cols = [("games", "G", "d", "Games played", ""), ("min", "Min", ",d", "Minutes this season", ""),
+                    ("mpg", "MPG (last 10)", ".1f", "Minutes a game over his last 10 games", ""), total, box, adj,
+                    ("impact", "Impact", "+.1f", "Points a game above a replacement-level player in his minutes: what he "
+                     "adds to his team's roster strength (his last-10 minutes)", " stat first strong")]
+        else:
+            cols = [("games", "G", "d", "Games played, playoffs included", ""),
+                    ("poss", "Poss", ",d", "His team's possessions on offense with him on the floor", ""),
+                    ("off", "Offense", "+.1f", "Points per 100 possessions he adds on offense", " stat first"),
+                    ("def", "Defense", "+.1f", "Points per 100 possessions he takes away on defense: higher is better",
+                     " stat"), total, box, adj]
         rows = [ui.tags.tr(
             ui.tags.td(str(place[key(r)]), class_="rank"),
             ui.tags.td(r["name"], class_="strong"),
             ui.tags.td(ui.div(badge({"abbr": abbr(r), "id": r["team_id"]}, "sm"), ui.span(abbr(r)),
                               class_="side-head")),
-            ui.tags.td(str(r["games"]), class_="num"),
-            ui.tags.td(f"{r['min']:,}", class_="num"),
-            ui.tags.td(f"{r['mpg']:.1f}", class_="num"),
-            ui.tags.td(f"{r['rapm']:+.1f}", class_="num stat first strong"),
-            ui.tags.td(f"{r['box']:+.1f}", class_="num stat"),
-            ui.tags.td(f"{r['adj']:+.1f}", class_="num stat"),
-            ui.tags.td(f"{r['impact']:+.1f}", class_="num stat first strong"),
-        ) for r in data]
+            *[ui.tags.td(format(r[k], f), class_="num" + cls) for k, _, f, _, cls in cols]) for r in data]
         head = ui.tags.thead(ui.tags.tr(
-            ui.tags.th("#"), th("name", "Player"), th("team", "Team"), th("games", "G", "Games played"),
-            th("min", "Min", "Minutes this season"), th("mpg", "MPG (last 10)", "Minutes a game over his last 10 games"),
-            th("rapm", "RAPM", "Points per 100 possessions better than an average player", " stat first"),
-            th("box", "Box value", "His value from the box score alone, where his RAPM starts", " stat"),
-            th("adj", "Lineup effect", "RAPM minus box value: what his teams' results with him on the floor add or "
-               "take away", " stat"),
-            th("impact", "Impact", "Points a game above a replacement-level player in his minutes: what he adds to "
-               "his team's roster strength (his last-10 minutes)", " stat first")))
-        filt = ui.div(ui.span("At least:", class_="muted"),
-                      *[ui.tags.a(f"{n} min", class_="seg" + (" active" if n == least else ""),
-                                  onclick=f"Shiny.setInputValue('rapm_min', '{n}', {{priority: 'event'}})")
-                        for n in RAPM_MIN], class_="segs")
+            ui.tags.th("#"), th("name", "Player"), th("team", "Team"),
+            *[th(k, label, tip, cls.replace(" strong", "")) for k, label, _, tip, cls in cols]))
+        what = ("Regularized adjusted plus-minus: how many points per 100 possessions better than average a player is, "
+                "given the nine others on the floor. Each player starts at his box-score value and moves as far as his "
+                "teams' results with him on the floor support. ")
+        note = {"season": "This season only, so expect big swings from week to week. RAPM = offense + defense, and "
+                          "defense is the less certain half.",
+                "three": "This season and the two before it, playoffs included, each season back counting 80% as much. "
+                         "RAPM = offense + defense. Only players on a team now.",
+                "model": f"The version {MODEL} uses for roster strength and injuries: this season and the three before "
+                         "it, with its own box-score value, offense and defense together. Not on the same scale as the "
+                         "other two views."}[span]
         return ui.div(
-            ui.div(ui.h1("RAPM Leaders"),
-                   ui.p("Regularized adjusted plus-minus: how many points per 100 possessions better than "
-                        "average a player is, given the nine others on the floor. Each player starts at his "
-                        "box-score value and moves as far as his teams' results with him on the floor support. Uses "
-                        f"this season and the three before it, recent seasons counting more. {MODEL} uses these "
-                        "values for roster strength and injuries.", class_="muted"),
-                   filt, class_="card-head col"),
+            ui.div(players_head(), ui.p(what + note, class_="muted"),
+                   segs("rapm_span", spans, span, "Years:"),
+                   segs("rapm_min", [(n, f"{n:,} {unit}") for n in choices], least, "At least:"),
+                   class_="card-head col"),
             ui.div(ui.tags.table(head, ui.tags.tbody(*rows), class_="rank-table"), class_="table-scroll")
-            if data else ui.div("No players have that many minutes yet.", class_="empty-note"),
+            if data else ui.div("No players have played that much yet.", class_="empty-note"),
             class_="card")
 
-    # ---------------------------------------------------------------- 3P shooting page
+    # ---- 3 Point
     threes_sort = reactive.value(("above", True))
     threes_min = reactive.value(100)
     threes_view = reactive.value("expected")
@@ -1221,19 +1271,14 @@ def server(input, output, session):
         view = threes_view()
         if view == "detail":
             head, rows = threes_detail(data, place, key, th, abbr)
-        views = ui.div(*[ui.tags.a(label, class_="seg" + (" active" if v == view else ""),
-                                   onclick=f"Shiny.setInputValue('threes_view', '{v}', {{priority: 'event'}})")
-                         for v, label in (("expected", "Vs. expected"), ("detail", "Shot detail"))],
-                       class_="segs")
-        filt = ui.div(ui.span("At least:", class_="muted"),
-                      *[ui.tags.a(f"{n} 3PA", class_="seg" + (" active" if n == least else ""),
-                                  onclick=f"Shiny.setInputValue('threes_min', '{n}', {{priority: 'event'}})")
-                        for n in THREES_MIN], class_="segs")
+        views = segs("threes_view", (("expected", "Vs. expected"), ("detail", "Shot detail")), view, "Show:")
+        filt = segs("threes_min", [(n, f"{n} 3PA") for n in THREES_MIN], least, "At least:")
         return ui.div(
-            ui.div(ui.h1("3P Shooting"),
-                   ui.p("Expected 3P% = shot quality (the league make rate for threes of that distance and "
-                        "type) + 3P talent (how much he beats it, from past seasons and this one). "
-                        f"{MODEL} uses expected makes to take 3-point luck out of team ratings.", class_="muted"),
+            ui.div(players_head(),
+                   ui.p("Expected 3P% = shot quality (what an average NBA shooter makes from that spot, off the catch "
+                        "or the dribble, with that much time left) + 3P talent (how much he beats it). Talent counts "
+                        "recent threes most, and a small sample is pulled toward what his volume, free throws, "
+                        "mid-range shooting and NBA experience suggest.", class_="muted"),
                    ui.p("This season vs. his past seasons, from play-by-play since 2019-20. Heaves (35+ ft) "
                         "excluded.", class_="muted small") if view == "detail" else None,
                    views, filt,
@@ -1242,7 +1287,7 @@ def server(input, output, session):
             class_="card")
 
     def threes_detail(data, place, key, th, abbr):
-        """3P Shooting, shot-detail view: this season's average distance, corner and pull-up shares and
+        """3 Point, shot-detail view: this season's average distance, corner and pull-up shares and
         shot quality, each against his past seasons."""
         def val(r, k, fmt):
             v = r.get(k)
@@ -1284,7 +1329,7 @@ def server(input, output, session):
             ui.tags.tr(ui.tags.th("#"), th("name", "Player"), th("team", "Team"),
                        th("fg3a", "3PM-3PA", "Made and attempted threes this season (sorts by attempts)"),
                        th("pct", "3P%", "His 3P% this season", " stat first"),
-                       th("quality", "Shot quality", "League make rate for his mix of threes (distance, corner, pull-up, transition)", " stat"),
+                       th("quality", "Shot quality", "What an average NBA shooter makes on his mix of threes (distance, corner, pull-up, time left)", " stat"),
                        th("skill", "3P talent", TALENT_TIP, " stat"),
                        *heads))
         return head, rows

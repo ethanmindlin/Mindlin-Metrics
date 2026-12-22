@@ -63,6 +63,9 @@ Possessions with the ten players on the floor (2014-15 on) come from
   against the five on defense) moves each box-score value toward what his teams' results with him on the
   floor support. Uses this season so far plus the three before it. Site line, walk-forward: RMSE 13.447 ->
   13.409 (2019-20 on), and 13.740 -> 13.701 on 2023-24 on, which the settings never saw.
+- **Player Rankings only** (not in the game model): `nba_rapm.leaders` rates offense and defense separately, for
+  this season or three seasons, and `nba_talent.py` rates 3-point talent. Their tests are in each file's
+  docstring. If the new season's `three_prior.json` is missing, the page falls back to the game model's 3P talent.
 - **inactive_diff / addback_diff**: (value - replacement) x MPG/48 for rotation players who are out,
   and for returning players scaled by the share of games they missed.
 - **roster_edge**: minutes-weighted value of the players who actually played (the older roster term).
@@ -120,7 +123,9 @@ change in roster edge.
 | Refit the site model (each season) | `features.py`, `models.py`, `site_model.py` | home PC | `site_data/priors.json`, `site_data/model.json` |
 | Daily: pull this season, rebuild every game's inputs | `pull_data.py --refresh-current`, `site_build.py` (home PC, `update_daily.py`); in the cloud, where stats.nba.com does not answer, `cdn_pull.py`, `site_build.py --no-stats` | GitHub Actions `daily.yml`, and the PC when it runs | `site_data/state.json`, `schedule.csv` |
 | Daily: shot detail for every three (expected 3P%) | `nba_threes.py`: play-by-play from cdn.nba.com, cached in `data/raw/cdn_threes/` (from 2019-20 on) | GitHub Actions `daily.yml`, and the PC when it runs | used by `site_build.py` |
-| Daily: possessions with lineups (player values) | `nba_rapm.py`: SportsDataverse release files on GitHub, cached in `data/raw/possessions/` | GitHub Actions `daily.yml`, and the PC when it runs | used by `site_build.py`, which also writes `app/data/rapm.json` (RAPM Leaders page) |
+| Daily: possessions with lineups (player values) | `nba_rapm.py`: SportsDataverse release files on GitHub, cached in `data/raw/possessions/` | GitHub Actions `daily.yml`, and the PC when it runs | used by `site_build.py`, which also writes `app/data/rapm.json` (Player Rankings, RAPM) |
+| Before each season: 3-point priors | `nba_talent.py prior` (downloads play-by-play since 2014-15, about 270 MB) | home PC | `site_data/three_prior.json` |
+| Daily: 3-point talent, and box scores for offense/defense RAPM | `nba_talent.py`, `nba_rapm.py`: SportsDataverse play-by-play, cached in `data/raw/possessions/` | GitHub Actions `daily.yml`, and the PC when it runs | used by `site_build.py` for `app/data/threes.json` and `rapm.json` |
 | Daily: clutch ratings (Power Rankings, Clutch) | `nba_clutch.py`: play-by-play from cdn.nba.com, cached in `data/raw/cdn_pbp/` | GitHub Actions `daily.yml`, and the PC when it runs | `app/data/clutch.json` |
 | Every 30 min: Vegas lines, injury report, scores, predictions | `site_live.py` | GitHub Actions `live.yml` | `site_data/lines.csv`, `site_data/injuries.csv`, `app/data/` |
 

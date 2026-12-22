@@ -342,6 +342,7 @@ table.hist-table .sort-arrow { font-size: 9px; }
 
 /* power rankings: stat group switch and stat columns */
 .segs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; }
+.segs + p { margin-top: 12px; }
 .segs .muted { font-size: 13px; margin-right: 2px; }
 .seg { text-decoration: none; border: 1px solid var(--line); border-radius: 16px; padding: 4px 12px; font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer; user-select: none; }
 .seg:hover { color: var(--navy); border-color: var(--navy); }

@@ -21,8 +21,11 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import pandas as pd
+import requests
 
-from config import CURRENT_SEASON, RAW, REQUEST_SLEEP, ROOT
+import nba_rapm
+import nba_talent
+from config import CURRENT_SEASON, RAW, REQUEST_SLEEP, ROOT, season_start
 from features import REPLACEMENT, SYNTHETIC_PREFIX, current_state, load_priors, load_shots, to_game_rows
 
 SITE = ROOT / "site_data"
@@ -124,9 +127,53 @@ def write_threes(p, names):
              # league make rate for his mix of threes (last season's league 3P% where no shot detail)
              "quality": round(float(r.qsum / r.fg3a), 4), "skill": round(float(r.skill), 4),
              **shot(pid)} for pid, r in d.iterrows()]
+    better_talent(rows)
     out = ROOT / "app" / "data" / "threes.json"
     out.write_text(json.dumps({"season": CURRENT_SEASON, "players": rows}, separators=(",", ":")),
                    encoding="utf-8")
+
+
+def better_talent(rows):
+    """Replace the game model's expected 3P% and talent (features.py) in rows with nba_talent.py's. Its
+    play-by-play can run a game behind the box scores, so its per-shot rates are applied to every attempt."""
+    try:
+        d = nba_talent.season_talent(season_start(CURRENT_SEASON))
+    except requests.RequestException as e:
+        print(f"  3P talent: play-by-play not available ({type(e).__name__})")
+        d = None
+    if d is None:
+        print("  3P talent: using the game model's version")
+        return
+    for r in rows:
+        if r["id"] not in d.index:
+            continue
+        t = d.loc[r["id"]]
+        r["skill"] = round(float(t.talent), 4)
+        if pd.notna(t.x):
+            above = r["fg3m"] - t.x * r["fg3a"]
+            r.update(xpct=round(float(t.x), 4), diff=round(float(above / r["fg3a"]), 4), above=round(float(above), 1),
+                     now=round(float(t.now), 4), quality=round(float(t.quality), 4))
+
+
+def rapm_spans(rows):
+    """Add each player's offense and defense RAPM (nba_rapm.leaders) to rows, as r["spans"]: "season" for this
+    season, "three" for this season and the two before it."""
+    for span, back in (("season", 0), ("three", 2)):
+        try:
+            d = nba_rapm.leaders(season_start(CURRENT_SEASON), back)
+        except requests.RequestException as e:
+            print(f"  RAPM {span}: files not available ({type(e).__name__})")
+            d = None
+        if d is None:
+            continue
+        for r in rows:
+            if r["id"] in d.index:
+                t = d.loc[r["id"]]
+                r.setdefault("spans", {})[span] = {
+                    "games": int(t.games), "poss": int(round(t.poss)), "off": round(float(t.off), 2),
+                    "def": round(float(t["def"]), 2), "rapm": round(float(t.rapm), 2),
+                    "box": round(float(t.box_off + t.box_def), 2),
+                    "adj": round(float(t.rapm - t.box_off - t.box_def), 2)}
 
 
 def write_rapm(cs, p, names, through):
@@ -139,6 +186,7 @@ def write_rapm(cs, p, names, through):
              "mpg": round(float(r.mpg), 1), "rapm": round(float(r.value), 2), "box": round(float(r.box), 2),
              "adj": round(float(r.value - r.box), 2),
              "impact": round(float((r.value - REPLACEMENT) * r.mpg / 48), 2)} for r in cs.itertuples()]
+    rapm_spans(rows)
     out = ROOT / "app" / "data" / "rapm.json"
     out.write_text(json.dumps({"season": CURRENT_SEASON, "through": str(through), "players": rows},
                               separators=(",", ":")), encoding="utf-8")
