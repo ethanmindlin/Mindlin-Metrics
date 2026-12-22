@@ -1,11 +1,11 @@
 """Award Leaders: MVP, DPOY, ROTY, 6MOY and MIP ladders, 1996-97 on.
 
-    python awards.py pull      # past seasons: voting (basketball-reference.com) and box scores
-                               # (stats.nba.com); home PC only, cached in data/raw/awards/
+    python awards.py pull      # past seasons: voting (basketball-reference.com -> site_data/award_votes.csv)
+                               # and box scores (SportsDataverse, sdv_pull.py; works in the cloud)
     python awards.py frame     # one row per player-season with every candidate feature
                                # -> data/processed/award_players.csv
     python awards.py fit       # fit the five models; past-season ladders -> app/data/awards_past.json,
-                               # model -> site_data/award_model.json (home PC, once a season)
+                               # model -> site_data/award_model.json (once a season, by season.py)
     python awards.py build     # this season's ladders -> app/data/awards.json (works in the cloud)
 
 Method (chosen from leave-one-season-out tests): a ballot model. Within a season each candidate gets a
@@ -34,11 +34,13 @@ import unicodedata
 import numpy as np
 import pandas as pd
 
+import sdv_pull
 from config import CURRENT_SEASON, PROCESSED, RAW, REQUEST_SLEEP, ROOT, season_start, season_str
 
 CACHE = RAW / "awards"
 SITE = ROOT / "site_data"
 MODEL_FILE = SITE / "award_model.json"
+VOTES = SITE / "award_votes.csv"           # every past season's votes, so only a new season is looked up
 PREV_FILE = SITE / "award_prev.csv"        # last season's player stats (MIP changes, DPOY last year)
 VETERANS = SITE / "award_veterans.csv"     # everyone who played before this season (rookie test)
 OUT = ROOT / "app" / "data" / "awards.json"
@@ -115,8 +117,21 @@ def voting_page(end_year):
 
 
 def voting(end_year):
-    """Vote shares for the five awards in one season: award, player, team, share (points / max)."""
-    html = voting_page(end_year)
+    """Vote shares for the five awards in one season: award, player, share (points / max), won. From the
+    tracked file when it has the season, otherwise from basketball-reference (and then saved)."""
+    season = season_str(end_year - 1)
+    have = pd.read_csv(VOTES) if VOTES.exists() else pd.DataFrame(columns=["season", "award", "player", "share", "won"])
+    if (have.season == season).any():
+        return have[have.season == season].copy()
+    v = parse_votes(voting_page(end_year), end_year)
+    missing = set(AWARDS) - set(v.award)
+    if missing:
+        raise SystemExit(f"{season}: no votes found for {sorted(missing)}")
+    pd.concat([have, v[have.columns]]).sort_values(["season", "award"], kind="stable").to_csv(VOTES, index=False)
+    return v
+
+
+def parse_votes(html, end_year):
     try:   # pages cached before the utf-8 fix were decoded as latin-1
         html = html.encode("latin-1").decode("utf-8")
     except (UnicodeEncodeError, UnicodeDecodeError):
@@ -147,29 +162,27 @@ def logs(season):
     if local.exists():
         df = pd.read_csv(local, usecols=LOG_COLS, dtype={"GAME_ID": str})
     else:
-        from nba_api.stats.endpoints import playergamelogs
-        df = cached(f"{season}_plogs_box", lambda: playergamelogs.PlayerGameLogs(
-            season_nullable=season, season_type_nullable="Regular Season", timeout=60)
-            .get_data_frames()[0][LOG_COLS])
+        df = sdv_pull.player_games(season)[LOG_COLS]
     df = df[df.MIN > 0].copy()
     df["GAME_ID"] = df.GAME_ID.astype(str).str.zfill(10)
     return df
 
 
 def bench_games(season):
-    """Games each player came off the bench (stats.nba.com's starter/bench split)."""
-    from nba_api.stats.endpoints import leaguedashplayerstats
-    df = cached(f"{season}_bench", lambda: leaguedashplayerstats.LeagueDashPlayerStats(
-        season=season, season_type_all_star="Regular Season", starter_bench_nullable="Bench",
-        per_mode_detailed="Totals", timeout=60).get_data_frames()[0][["PLAYER_ID", "GP"]])
-    return df.groupby("PLAYER_ID").GP.sum().rename("bench_gp")
+    """Games each player came off the bench."""
+    g = sdv_pull.player_games(season)
+    return g[(g.MIN > 0) & ~g.STARTER.fillna(False).astype(bool)].groupby("PLAYER_ID").size().rename("bench_gp")
 
 
-def first_years():
-    from nba_api.stats.endpoints import commonallplayers
-    df = cached("all_players", lambda: commonallplayers.CommonAllPlayers(
-        is_only_current_season=0, timeout=60).get_data_frames()[0])
-    return df.set_index("PERSON_ID").FROM_YEAR.astype(int)
+def veterans_before_first():
+    """Players of the first seasons who had already played in the NBA before 1996-97 (their years of
+    experience on the team rosters), so nobody's return counts as a rookie season."""
+    out = set()
+    for y in range(FIRST, FIRST + 4):
+        r = sdv_pull.read("rosters", season_str(y))
+        exp = pd.to_numeric(r.exp.replace("R", 0), errors="coerce")
+        out |= set(r.player_id[exp > y - FIRST])
+    return out
 
 
 def pull():
@@ -179,7 +192,7 @@ def pull():
         voting(y + 1)
         logs(s)
         bench_games(s)
-    first_years()
+    veterans_before_first()
 
 
 # ------------------------------------------------------------------------ features
@@ -275,15 +288,21 @@ def season_frame(season, lg, bench=None, as_of=None):
 
 
 def frame():
-    fy = first_years()
-    out, seen = [], set()
+    out, seen = [], veterans_before_first()
     for y in range(FIRST, LAST_PAST + 1):
         s = season_str(y)
         f = season_frame(s, logs(s), bench_games(s))
         # a rookie's first season with a game played (a year lost to injury after the draft does not count)
-        f["rookie"] = ~f.player_id.isin(seen) & (f.player_id.map(fy) >= FIRST)
+        f["rookie"] = ~f.player_id.isin(seen)
         seen |= set(f.player_id)
-        v = voting(y + 1)
+        try:
+            v = voting(y + 1)
+        except (OSError, SystemExit) as e:   # basketball-reference did not answer (requests' errors are OSErrors)
+            if y != LAST_PAST:
+                raise
+            print(f"::warning::no award votes for {s} ({e}); the award model keeps its earlier fit")
+            v = pd.DataFrame(columns=["award", "player", "share", "won"])
+        f["voted"] = len(v) > 0
         f["key"] = f.name.map(norm_name)
         for award in AWARDS:
             va = v[v.award == award].copy()
@@ -555,6 +574,11 @@ def fit():
     for s, f in df.groupby("season"):
         parts.append(add_prev(f.copy(), prev[prev.season == s]))
     df = pd.concat(parts, ignore_index=True)
+    last = df[df.season == df.season.max()]
+    last[["player_id"] + PREV_COLS].to_csv(PREV_FILE, index=False)
+    pd.Series(sorted(df.player_id.unique()), name="player_id").to_csv(VETERANS, index=False)
+    if not df.voted.all():   # only last season's stats are new; run again once its votes can be read
+        return
     names = team_names()
     models, past = {}, {}
     for award in AWARDS:
@@ -573,9 +597,6 @@ def fit():
         print(f"{award}: picked the winner in {hits} of {len(done)} seasons")
     MODEL_FILE.write_text(json.dumps({"half_life": HALF_LIFE, "seasons": [df.season.min(), df.season.max()],
                                       "models": models, "labels": LABELS}, indent=1), encoding="utf-8")
-    last = df[df.season == df.season.max()]
-    last[["player_id"] + PREV_COLS].to_csv(PREV_FILE, index=False)
-    pd.Series(sorted(df.player_id.unique()), name="player_id").to_csv(VETERANS, index=False)
     OUT_PAST.write_text(json.dumps(past, separators=(",", ":")), encoding="utf-8")
 
 

@@ -13,9 +13,14 @@ NBA game-margin predictor built on `nba_api` (stats.nba.com), regular seasons 20
 .venv\Scripts\python models.py           # walk-forward model comparison -> results/
 ```
 
-Update the in-progress season with `python pull_data.py --seasons 2026-27 --refresh-current`.
+None of this has to run on a PC: the website is updated and refitted entirely on GitHub Actions (table
+below). `python sdv_pull.py` rebuilds the past seasons' raw data from public files in under a minute,
+without stats.nba.com. On a PC, update the in-progress season with `python pull_data.py --seasons 2026-27 --refresh-current`.
 
-## Live collectors (run on a schedule)
+## Live collectors (optional, for research on a PC)
+
+The website does not need these: `site_live.py` reads lines and injury reports online, and the yearly refit
+uses the closing lines in ESPN's public play-by-play (`sdv_pull.py`).
 
 | Script | Source | Output |
 |---|---|---|
@@ -120,14 +125,20 @@ change in roster edge.
 
 | Step | Script | Where it runs | Writes (tracked in git) |
 |---|---|---|---|
-| Refit the site model (each season) | `features.py`, `models.py`, `site_model.py` | home PC | `site_data/priors.json`, `site_data/model.json` |
+| Each season, once all 30 teams have played: move the site to the new season, refit the game model, 3-point priors and award models, add the finished season to History | `season.py`: past seasons from SportsDataverse (`sdv_pull.py`) and cdn.nba.com (`nba_threes.py`), then `features.py`, `models.py`, `site_model.py`, `nba_talent.py prior`, `awards.py` | GitHub Actions `season.yml` (checks every morning Oct 15 to Nov 15) | `config.py`, `results/`, `site_data/priors.json`, `model.json`, `three_prior.json`, `award_*`, `history_*` |
+| After the Super Bowl: rerun the NFL backtests | `nfl.models`, `nfl.simulate`, `nfl.site` | GitHub Actions `nfl-season.yml` (Feb 20) | `results/nfl/`, `app/data/nfl/` |
 | Daily: pull this season, rebuild every game's inputs | `pull_data.py --refresh-current`, `site_build.py` (home PC, `update_daily.py`); in the cloud, where stats.nba.com does not answer, `cdn_pull.py`, `site_build.py --no-stats` | GitHub Actions `daily.yml`, and the PC when it runs | `site_data/state.json`, `schedule.csv` |
 | Daily: shot detail for every three (expected 3P%) | `nba_threes.py`: play-by-play from cdn.nba.com, cached in `data/raw/cdn_threes/` (from 2019-20 on) | GitHub Actions `daily.yml`, and the PC when it runs | used by `site_build.py` |
 | Daily: possessions with lineups (player values) | `nba_rapm.py`: SportsDataverse release files on GitHub, cached in `data/raw/possessions/` | GitHub Actions `daily.yml`, and the PC when it runs | used by `site_build.py`, which also writes `app/data/rapm.json` (Player Rankings, RAPM) |
-| Before each season: 3-point priors | `nba_talent.py prior` (downloads play-by-play since 2014-15, about 270 MB) | home PC | `site_data/three_prior.json` |
 | Daily: 3-point talent, and box scores for offense/defense RAPM | `nba_talent.py`, `nba_rapm.py`: SportsDataverse play-by-play, cached in `data/raw/possessions/` | GitHub Actions `daily.yml`, and the PC when it runs | used by `site_build.py` for `app/data/threes.json` and `rapm.json` |
 | Daily: clutch ratings (Power Rankings, Clutch) | `nba_clutch.py`: play-by-play from cdn.nba.com, cached in `data/raw/cdn_pbp/` | GitHub Actions `daily.yml`, and the PC when it runs | `app/data/clutch.json` |
 | Every 30 min: Vegas lines, injury report, scores, predictions | `site_live.py` | GitHub Actions `live.yml` | `site_data/lines.csv`, `site_data/injuries.csv`, `app/data/` |
+
+To refit by hand, run "season-update" from the repo's Actions tab: `check` refits and prints the difference
+from the published models without publishing, `refit` publishes. Refit from the public files, the models match
+the ones fit on stats.nba.com data (Dec 2026): same games, every weight within 0.2 standard errors, and
+ESPN's closing lines give the same Vegas error in every season. If basketball-reference does not answer, the
+award models keep their earlier fit; last season's votes can also be added to `site_data/award_votes.csv` by hand.
 
 `cdn_pull.py` rebuilds the season's team and player box scores from cdn.nba.com. Against
 stats.nba.com it gives the same games and players; projected lines differ by at most 0.02

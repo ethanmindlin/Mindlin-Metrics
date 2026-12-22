@@ -14,7 +14,8 @@ Differences from stats.nba.com:
   - POSS on stats.nba.com is counted from play-by-play; here it is a formula fit on 2022-23 to
     2026-27 (error about 1.5 possessions a game, no bias), the same for both teams.
 
-The schedule (site_data/schedule.csv) gets each finished game's status and score.
+The schedule (site_data/schedule.csv) is refreshed from cdn.nba.com too, so moved games,
+NBA Cup matchups and TV changes arrive without stats.nba.com; finished games get their score.
 
 Box scores are cached under data/raw/cdn_box/<season>/ (kept between cloud runs by the
 workflow's cache), so a run only fetches games that finished since the last one.
@@ -29,6 +30,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 import pandas as pd
+import requests
 
 from config import CURRENT_SEASON, RAW, ROOT
 
@@ -36,6 +38,7 @@ SITE = ROOT / "site_data"
 SCHEDULE = SITE / "schedule.csv"
 BOX = RAW / "cdn_box" / CURRENT_SEASON
 ET = ZoneInfo("America/New_York")
+SCHEDULE_URL = "https://cdn.nba.com/static/json/staticData/scheduleLeagueV2.json"
 # possessions per team from both teams' totals (see the module docstring)
 POSS_COEF = {"fga": 0.469, "fta": 0.2101, "oreb": -0.4945, "tov": 0.4649, "min": 0.1036}
 
@@ -132,8 +135,55 @@ def game_rows(game, date, neutral):
     return teams, adv, players
 
 
+def league_schedule():
+    """(season, regular-season schedule, teams) as the NBA posts them now, in schedule.csv's columns."""
+    from nba_api.library.http import STATS_HEADERS
+    r = requests.get(SCHEDULE_URL, timeout=60, headers={"User-Agent": STATS_HEADERS["User-Agent"],
+                                                        "Referer": "https://www.nba.com/"})
+    r.raise_for_status()
+    league = r.json()["leagueSchedule"]
+    rows, teams = [], {}
+    for day in league["gameDates"]:
+        for g in day["games"]:
+            h, a = g["homeTeam"], g["awayTeam"]
+            if g["gameId"][2] != "2" or not h["teamId"] or not a["teamId"]:   # matchup not set yet
+                continue
+            tv = (g.get("broadcasters") or {}).get("nationalBroadcasters") or \
+                 (g.get("broadcasters") or {}).get("nationalTvBroadcasters") or []
+            rows.append({"game_id": g["gameId"], "date": g["gameDateEst"][:10],
+                         "tip_et": g["gameDateTimeEst"][:16].replace("T", " "), "tip_utc": g["gameDateTimeUTC"],
+                         "status": int(g["gameStatus"]), "neutral": int(bool(g.get("isNeutral"))),
+                         "home_id": h["teamId"], "away_id": a["teamId"],
+                         "home_score": h.get("score") or 0, "away_score": a.get("score") or 0,
+                         "arena": g.get("arenaName"), "city": f"{g.get('arenaCity')}, {g.get('arenaState') or ''}",
+                         "tv": tv[0].get("broadcasterDisplay", "") if tv else ""})
+            for t in (h, a):
+                teams.setdefault(t["teamId"], {"team_id": t["teamId"], "abbr": t["teamTricode"],
+                                               "city": t["teamCity"], "name": t["teamName"]})
+    return league["seasonYear"], pd.DataFrame(rows).drop_duplicates("game_id"), pd.DataFrame(teams.values())
+
+
+def refresh_schedule():
+    """The posted schedule in place of the saved one; the saved one stays if anything looks off."""
+    old = pd.read_csv(SCHEDULE, dtype={"game_id": str})
+    try:
+        season, new, _ = league_schedule()
+    except Exception as e:  # noqa: BLE001
+        print(f"schedule not refreshed: {type(e).__name__}: {e}")
+        return old
+    if season != CURRENT_SEASON or len(new) < 0.98 * len(old):
+        print(f"schedule not refreshed: posted one has {len(new)} games of {season}")
+        return old
+    m = old.merge(new, on="game_id", suffixes=("", "_new"))
+    moved = (m.tip_utc != m.tip_utc_new) | (m.home_id != m.home_id_new) | (m.away_id != m.away_id_new)
+    print(f"schedule: {len(new)} games ({len(set(new.game_id) - set(old.game_id))} new, "
+          f"{len(set(old.game_id) - set(new.game_id))} dropped, {moved.sum()} moved, "
+          f"{(m.tv.fillna('') != m.tv_new).sum()} TV changes, {(m.neutral != m.neutral_new).sum()} neutral changes)")
+    return new[old.columns]
+
+
 def main():
-    sched = pd.read_csv(SCHEDULE, dtype={"game_id": str})
+    sched = refresh_schedule()
     today = datetime.now(ET).date().isoformat()
     todo = sched[sched.date <= today]
     teams, adv, players = [], [], []

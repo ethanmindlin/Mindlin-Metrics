@@ -1,6 +1,7 @@
 """Team-season style and success stats for the site's Historical Comparison page, 1996-97 on.
 
-    python history.py pull     # past seasons from stats.nba.com (home PC; GitHub's servers are blocked)
+    python history.py pull     # past seasons from stats.nba.com (a full rebuild on a PC; each finished
+                              # season is added online by sdv_pull.py history)
     python history.py shots    # this season's shot zones from cdn.nba.com play-by-play (works in the cloud)
     python history.py build    # this season from the game logs + both of the above -> app/data/history.json
 

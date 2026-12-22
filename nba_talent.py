@@ -27,7 +27,7 @@ features.py keeps its own, simpler version for the game model, whose weights wer
 Play-by-play comes from SportsDataverse (sportsdataverse.org, CC BY 4.0), like the possessions in nba_rapm.py.
 
 Usage:
-    python nba_talent.py prior   # once a season, before it starts: site_data/three_prior.json (home PC;
+    python nba_talent.py prior   # once a season, before it starts: site_data/three_prior.json (run by season.py;
                                  # downloads every season since 2014-15, about 270 MB, needs scikit-learn)
 """
 import json

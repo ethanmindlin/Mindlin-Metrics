@@ -1,0 +1,53 @@
+# The yearly work: once every team has played a game of the new season, move the site to it and refit the
+# models (season.py). Checked each morning from opening week on; does nothing the rest of the time.
+name: season-update
+
+on:
+  schedule:
+    - cron: "41 10 15-31 10 *"
+    - cron: "41 10 1-15 11 *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "start: move to the new season if it has begun. refit: refit the current season's models and publish. check: refit and compare only, nothing published."
+        type: choice
+        options: [start, refit, check]
+        default: start
+
+permissions:
+  contents: write
+
+# a check publishes nothing, so it does not hold up the live updates
+concurrency:
+  group: ${{ inputs.mode == 'check' && 'season-check' || 'site-data' }}
+  cancel-in-progress: false
+
+jobs:
+  season:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      MODE: ${{ inputs.mode || 'start' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-season.txt
+      - run: pip install -r requirements-season.txt
+      - name: Restore cached past seasons
+        uses: actions/cache@v4
+        with:
+          path: |
+            data/raw/cdn_threes
+            data/raw/possessions
+            data/raw/sdv
+          key: season-${{ github.run_id }}
+          restore-keys: season-
+      - name: Season changeover and refit
+        run: python season.py "$MODE"
+      - name: Commit changed data
+        if: env.MODE != 'check'
+        # a clash with another push is not rebuilt here: this stops, and the next run starts over
+        run: bash .github/commit_data.sh "Season update" "false" "config.py results"

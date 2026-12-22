@@ -1,0 +1,4 @@
+# Packages the yearly refit needs on top of the daily update's (GitHub Actions, season.yml).
+-r requirements-update.txt
+scikit-learn
+statsmodels

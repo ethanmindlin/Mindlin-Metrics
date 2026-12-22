@@ -1385,15 +1385,16 @@ def server(input, output, session):
                     tile("Average bias", f"{a['mean_error']:+.1f} pts" if n else "-",
                          "predicted minus actual (home)"),
                     class_="tiles"),
-                ui.p(f"Backtest for comparison, out of sample over 2019-20 to 2022-23 (the seasons with "
-                     f"historical Vegas lines): standard error {nl['sd']:.1f} pts, average miss "
+                ui.p(f"Backtest for comparison, out of sample, on past games with a Vegas line: "
+                     f"standard error {nl['sd']:.1f} pts, average miss "
                      f"{nl['mae']:.1f} pts.", class_="muted"),
                 ui.h3("How far off: actual minus predicted"),
                 error_hist_svg(a["pairs"], nl["sd"]),
                 ui.p("Each bar counts games by how much better (right) or worse (left) the home team did than "
-                     f"{MODEL} predicted. Past games use the players who actually played. Vegas lines have been "
-                     "collected since Dec 15, 2026, so the Vegas gap is zero for earlier games this season "
-                     f"({a['n_with_line']} finished games have a line so far).", class_="muted"),
+                     f"{MODEL} predicted. Past games use the players who actually played. "
+                     + ("Vegas lines have been collected since Dec 15, 2026, so the Vegas gap is zero for earlier "
+                        "games this season " if a["trained_through"] == "2025-26" else "")
+                     + f"({a['n_with_line']} finished games have a line so far).", class_="muted"),
                 class_="card about"),
             ui.div(
                 ui.div(ui.h2("The variables"), class_="card-head col"),

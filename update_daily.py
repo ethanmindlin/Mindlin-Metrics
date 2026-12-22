@@ -1,4 +1,5 @@
-"""Home-PC fallback for the daily update (run by Windows Task Scheduler each morning).
+"""Optional home-PC fallback for the daily update. Nothing needs it: every update, the yearly ones included,
+runs on GitHub Actions, so its Windows Task Scheduler entry can be switched off.
 
 GitHub Actions tries the daily update first (.github/workflows/daily.yml). stats.nba.com
 often blocks cloud servers, so this script checks whether today's update already reached
