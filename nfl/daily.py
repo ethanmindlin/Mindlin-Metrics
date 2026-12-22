@@ -3,7 +3,8 @@
     1. nfl.pull      new games, play-by-play, snaps, rosters and injury reports
     2. nfl.features  ratings, QB talent and injuries (incl. the injury report for upcoming games)
     3. nfl.site      LAMAR's predictions, simulations and rankings -> app/data/nfl
-    4. nfl.publish   commit app/data/nfl and push it to GitHub main (republishes the site)
+    4. nfl.awards    this season's award ladders
+    5. nfl.publish   commit app/data/nfl and push it to GitHub main (republishes the site)
 
 Each step runs in its own process; the chain stops at the first failure. The model backtests
 (nfl.models, nfl.simulate) are not rerun here: they are slow and the site refits LAMAR itself.
@@ -21,7 +22,7 @@ from datetime import datetime
 
 from nfl.config import ROOT
 
-STEPS = [["nfl.pull"], ["nfl.features"], ["nfl.site"], ["nfl.publish"]]
+STEPS = [["nfl.pull"], ["nfl.features"], ["nfl.site"], ["nfl.awards", "build"], ["nfl.publish"]]
 NO_WINDOW = 0x08000000   # Windows: don't open a console for the child processes
 
 

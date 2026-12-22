@@ -42,5 +42,7 @@ jobs:
         run: python -m nfl.features
       - name: Build the site data
         run: python -m nfl.site
+      - name: Build the award ladders
+        run: python -m nfl.awards build
       - name: Commit changed data
-        run: bash .github/commit_data.sh "NFL data update" "python -m nfl.site"
+        run: bash .github/commit_data.sh "NFL data update" "python -m nfl.site && python -m nfl.awards build"

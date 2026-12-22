@@ -1,6 +1,6 @@
-"""The NFL tab: Game Slate, Team Rankings, Game Simulator and About, in the NBA tab's style.
+"""The NFL tab: Game Slate, Team Rankings, Award Leaders, Game Simulator and About, in the NBA tab's style.
 
-Reads app/data/nfl/*.json, written by nfl/site.py. LAMAR's margin is a regression; its win
+Reads app/data/nfl/*.json, written by nfl/site.py (awards: nfl/awards.py). LAMAR's margin is a regression; its win
 probability blends a logistic regression with a drive-by-drive simulation whose margins are
 recentred on the regression's margin (exponential tilting keeps every margin a whole number, so
 the 3s and 7s football is built on stay in place). The Game Simulator does that recentring here,
@@ -15,7 +15,7 @@ from shiny import reactive, render, ui
 
 DATA = Path(__file__).parent / "data" / "nfl"
 MODEL = "LAMAR"
-PAGES = [("games", "Game Slate"), ("rankings", "Team Rankings"), ("sim", "Game Simulator"), ("about", "About")]
+PAGES = [("games", "Game Slate"), ("rankings", "Team Rankings"), ("awards", "Award Leaders"), ("sim", "Game Simulator"), ("about", "About")]
 RANK_VIEWS = [("ratings", "Power ratings"), ("clutch", "Clutch")]
 ROUND_NAMES = {"WC": "Wild Card", "DIV": "Divisional", "CON": "Conference", "SB": "Super Bowl"}
 REST = {"7": "Normal week (7 days)", "4": "Short week (Thursday, 4 days)", "6": "Monday night last week (6 days)",
@@ -42,6 +42,22 @@ FEATURES = {
     "home": ("Home field", "1 at home, 0 at a neutral site (London, Germany, the Super Bowl)."),
     "playoff": ("Playoff game", "1 in the playoffs, where the home team is the higher seed."),
 }
+HEADSHOT = "https://static.www.nfl.com/image/"
+_OFF = [("epa_play", "EPA/play", "+3", "EPA per play: dropbacks, carries and targets"),
+        ("epa", "EPA", "+1", "Total EPA: points added passing, rushing and receiving"),
+        ("yards", "YDS", "0", "Quarterbacks: passing + rushing yards. Everyone else: rushing + receiving yards"),
+        ("all_tds", "TD", "0", "Quarterbacks: passing + rushing + receiving touchdowns. Everyone else: rushing, receiving and return touchdowns"),
+        ("turnovers", "TO", "0", "Interceptions thrown + fumbles lost")]
+_DEF = [("def_sacks", "SACK", "1", "Sacks"), ("def_interceptions", "INT", "0", "Interceptions"),
+        ("def_pass_defended", "PD", "0", "Passes defended"), ("def_fumbles_forced", "FF", "0", "Forced fumbles"),
+        ("tackles", "TKL", "0", "Tackles, solo + assisted"), ("def_tds", "TD", "0", "Defensive touchdowns"),
+        ("def_epa", "Team D", "+3", "Team EPA per play allowed (negative is better)")]
+AWARDS = [("mvp", "Most Valuable Player", _OFF, "Regulars at QB, RB, WR and TE."),
+          ("opoy", "Offensive Player of the Year", _OFF, "Same as MVP."),
+          ("dpoy", "Defensive Player of the Year", _DEF, "Defenders who have played 60% of their team's games, with regular production."),
+          ("oroy", "Offensive Rookie of the Year", _OFF, "Rookies at QB, RB, WR and TE with 5+ plays per team game."),
+          ("droy", "Defensive Rookie of the Year", _DEF, "Rookie defenders who have played half their team's games.")]
+AWARD_ASC = {"rank", "turnovers", "def_epa"}     # columns whose first click sorts low to high
 STAGE2_TXT = {
     "div_base": ("Divisional game", "The margin times 1 for teams in the same division."),
     "bias_diff": ("Vegas gap", "How far the regression has run above the Vegas line in each team's games this "
@@ -427,6 +443,8 @@ def register(input, output, session):
     meta, teams, games, about, matchups = (reader("meta.json"), reader("teams.json"), reader("games.json"),
                                            reader("about.json"), reader("matchups.json", 600))
     clutch = reader("clutch.json", 600)
+    awards_now, awards_past = reader("awards.json", 600), reader("awards_past.json", 600)
+    aw_open, aw_sort = reactive.value(frozenset()), reactive.value({})
     current_page = reactive.value("games")
     week = reactive.value(None)
     selected = reactive.value(None)
@@ -476,7 +494,7 @@ def register(input, output, session):
                         for key, label in PAGES], class_="tabs")
 
     def page():
-        return {"games": games_page, "rankings": rankings_page, "sim": sim_page, "about": about_page}[current_page()]()
+        return {"games": games_page, "rankings": rankings_page, "awards": awards_page, "sim": sim_page, "about": about_page}[current_page()]()
 
     def updated():
         t = datetime.fromisoformat(meta()["updated_at"])
@@ -484,6 +502,141 @@ def register(input, output, session):
 
     def tm(abbr):
         return teams()[abbr]
+
+    # ---------------------------------------------------------------- award leaders
+    @reactive.effect
+    @reactive.event(input.nfl_aw_season)
+    def _aw_season():
+        aw_open.set(frozenset())
+        aw_sort.set({})
+
+    @reactive.effect
+    @reactive.event(input.nfl_aw_expand)
+    def _aw_expand():
+        aw_open.set(aw_open() ^ {input.nfl_aw_expand()})
+
+    @reactive.effect
+    @reactive.event(input.nfl_aw_sort)
+    def _aw_sort():
+        award, col = input.nfl_aw_sort().split("|")
+        c, desc = aw_sort().get(award, ("rank", False))
+        aw_sort.set({**aw_sort(), award: (col, not desc) if col == c else (col, col not in AWARD_ASC)})
+
+    def awards_page():
+        now, past = awards_now(), awards_past()
+        cur = str(now["season"])
+        seasons = {**({} if cur in past else {cur: f"{cur} (so far)"}), **{s: s for s in sorted(past, reverse=True)}}
+        return ui.TagList(
+            ui.div(ui.div(ui.h1("Award Leaders"),
+                          ui.input_select("nfl_aw_season", "Season", seasons, selected=cur), class_="card-head aw-head"),
+                   ui.p("Win chance: each player's chance of winning the AP award, from his EPA per play, box score, "
+                        "position and team success, allowing for the games left. Pick a past season to see who "
+                        "the model says should have won: it is predicted without seeing that season's vote, with the actual "
+                        "winner highlighted.", class_="muted"), class_="card"),
+            ui.output_ui("nfl_aw_body"), awards_method())
+
+    def awards_method():
+        now, past = awards_now(), awards_past()
+        first, last = now["fit_seasons"]
+
+        def picked(key, n):
+            return sum(any(r["rank"] <= n and r.get("won") for r in p[key]) for p in past.values())
+
+        def weights(key):
+            return ui.div(*[ui.div(ui.span(label, class_="aw-w-name"),
+                                   ui.span(f"\u00D7{math.exp(c):.2f}", class_="aw-w-val" + (" strong" if abs(c) >= 0.5 else "")))
+                            for label, c in now["weights"][key]], class_="aw-weights")
+        rows = [ui.tags.tr(ui.tags.td(title, class_="strong"), ui.tags.td(who), ui.tags.td(weights(key)),
+                           ui.tags.td(f"{picked(key, 1)} of {len(past)}", class_="num"),
+                           ui.tags.td(f"{picked(key, 3)} of {len(past)}", class_="num"))
+                for key, title, _, who in AWARDS]
+        steps = [
+            ("The model. ", f"A logistic regression for each award, fit to the AP winners from {first} to {last}. A player's "
+             "inputs times the weights below give him a score, and the season's candidates split the win chance by score, "
+             "so the field matters. For MVP, the winner's share of the vote is used too: close races count as close. "
+             f"Recent seasons count more (a season {now['half_life']} years back counts half)."),
+            ("Inputs. ", "EPA per play, yards, touchdowns and turnovers are measured against that season's regulars at the "
+             "same position; defensive stats against all regular defenders. Totals are on a 17-game pace, so missed games "
+             "cost a player. Position dummies are measured against wide receivers on offense and linebackers on defense."),
+            ("During the season. ", "Past seasons were rebuilt as they stood every two weeks. Early leads fade, so scores count "
+             "about a third as much after two weeks and in full by the end. Favorites were also winning less often than "
+             "their scores implied, so chances above 50% are trimmed."),
+            ("What it misses. ", "Injuries still to come, blocking, coverage that keeps the ball away, reputation and "
+             "storylines. Defensive Player of the Year is the hardest to call."),
+        ]
+        return ui.div(
+            ui.div(ui.h2("Methodology"), class_="card-head col"),
+            *[ui.p(ui.span(a, class_="strong"), b) for a, b in steps],
+            ui.h3("The fitted weights"),
+            ui.p("How much one standard deviation more of each input multiplies a player's odds of winning. \u00D71 means no "
+                 "effect; below 1 lowers it. Bold: the strongest effects. Inputs overlap (yards, touchdowns and EPA rise "
+                 "together), so read them as a set.", class_="muted"),
+            ui.div(ui.tags.table(
+                ui.tags.thead(ui.tags.tr(ui.tags.th("Award"), ui.tags.th("Candidates"), ui.tags.th("Weight per 1 SD"),
+                                         ui.tags.th("Winner picked"), ui.tags.th("Winner in top 3"))),
+                ui.tags.tbody(*rows), class_="vars aw-method"), class_="aw-scroll"),
+            ui.p("Winner picked and top 3: past seasons, each predicted without seeing its own vote.", class_="muted"),
+            class_="card about")
+
+    @render.ui
+    def nfl_aw_body():
+        now, past = awards_now(), awards_past()
+        season = (input.nfl_aw_season() if "nfl_aw_season" in input else None) or str(now["season"])
+        live = season not in past
+        ladders, opened, sorts = now["awards"] if live else past[season], aw_open(), aw_sort()
+
+        def value(v, fmt):
+            return "-" if v is None else f"{v:+.{fmt[1]}f}" if fmt[0] == "+" else f"{v:.{fmt}f}"
+
+        def pct(p):
+            return "<1%" if p < 0.01 else f"{p:.0%}"
+        cards = []
+        for key, title, cols, _ in AWARDS:
+            rows, expanded = ladders[key], key in opened
+            col, desc = sorts.get(key, ("rank", False))
+            shown = sorted((r for r in rows if r["rank"] <= (20 if expanded else 5) or r.get("won")),
+                           key=lambda r: r[col], reverse=desc)
+
+            def th(k, label, tip="Sort", cls="num"):
+                arrow = (" \u25BC" if desc else " \u25B2") if k == col else ""
+                return ui.tags.th(label + arrow, class_=f"sortable {cls}" + (" sorted" if k == col else ""), title=tip,
+                                  onclick=f"Shiny.setInputValue('nfl_aw_sort', '{key}|{k}', {{priority: 'event'}})")
+            head = [th("rank", "#", cls="rank"), ui.tags.th("Player"), th("win_pct", "Record", "Team record"),
+                    th("gp", "GP", "Games played"), *[th(k, label, tip) for k, label, _, tip in cols],
+                    th("chance", "Win chance", "The model's chance that he wins the award", "num share")]
+            body = []
+            for r in shown:
+                pic = ui.tags.img(src=HEADSHOT + r["pic"], class_="headshot", alt="", loading="lazy",
+                                  onerror="this.style.visibility='hidden'") if r["pic"] else ui.div(class_="headshot")
+                who = ui.div(pic, ui.div(ui.div(r["name"], class_="pname"),
+                                         ui.div(badge(tm(r["team"]), "xs"), f"{r['team']} \u00B7 {r['pos']}", class_="aw-team muted")),
+                             class_="aw-player")
+                body.append(ui.tags.tr(
+                    ui.tags.td(str(r["rank"]), class_="rank"), ui.tags.td(who), ui.tags.td(r["rec"], class_="num"),
+                    ui.tags.td(str(r["gp"]), class_="num"), *[ui.tags.td(value(r[k], f), class_="num") for k, _, f, _ in cols],
+                    ui.tags.td(ui.div(ui.span(class_="aw-bar", style=f"width:{r['chance'] * 100:.0f}%"), class_="aw-track"),
+                               ui.span(pct(r["chance"])), class_="num share strong"),
+                    class_="aw-won" if r.get("won") else None, title="Won the award" if r.get("won") else None))
+            foot = []
+            won = [r for r in rows if r.get("won")]
+            if won:
+                best = won[0]["rank"]
+                nth = "th" if best % 100 in (11, 12, 13) else {1: "st", 2: "nd", 3: "rd"}.get(best % 10, "th")
+                verdict = ("The model agrees." if best == 1 else
+                           f"The model had him {best}{nth}; its pick was {rows[0]['name'].rstrip('.')}.")
+                if len(won) > 1:
+                    verdict = "Shared. " + ("The model had " + " and ".join(f"{r['name']} #{r['rank']}" for r in won) + ".")
+                foot.append(ui.span(ui.span("Winner: ", class_="strong"), f"{' and '.join(r['name'] for r in won).rstrip('.')}. {verdict}",
+                                    class_="aw-verdict"))
+            if len(rows) > 5:
+                foot.append(ui.tags.button("Show top 5" if expanded else "Show top 20", class_="pill small",
+                                           onclick=f"Shiny.setInputValue('nfl_aw_expand', '{key}', {{priority: 'event'}})"))
+            cards.append(ui.div(
+                ui.div(ui.h2(title), class_="card-head"),
+                ui.div(ui.tags.table(ui.tags.thead(ui.tags.tr(*head)), ui.tags.tbody(*body), class_="aw-table"), class_="aw-scroll")
+                if rows else ui.p("No eligible players yet.", class_="muted"),
+                ui.div(*foot, class_="aw-foot") if foot else None, class_="card"))
+        return ui.TagList(*cards)
 
     # ---------------------------------------------------------------- game slate
     def cur_week():

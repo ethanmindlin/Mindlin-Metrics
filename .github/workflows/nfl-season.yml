@@ -1,5 +1,6 @@
 # After the Super Bowl: rerun LAMAR's backtests (margins, then the drive simulation) through the finished
-# season, so the site's accuracy numbers and simulation weights include it.
+# season, so the site's accuracy numbers and simulation weights include it. Also adds
+# the season's award winners (from Wikipedia) and refits the award models.
 name: nfl-season
 
 on:
@@ -42,6 +43,8 @@ jobs:
       - run: python -m nfl.models
       - run: python -m nfl.simulate
       - run: python -m nfl.site
+      - run: python -m nfl.awards fit
+      - run: python -m nfl.awards build
       - name: Compare with the published backtest
         run: git diff --stat; git diff results/nfl/backtest_by_season.csv
       - name: Commit changed data

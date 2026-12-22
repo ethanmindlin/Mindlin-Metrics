@@ -126,7 +126,7 @@ change in roster edge.
 | Step | Script | Where it runs | Writes (tracked in git) |
 |---|---|---|---|
 | Each season, once all 30 teams have played: move the site to the new season, refit the game model, 3-point priors and award models, add the finished season to History | `season.py`: past seasons from SportsDataverse (`sdv_pull.py`) and cdn.nba.com (`nba_threes.py`), then `features.py`, `models.py`, `site_model.py`, `nba_talent.py prior`, `awards.py` | GitHub Actions `season.yml` (checks every morning Oct 15 to Nov 15) | `config.py`, `results/`, `site_data/priors.json`, `model.json`, `three_prior.json`, `award_*`, `history_*` |
-| After the Super Bowl: rerun the NFL backtests | `nfl.models`, `nfl.simulate`, `nfl.site` | GitHub Actions `nfl-season.yml` (Feb 20) | `results/nfl/`, `app/data/nfl/` |
+| After the Super Bowl: rerun the NFL backtests, add the award winners and refit the award models | `nfl.models`, `nfl.simulate`, `nfl.site`, `nfl.awards fit` | GitHub Actions `nfl-season.yml` (Feb 20) | `results/nfl/`, `app/data/nfl/`, `site_data/nfl_award_*` |
 | Daily: pull this season, rebuild every game's inputs | `pull_data.py --refresh-current`, `site_build.py` (home PC, `update_daily.py`); in the cloud, where stats.nba.com does not answer, `cdn_pull.py`, `site_build.py --no-stats` | GitHub Actions `daily.yml`, and the PC when it runs | `site_data/state.json`, `schedule.csv` |
 | Daily: shot detail for every three (expected 3P%) | `nba_threes.py`: play-by-play from cdn.nba.com, cached in `data/raw/cdn_threes/` (from 2019-20 on) | GitHub Actions `daily.yml`, and the PC when it runs | used by `site_build.py` |
 | Daily: possessions with lineups (player values) | `nba_rapm.py`: SportsDataverse release files on GitHub, cached in `data/raw/possessions/` | GitHub Actions `daily.yml`, and the PC when it runs | used by `site_build.py`, which also writes `app/data/rapm.json` (Player Rankings, RAPM) |
@@ -170,7 +170,7 @@ uv pip install --python .venv\Scripts\python.exe -r nfl\requirements.txt
 GitHub Actions (`.github/workflows/nfl.yml`) runs the update at about 7:20 a.m. and 6:20 p.m. ET, so
 the PC doesn't need to be on: the pull (finished seasons come from the Actions cache), then
 `nfl.features` (ratings and the injury report for upcoming games), then `nfl.site` (LAMAR's
-predictions -> `app/data/nfl`), then `.github/commit_data.sh` pushes the data to main so the site
+predictions -> `app/data/nfl`), then `nfl.awards build` (this season's award ladders), then `.github/commit_data.sh` pushes the data to main so the site
 republishes. Run it by hand from the repo's Actions tab ("nfl-update", Run workflow). On the PC,
 `python -m nfl.daily` does the same chain, with `nfl.publish` pushing from its own worktree (`.site-publish`).
 Each run re-pulls the current season. nflverse rebuilds play-by-play and stats overnight, and the
@@ -192,5 +192,11 @@ options: `--first-season`, `--only <datasets>`, and `--no-refresh`, which skips 
 `data/nfl/processed/team_games.parquet` has one row per team-game, built from play-by-play:
 offensive and defensive EPA per play, success rate, pass and rush splits, and early-down pass rate.
 It counts runs and dropbacks with EPA and leaves out two-point tries.
+
+`nfl/awards.py` is the Award Leaders page: a logistic regression per award (MVP, OPOY, DPOY, OROY, DROY)
+over that season's candidates, on position dummies, EPA per play, box-score stats and team success, from
+`nfl/award_data.py` (player-seasons since 1999, cached in `data/nfl/raw/award_stats/`). It is fit to the AP winners in
+`site_data/nfl_award_winners.csv`; each past season is predicted by a model that never saw it. The February
+refit reads the new winners from Wikipedia; if it can't, it says so and they need adding to that file by hand.
 
 nflverse data is licensed CC-BY 4.0.
