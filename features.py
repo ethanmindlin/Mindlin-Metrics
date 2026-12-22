@@ -349,6 +349,8 @@ def expected_threes(t, p, prior3, start, rookie=None, season=None):
     # expected 3P% now: the average quality of his threes this season plus his skill
     avg_q = np.where(tot.a > 0, tot.qs / tot.a.clip(lower=1), lg)
     p["x3p_now"] = p.player_id.map(pd.Series(np.asarray(avg_q + skill), index=tot.index))
+    # 3P talent: how far he beats the league make rate on the same shots, per attempt
+    p["x3_skill"] = p.player_id.map(pd.Series(np.asarray(skill), index=tot.index))
 
     # next season's priors: everyone's state after this season
     nxt = dict(players)

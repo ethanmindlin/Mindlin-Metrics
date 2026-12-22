@@ -48,6 +48,9 @@ RANK_ASC = {"team", "drtg", "tov_pct"}   # columns whose first click sorts low t
 LUCK_ADJ = {"ortg", "drtg", "net"}       # Ratings columns taken from rankings.json season_x
 THREES_ASC = {"name", "team"}            # 3P Shooting columns whose first click sorts low to high
 THREES_MIN = [25, 50, 100, 200]          # minimum-attempt choices on the 3P Shooting page
+TALENT_TIP = ("3P talent: how many percentage points of 3P% he makes above the league make rate on the same "
+              "shots, from his past seasons and this season, regressed toward the average for a shooter of "
+              "his volume. Shot quality + talent = his expected 3P%.")
 CLUTCH_ASC = {"team", "drtg_clutch", "drtg_other", "drtg_change"}   # same, for the clutch table
 PAGES = [("games", "Games Today"), ("rankings", "Power Rankings"), ("threes", "3P Shooting"),
          ("sim", "Game Simulator"),
@@ -1101,6 +1104,9 @@ def server(input, output, session):
 
         def pct(v):
             return f"{v * 100:.1f}"
+
+        def talent(r):
+            return "-" if r.get("skill") is None else f"{r['skill'] * 100:+.1f}"
         rows = [ui.tags.tr(
             ui.tags.td(str(place[key(r)]), class_="rank"),
             ui.tags.td(r["name"], class_="strong"),
@@ -1113,6 +1119,7 @@ def server(input, output, session):
             ui.tags.td(f"{r['diff'] * 100:+.1f}", class_="num stat strong"),
             ui.tags.td(f"{r['above']:+.1f}", class_="num stat"),
             ui.tags.td(pct(r["now"]), class_="num stat first"),
+            ui.tags.td(talent(r), class_="num stat strong"),
         ) for r in data]
         head = ui.tags.thead(ui.tags.tr(
             ui.tags.th("#"), th("name", "Player"), th("team", "Team"), th("games", "G", "Games played"),
@@ -1123,7 +1130,8 @@ def server(input, output, session):
             th("diff", "Diff", "3P% minus expected 3P%, in percentage points", " stat"),
             th("above", "Makes vs exp.", "Threes made minus expected makes", " stat"),
             th("now", "Expected now", "His expected 3P% for his next game, with this season's shooting folded in",
-               " stat first")))
+               " stat first"),
+            th("skill", "3P talent", TALENT_TIP, " stat")))
         view = threes_view()
         if view == "detail":
             head, rows = threes_detail(data, place, key, th, abbr)
@@ -1187,19 +1195,21 @@ def server(input, output, session):
             ui.tags.td(f"{r['fg3m']}-{r['fg3a']}", class_="num"),
             ui.tags.td(f"{r['pct'] * 100:.1f}", class_="num stat first"),
             ui.tags.td("-" if r.get("quality") is None else f"{r['quality'] * 100:.1f}", class_="num stat strong"),
+            ui.tags.td("-" if r.get("skill") is None else f"{r['skill'] * 100:+.1f}", class_="num stat"),
             *[c for _, k, fmt, _ in groups for c in (
                 ui.tags.td(val(r, k, fmt), class_="num stat first grp"),
                 ui.tags.td(val(r, f"past_{k}", fmt), class_="num stat"),
                 ui.tags.td(chg(r, k, fmt), class_="num stat"))],
         ) for r in data]
         head = ui.tags.thead(
-            ui.tags.tr(ui.tags.th("", colspan="6", class_="grp-blank"),
+            ui.tags.tr(ui.tags.th("", colspan="7", class_="grp-blank"),
                        *[ui.tags.th(name, colspan="3", class_="grp-head") for name, *_ in groups], class_="grp-row"),
             ui.tags.tr(ui.tags.th("#"), th("name", "Player"), th("team", "Team"),
                        th("fg3a", "3PM-3PA", "Made and attempted threes this season (sorts by attempts)"),
                        th("pct", "3P%", "His 3P% this season", " stat first"),
                        th("quality", "Shot quality", "The league make rate for his mix of threes this season, from "
                           "each shot's distance and type (corner, pull-up, fastbreak, second chance)", " stat"),
+                       th("skill", "3P talent", TALENT_TIP, " stat"),
                        *heads))
         return head, rows
 

@@ -92,6 +92,7 @@ def write_threes(p, names):
     d = pd.DataFrame({"fg3m": g.fg3m.sum(), "fg3a": g.fg3a.sum(), "x3pm": g.x3pm.sum(),
                       "x3p_now": g.x3p_now.last(), "team_id": g.team_id.last(), "games": g.size()})
     d["qsum"] = g.qsum.sum()
+    d["skill"] = g.x3_skill.last()
     d = d[d.fg3a > 0]
     # shot detail: this season (nba_threes.py) and his past seasons (features.write_shot_profiles)
     shots = load_shots(CURRENT_SEASON)
@@ -121,7 +122,8 @@ def write_threes(p, names):
              "diff": round((r.fg3m - r.x3pm) / r.fg3a, 4), "above": round(float(r.fg3m - r.x3pm), 1),
              "now": round(float(r.x3p_now), 4),
              # league make rate for his mix of threes (last season's league 3P% where no shot detail)
-             "quality": round(float(r.qsum / r.fg3a), 4), **shot(pid)} for pid, r in d.iterrows()]
+             "quality": round(float(r.qsum / r.fg3a), 4), "skill": round(float(r.skill), 4),
+             **shot(pid)} for pid, r in d.iterrows()]
     out = ROOT / "app" / "data" / "threes.json"
     out.write_text(json.dumps({"season": CURRENT_SEASON, "players": rows}, separators=(",", ":")),
                    encoding="utf-8")
