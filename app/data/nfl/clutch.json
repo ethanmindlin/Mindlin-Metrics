@@ -53,9 +53,9 @@
    "net": 0.307,
    "total": 0.285,
    "close_record": "5-2-1",
-   "qb": "Mason Rudolph",
-   "qb_change": -0.017,
-   "qb_clutch_dropbacks": 65.6
+   "qb": "Will Howard",
+   "qb_change": null,
+   "qb_clutch_dropbacks": null
   },
   {
    "team": "NYG",
