@@ -26,6 +26,11 @@ FEATURES = {
                  "game (passing counts 58%, rushing 42%; garbage time counts a quarter)."),
     "def_diff": ("Defense", "The same for EPA per play allowed. A lower rating is a better defense, so the "
                  "coefficient is negative."),
+    "mkt_diff": ("Earlier Vegas lines", "How the closing spreads of games already played have rated each team, with "
+                 "opponents accounted for and recent weeks counting most. The line on the game itself is never used."),
+    "succ_diff": ("Success rate", "Share of plays that gain enough to stay on schedule, offense against defense, "
+                  "opponent-adjusted. Steadier than EPA, which big plays and turnovers swing."),
+    "st_diff": ("Special teams", "EPA per game on kicks, punts and returns, opponent-adjusted."),
     "qb_diff": ("QB talent", "The starter's EPA per dropback, this season blended with his past seasons and "
                 "shrunk toward a replacement-level QB when the sample is small."),
     "qb_yoe_diff": ("QB experience", "Years in the league (capped at 10)."),
@@ -378,6 +383,7 @@ def lamar(home, away, neutral, playoff, rest_h, rest_a, meta):
     x = {"off_diff": w * (g(home, "off_pass") - g(away, "off_pass")) + (1 - w) * (g(home, "off_run") - g(away, "off_run")),
          "def_diff": w * (g(home, "def_pass") - g(away, "def_pass")) + (1 - w) * (g(home, "def_run") - g(away, "def_run")),
          **{f: g(home, col) - g(away, col) for f, col in QB_FEATS.items()},
+         **{f"{k}_diff": g(home, k) - g(away, k) for k in ("mkt", "succ", "st")},
          "rest_diff": min(rest_h, 14) - min(rest_a, 14), "short_diff": int(rest_h <= 5) - int(rest_a <= 5),
          "bye_diff": int(rest_h >= 12) - int(rest_a >= 12), "home": 0 if neutral else 1, "playoff": int(playoff)}
     base = sum(c1.get(f, 0.0) * v for f, v in x.items())
@@ -388,6 +394,8 @@ def lamar(home, away, neutral, playoff, rest_h, rest_a, meta):
     z = sum(cl.get(f, 0.0) * v for f, v in x.items())
     rows = [("Offense", c2["base"] * c1["off_diff"] * x["off_diff"]),
             ("Defense", c2["base"] * c1["def_diff"] * x["def_diff"]),
+            ("Success rate and special teams", c2["base"] * sum(c1.get(f, 0.0) * x[f] for f in ("succ_diff", "st_diff"))),
+            ("Earlier Vegas lines", c2["base"] * c1.get("mkt_diff", 0.0) * x["mkt_diff"]),
             ("Quarterback", c2["base"] * sum(c1[f] * x[f] for f in QB_FEATS)),
             ("Rest", c2["base"] * sum(c1[f] * x[f] for f in ("rest_diff", "short_diff", "bye_diff"))),
             ("Home field", c2["base"] * c1["home"] * x["home"]),
@@ -688,7 +696,8 @@ def register(input, output, session):
             ui.div(ui.h1("Team Rankings"), view_switch(),
                    ui.p(f"Ranked by {MODEL}'s net rating: how many points it expects a team to beat a league-average "
                         "team by on a neutral field with its expected starting QB. Net = offense + defense + "
-                        "quarterback + a small Vegas adjustment. Pass and rush columns are opponent-adjusted EPA per "
+                        "quarterback + success rate and special teams + how earlier Vegas lines have rated the team "
+                        "(the last two aren't shown as columns). Pass and rush columns are opponent-adjusted EPA per "
                         "play against league average; for defenses, positive means allowing less. Click a column "
                         "heading to sort.", class_="muted"),
                    class_="card-head col"),

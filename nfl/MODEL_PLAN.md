@@ -194,6 +194,16 @@ Each game is simulated drive by drive, about 20,000 times.
    it changed game log loss by under 0.0005 and moved the share of 3-point margins further from actual,
    so it was left out. Clutch ratings are shown on the Clutch view of the site's Team Rankings (nfl/clutch.py).
 
+8. **Done (Dec 2026): ridge team ratings and a steadier fitting target.**
+   - Three ratings per team from earlier weeks only (`schedule_ratings`): closing spreads of games already played
+     (`mkt_diff`), success rate (`succ_diff`) and special-teams EPA (`st_diff`).
+   - The margin regressions are fit to 0.25 x final margin + 0.75 x closing spread of past games (`margin_w`): the
+     spread is a much less noisy measure of the gap between two teams. A game's own spread is never an input.
+   - RMSE 12.774 -> 12.690 (2019 on); tuning 12.912 -> 12.763, holdout 12.632 -> 12.614 (95% interval for the
+     holdout change -0.09 to +0.06, so not proven there). Logit log loss on the holdout 0.6128 -> 0.6092.
+   - Tried and left out: margin (SRS) ratings, EPA without turnovers, split pass/run ratings, home x divisional,
+     Thursday games.
+
 ## Open questions
 
 - Tier cutoffs for WR/TE/RB and the defensive groups (proposed above; to check against the data).

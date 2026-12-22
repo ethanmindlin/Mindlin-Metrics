@@ -1,6 +1,6 @@
 """LAMAR's regression models and their walk-forward backtest.
 
-Stage 1 (base margin): ridge regression of the home margin on the pre-game features
+Stage 1 (base margin): ridge regression of the home margin (blended with past closing spreads, margin_w) on the pre-game features
 (nfl/features.py), with no intercept, so a neutral-site game between equal teams predicts 0.
 Stage 2 (Grayson Alpha style): margin ~ base + div x base + Vegas bias, fit on stage 1's
 out-of-sample margins. div x base shrinks divisional spreads; the Vegas bias is each team's
@@ -35,10 +35,12 @@ warnings.filterwarnings("ignore", category=FutureWarning, module="sklearn")
 RESULTS = ROOT / "results" / "nfl"
 TRAIN_FROM, TEST_FROM, HOLDOUT_FROM = 2016, 2019, 2023
 # qb_cpoe_diff and qb_press_diff are still built but left out: walk-forward they added nothing (Dec 2026)
-CORE = ["off_diff", "def_diff", "qb_diff", "qb_yoe_diff",
+CORE = ["off_diff", "def_diff", "mkt_diff", "succ_diff", "st_diff", "qb_diff", "qb_yoe_diff",
         "qb_change_diff", "rest_diff", "short_diff", "bye_diff", "home", "playoff"]
 # tuned on 2019-2022 (results/nfl/tuned.json)
-SETTINGS = {"alpha": 300.0, "bias_decay": 0.7, "bias_shrink": 2.0, "logit_C": 0.01}
+# margin_w: the regressions are fit to margin_w x the final margin + the rest x the closing spread of past games
+# (a far less noisy measure of how much better a team was). A game's own spread is never used to predict it.
+SETTINGS = {"alpha": 100.0, "margin_w": 0.25, "bias_decay": 0.7, "bias_shrink": 2.0, "logit_C": 0.01}
 
 
 def injury_cols(g):
@@ -47,6 +49,13 @@ def injury_cols(g):
 
 def X(df, cols):
     return df.select(cols).fill_null(0).to_numpy().astype(float)
+
+
+def target(df, w):
+    """What the margin regressions are fit to: see margin_w above. Games without a spread use the margin."""
+    y = df["result"].cast(pl.Float64)
+    line = df["vegas_home_margin"].cast(pl.Float64).fill_null(y)
+    return (w * y + (1 - w) * line).to_numpy()
 
 
 def played(g):
@@ -61,7 +70,7 @@ def base_model(alpha):
     return make_pipeline(StandardScaler(with_mean=False), Ridge(alpha=alpha, fit_intercept=False))
 
 
-def walk_forward_base(g, alpha):
+def walk_forward_base(g, alpha, margin_w):
     """Out-of-sample base margin for every game from 2017 on (fit on 2016..season-1)."""
     cols = CORE + injury_cols(g)
     data = played(g)
@@ -69,7 +78,7 @@ def walk_forward_base(g, alpha):
     for s in range(TRAIN_FROM + 1, g["season"].max() + 1):
         tr = data.filter(pl.col("season") < s)
         te = g.filter(pl.col("season") == s)
-        m = base_model(alpha).fit(X(tr, cols), tr["result"].to_numpy())
+        m = base_model(alpha).fit(X(tr, cols), target(tr, margin_w))
         out.append(te.select("game_id").with_columns(base=pl.Series(m.predict(X(te, cols)))))
     return g.join(pl.concat(out), on="game_id", how="left")
 
@@ -138,7 +147,7 @@ def vegas_prob(df):
 
 
 def walk_forward(g, st=SETTINGS):
-    g = walk_forward_base(g, st["alpha"])
+    g = walk_forward_base(g, st["alpha"], st["margin_w"])
     g = add_bias(g, st["bias_decay"], st["bias_shrink"])
     g = vegas_prob(g)
     inj = injury_cols(g)
@@ -149,7 +158,7 @@ def walk_forward(g, st=SETTINGS):
         tr = data.filter(pl.col("season") < s)
         te = g.filter(pl.col("season") == s)
         y = tr["result"].to_numpy().astype(float)
-        c2 = ols(X(tr, STAGE2), y)
+        c2 = ols(X(tr, STAGE2), target(tr, st["margin_w"]))
         sd = float(np.sqrt(np.mean((y - X(tr, STAGE2) @ c2) ** 2)))
         final = X(te, STAGE2) @ c2
         lm = fractional_logit(X(tr, logit_cols), tr["home_win"].to_numpy(), st["logit_C"])
@@ -196,7 +205,7 @@ def tested(g):
 FEATURE_GRID = {"K_pass": [0.06, 0.10, 0.14, 0.18], "K_run": [0.03, 0.05, 0.07, 0.10],
                 "CARRY": [0.5, 0.6, 0.67, 0.75, 0.85], "QB_K": [100, 175, 250, 400, 600],
                 "SEASON_DECAY": [0.4, 0.6, 0.8]}
-MODEL_GRID = {"alpha": [3.0, 10.0, 30.0, 100.0, 300.0], "bias_decay": [0.7, 0.85, 0.95],
+MODEL_GRID = {"alpha": [3.0, 10.0, 30.0, 100.0, 300.0], "margin_w": [0.0, 0.25, 0.5, 1.0], "bias_decay": [0.7, 0.85, 0.95],
               "bias_shrink": [2.0, 4.0, 8.0], "logit_C": [0.01, 0.05, 0.2, 1.0]}
 
 
@@ -253,7 +262,7 @@ def coefficients(g, st):
     """Stage 1 refit on every played game since 2016, in points per unit of each feature."""
     cols = CORE + injury_cols(g)
     data = played(g)
-    m = base_model(st["alpha"]).fit(X(data, cols), data["result"].to_numpy())
+    m = base_model(st["alpha"]).fit(X(data, cols), target(data, st["margin_w"]))
     coef = m.named_steps["ridge"].coef_ / m.named_steps["standardscaler"].scale_
     sd = X(data, cols).std(axis=0)
     return pl.DataFrame({"feature": cols, "coef": coef, "points_per_sd": coef * sd}).sort(
@@ -291,7 +300,7 @@ def main():
         print(table)
         print(coefs.head(20))
     data = played(g).filter(pl.col("base").is_not_null(), pl.col("season") < g["season"].max())
-    c2 = ols(X(data, STAGE2), data["result"].to_numpy().astype(float))
+    c2 = ols(X(data, STAGE2), target(data, st["margin_w"]))
     print("stage 2 (2017-2025):", dict(zip(STAGE2, np.round(c2, 3))))
     print(f"saved {RESULTS}")
 

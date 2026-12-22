@@ -6,6 +6,7 @@ the ratings); models train on 2016 on.
 
 Feature groups (home minus away where it says _diff):
   ratings   Elo-style opponent-adjusted EPA/play ratings for pass and run, offense and defense
+  ridge     market (closing spreads of earlier games), success rate and special teams, opponent-adjusted
   qb        starter talent (shrunk EPA/dropback with a past-season prior, CPOE, pressured-EPA z; the model uses talent),
             years of experience, and the starter's talent relative to the team's recent QB play
   injuries  starters out and returning, tiered by production for WR/TE/RB/pass rushers,
@@ -29,6 +30,12 @@ TEAM_FIX = {"OAK": "LV", "SD": "LAC", "STL": "LA"}
 K = {"pass": 0.06, "run": 0.05}  # share of a game's surprise taken into the rating (tuned)
 CARRY = 0.67                     # share of last season's rating kept in Week 1 (tuned)
 GARBAGE_W = 0.25                 # weight on plays with win probability outside 10-90%
+
+# Ridge team ratings (schedule_ratings), from earlier weeks only: (half-life in weeks, weight of a season
+# relative to the one after it, ridge penalty). Picked on 2019-2022 (Dec 2026).
+RIDGE = {"mkt": (4, 0.15, 0.05),     # closing spreads of games already played: how the market has rated each team
+         "succ": (16, 0.3, 4.0),     # success rate on runs and dropbacks
+         "st": (8, 0.3, 4.0)}        # special-teams EPA per game
 
 # QB talent
 SEASON_DECAY = 0.8               # weight of a past season relative to the one after it (tuned)
@@ -150,6 +157,54 @@ def epa_ratings(sched, tg):
         for t in (h, a):
             off[t], dfn[t] = new_off[t], new_def[t]
     return pl.DataFrame(rows)
+
+
+# ---------------------------------------------------------------- ridge team ratings
+
+def schedule_ratings(sched):
+    """home_/away_ mkt, succ and st: each team's rating before the week's first game, by weighted ridge.
+
+    Each game's home-minus-away value (closing spread, success rate, special-teams EPA) is regressed on the two
+    teams and home field, so opponents are accounted for. Only games before the week starts are used, from this
+    season and the two before it. The spread of the game being predicted is never an input."""
+    plays = (read("pbp", columns=["game_id", "posteam", "epa", "play_type", "wp", "special_teams_play", "success"])
+             .filter(pl.col("epa").is_not_null(), pl.col("posteam").is_not_null()).with_columns(fix_team("posteam")))
+    w = pl.when(pl.col("wp").is_between(0.05, 0.95)).then(1.0).otherwise(0.3)
+    succ = (plays.filter(pl.col("play_type").is_in(["pass", "run"])).group_by(["game_id", "posteam"])
+            .agg(v=(pl.col("success") * w).sum() / w.sum()))
+    st = plays.filter(pl.col("special_teams_play") == 1).group_by(["game_id", "posteam"]).agg(v=pl.col("epa").sum())
+
+    ids, home, away = (sched[c].to_list() for c in ("game_id", "home_team", "away_team"))
+    teams = sorted(set(home) | set(away))
+    ix, n = {t: i for i, t in enumerate(teams)}, len(teams)
+    h, a = np.array([ix[t] for t in home]), np.array([ix[t] for t in away])
+    season, week = sched["season"].to_numpy(), sched["week"].to_numpy()
+    day = sched["gameday"].str.to_date().cast(pl.Int32).to_numpy()
+    field = (sched["location"] != "Neutral").to_numpy().astype(float)
+
+    def diff(table):
+        v = {(g, t): x for g, t, x in table.iter_rows()}
+        return np.array([v.get((g, x), np.nan) - v.get((g, y), np.nan) for g, x, y in zip(ids, home, away)])
+    values = {"mkt": sched["spread_line"].cast(pl.Float64).to_numpy(), "succ": diff(succ), "st": diff(st)}
+    out = {f"{side}_{k}": np.zeros(len(ids)) for k in RIDGE for side in ("home", "away")}
+    for s, wk in sorted(set(zip(season.tolist(), week.tolist()))):
+        now = np.flatnonzero((season == s) & (week == wk))
+        first = day[now].min()
+        for k, (half, carry, lam) in RIDGE.items():
+            y = values[k]
+            tr = np.flatnonzero((day < first) & (season >= s - 2) & ~np.isnan(y))
+            if not len(tr):
+                continue
+            back = s - season[tr]
+            weeks = np.clip((first - day[tr]) / 7 - 28 * back, 0, None)   # weeks ago, off-seasons not counted
+            gw = 0.5 ** (weeks / half) * carry ** back
+            X = np.zeros((len(tr), n + 1))
+            r = np.arange(len(tr))
+            X[r, h[tr]], X[r, a[tr]], X[r, n] = 1, -1, field[tr]
+            Xw = X * gw[:, None]
+            b = np.linalg.solve(Xw.T @ X + np.diag(np.r_[np.full(n, lam), 0.5]), Xw.T @ y[tr])
+            out[f"home_{k}"][now], out[f"away_{k}"][now] = b[h[now]], b[a[now]]
+    return pl.DataFrame({"game_id": ids, **out})
 
 
 # ---------------------------------------------------------------- QB talent
@@ -484,7 +539,8 @@ def build(write=True, verbose=True):
     if not _CACHE:
         sched = load_schedule()
         team_inj, cols, role = injury_features(sched)
-        _CACHE.update(sched=sched, tg=team_game_epa(), inj=(team_inj, cols), report=injury_report(sched, role))
+        _CACHE.update(sched=sched, tg=team_game_epa(), inj=(team_inj, cols), report=injury_report(sched, role),
+                      ridge=schedule_ratings(sched))
     sched, tg = _CACHE["sched"], _CACHE["tg"]
     team_inj, inj_cols = _CACHE["inj"]
     log(f"schedule: {sched.height} games {sched['season'].min()}-{sched['season'].max()}; "
@@ -498,7 +554,8 @@ def build(write=True, verbose=True):
             "home_rest", "away_rest", "roof", "surface", "temp", "wind", "spread_line", "total_line",
             "home_moneyline", "away_moneyline", "home_qb_id", "away_qb_id", "home_qb_name", "away_qb_name")
          .join(ratings, on="game_id", how="left")
-         .join(qb, on="game_id", how="left"))
+         .join(qb, on="game_id", how="left")
+         .join(_CACHE["ridge"], on="game_id", how="left"))
     for side in ("home", "away"):
         g = g.join(team_inj.rename({c: f"{side}_{c}" for c in inj_cols} | {"team": f"{side}_team"}),
                    on=["game_id", f"{side}_team"], how="left")
@@ -522,6 +579,7 @@ def build(write=True, verbose=True):
         qb_press_diff=pl.col("home_qb_press_z") - pl.col("away_qb_press_z"),
         qb_yoe_diff=pl.col("home_qb_yoe").clip(upper_bound=10) - pl.col("away_qb_yoe").clip(upper_bound=10),
         qb_change_diff=pl.col("home_qb_vs_team") - pl.col("away_qb_vs_team"),
+        **{f"{k}_diff": pl.col(f"home_{k}") - pl.col(f"away_{k}") for k in RIDGE},
         vegas_home_margin=pl.col("spread_line"),
     )
     g = g.with_columns([(pl.col(f"home_{c}") - pl.col(f"away_{c}")).alias(f"{c}_diff") for c in inj_cols])

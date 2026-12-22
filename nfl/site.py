@@ -31,14 +31,16 @@ from nfl import clutch as C
 from nfl import models as M
 from nfl import simulate as S
 from nfl.config import PROCESSED, ROOT
-from nfl.features import read
+from nfl.features import RIDGE, read
 
 OUT = ROOT / "app" / "data" / "nfl"
 SIMS_GAME, SIMS_MATCHUP = 10_000, 4_000
 W_PASS = 0.58
 QB_FEATS = {"qb_diff": "qb_talent", "qb_yoe_diff": "qb_yoe", "qb_change_diff": "qb_vs_team"}
 GROUPS = [  # breakdown rows: label, stage-1 features
-    ("Offense", ["off_diff"]), ("Defense", ["def_diff"]), ("Quarterback", list(QB_FEATS)),
+    ("Offense", ["off_diff"]), ("Defense", ["def_diff"]),
+    ("Success rate and special teams", ["succ_diff", "st_diff"]), ("Earlier Vegas lines", ["mkt_diff"]),
+    ("Quarterback", list(QB_FEATS)),
     ("Rest", ["rest_diff", "short_diff", "bye_diff"]), ("Home field", ["home"]), ("Playoff game", ["playoff"]),
 ]
 
@@ -55,12 +57,12 @@ def fit_season(g, season):
     cols = M.CORE + M.injury_cols(g)
     data = M.played(wf)
     tr = data.filter(pl.col("season") < season)
-    m1 = M.base_model(st["alpha"]).fit(M.X(tr, cols), tr["result"].to_numpy())
+    m1 = M.base_model(st["alpha"]).fit(M.X(tr, cols), M.target(tr, st["margin_w"]))
     c1 = m1.named_steps["ridge"].coef_ / m1.named_steps["standardscaler"].scale_
     sd1 = M.X(tr, cols).std(axis=0)
     tr2 = tr.filter(pl.col("base").is_not_null())
     y = tr2["result"].to_numpy().astype(float)
-    c2 = M.ols(M.X(tr2, M.STAGE2), y)
+    c2 = M.ols(M.X(tr2, M.STAGE2), M.target(tr2, st["margin_w"]))
     sd = float(np.sqrt(np.mean((y - M.X(tr2, M.STAGE2) @ c2) ** 2)))
     logit_cols = cols + ["div_base", "bias_diff"]
     lm = M.fractional_logit(M.X(tr2, logit_cols), tr2["home_win"].to_numpy(), st["logit_C"])
@@ -128,6 +130,7 @@ def team_state(sg, qb_names, rates_by, stadium):
                 "_next": x["result"] is None,
                 "off_pass": x[f"{s}_off_pass"], "off_run": x[f"{s}_off_run"],
                 "def_pass": x[f"{s}_def_pass"], "def_run": x[f"{s}_def_run"],
+                "mkt": x[f"{s}_mkt"], "succ": x[f"{s}_succ"], "st": x[f"{s}_st"],
                 "qb_talent": x[f"{s}_qb_talent"], "qb_cpoe": x[f"{s}_qb_cpoe"], "qb_press_z": x[f"{s}_qb_press_z"],
                 "qb_yoe": min(x[f"{s}_qb_yoe"], 10) if x[f"{s}_qb_yoe"] is not None else None,
                 "qb_vs_team": x[f"{s}_qb_vs_team"], "qb": qb_names.get(qb, qb), "qb_id": qb,
@@ -151,14 +154,18 @@ def net_split(state, coefs, bias):
                 "def": W_PASS * (state[t]["def_pass"] or 0) + (1 - W_PASS) * (state[t]["def_run"] or 0)}
             for t in teams}
     mean = {k: np.mean([comp[t][k] for t in teams]) for k in ("off", "def")}
+    rmean = {k: np.mean([state[t][k] or 0 for t in teams]) for k in RIDGE}
     qmean = {f: np.mean([state[t][col] or 0 for t in teams]) for f, col in QB_FEATS.items()}
     out = {}
     for t in teams:
         off = c2["base"] * c1["off_diff"] * (comp[t]["off"] - mean["off"])
         dfn = c2["base"] * c1["def_diff"] * (comp[t]["def"] - mean["def"])
         qb = c2["base"] * sum(c1[f] * ((state[t][col] or 0) - qmean[f]) for f, col in QB_FEATS.items())
+        form, mkt = (c2["base"] * sum(c1[f"{k}_diff"] * ((state[t][k] or 0) - rmean[k]) for k in ks)
+                     for ks in (("succ", "st"), ("mkt",)))
         vg = c2["bias_diff"] * bias.get(t, 0.0)
-        out[t] = {"net": off + dfn + qb + vg, "off_pts": off, "def_pts": dfn, "qb_pts": qb, "vegas_pts": vg}
+        out[t] = {"net": off + dfn + form + mkt + qb + vg, "off_pts": off, "def_pts": dfn, "form_pts": form, "mkt_pts": mkt,
+                  "qb_pts": qb, "vegas_pts": vg}
     return out, mean
 
 
