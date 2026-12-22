@@ -48,9 +48,7 @@ RANK_ASC = {"team", "drtg", "tov_pct"}   # columns whose first click sorts low t
 LUCK_ADJ = {"ortg", "drtg", "net"}       # Ratings columns taken from rankings.json season_x
 THREES_ASC = {"name", "team"}            # 3P Shooting columns whose first click sorts low to high
 THREES_MIN = [25, 50, 100, 200]          # minimum-attempt choices on the 3P Shooting page
-TALENT_TIP = ("3P talent: how many percentage points of 3P% he makes above the league make rate on the same "
-              "shots, from his past seasons and this season, regressed toward the average for a shooter of "
-              "his volume. Shot quality + talent = his expected 3P%.")
+TALENT_TIP = "Points of 3P% above the league make rate on the same shots"
 CLUTCH_ASC = {"team", "drtg_clutch", "drtg_other", "drtg_change"}   # same, for the clutch table
 PAGES = [("games", "Games Today"), ("rankings", "Power Rankings"), ("threes", "3P Shooting"),
          ("sim", "Game Simulator"),
@@ -1125,11 +1123,10 @@ def server(input, output, session):
             ui.tags.th("#"), th("name", "Player"), th("team", "Team"), th("games", "G", "Games played"),
             th("fg3a", "3PM-3PA", "Made and attempted threes this season (sorts by attempts)"),
             th("pct", "3P%", "His 3P% this season", " stat first"),
-            th("xpct", "Expected", "What his shots were expected to make, given each three's distance and type "
-               "and his skill going into the game", " stat"),
+            th("xpct", "Expected", "Shot quality + talent, going into each game", " stat"),
             th("diff", "Diff", "3P% minus expected 3P%, in percentage points", " stat"),
             th("above", "Makes vs exp.", "Threes made minus expected makes", " stat"),
-            th("now", "Expected now", "His expected 3P% for his next game, with this season's shooting folded in",
+            th("now", "Expected now", "Expected 3P% for his next game",
                " stat first"),
             th("skill", "3P talent", TALENT_TIP, " stat")))
         view = threes_view()
@@ -1145,20 +1142,11 @@ def server(input, output, session):
                         for n in THREES_MIN], class_="segs")
         return ui.div(
             ui.div(ui.h1("3P Shooting"),
-                   ui.p(f"Each player's 3P% this season against what his shots were expected to make. Each "
-                        "three starts from the league make rate for a shot of its distance and type (corner, "
-                        "pull-up or step-back, fastbreak, second chance), plus the shooter's skill: how much he "
-                        "beats the quality of his own shots, from his past seasons (each one back counting 80% as "
-                        "much, with a bump for young players, who tend to improve) and this season so far, "
-                        "regressed toward the league average for a shooter of his volume. So a player taking "
-                        "deeper or harder threes than usual is expected to make fewer. It's what "
-                        f"{MODEL} uses in place of made threes to take 3-point luck out of team ratings. Click a "
-                        "column heading to sort.", class_="muted"),
-                   ui.p("Shot detail: each three's distance and type from the NBA's play-by-play. Change "
-                        "compares with his past seasons (each one back counting 80% as much, from 2019-20 on). "
-                        "Heaves from 35+ feet are left out of the averages. Defender distance isn't shown: the "
-                        "NBA only publishes it on stats.nba.com, which the site's daily update can't reach.",
-                        class_="muted small") if view == "detail" else None,
+                   ui.p("Expected 3P% = shot quality (the league make rate for threes of that distance and "
+                        "type) + 3P talent (how much he beats it, from past seasons and this one). "
+                        f"{MODEL} uses expected makes to take 3-point luck out of team ratings.", class_="muted"),
+                   ui.p("This season vs. his past seasons, from play-by-play since 2019-20. Heaves (35+ ft) "
+                        "excluded.", class_="muted small") if view == "detail" else None,
                    views, filt,
                    class_="card-head col"),
             ui.div(ui.tags.table(head, ui.tags.tbody(*rows), class_="rank-table" + (" grp-table" if view == "detail" else "")), class_="table-scroll"),
@@ -1207,8 +1195,7 @@ def server(input, output, session):
             ui.tags.tr(ui.tags.th("#"), th("name", "Player"), th("team", "Team"),
                        th("fg3a", "3PM-3PA", "Made and attempted threes this season (sorts by attempts)"),
                        th("pct", "3P%", "His 3P% this season", " stat first"),
-                       th("quality", "Shot quality", "The league make rate for his mix of threes this season, from "
-                          "each shot's distance and type (corner, pull-up, fastbreak, second chance)", " stat"),
+                       th("quality", "Shot quality", "League make rate for his mix of threes (distance, corner, pull-up, transition)", " stat"),
                        th("skill", "3P talent", TALENT_TIP, " stat"),
                        *heads))
         return head, rows
