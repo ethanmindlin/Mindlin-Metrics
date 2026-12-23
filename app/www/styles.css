@@ -439,6 +439,9 @@ table.breakdown.narrow { max-width: 420px; }
   .m-on .m-only { font-size: 12px; font-weight: 400; color: var(--muted); margin-top: 1px; }
   .m-on .aw-player { min-width: 0; gap: 8px; }
   .m-on .headshot { width: 38px; height: 30px; }
+  .m-on .rank-table .aw-player { gap: 6px; font-size: 12.5px; }
+  .m-on .rank-table .headshot { width: 30px; height: 28px; }
+  .m-on .rank-table .aw-player > div { min-width: 0; }
   .m-on .aw-team { flex-wrap: wrap; }
   .m-on .aw-track { display: none; }
   .m-on tr.aw-won td.rank::after { content: "\2605"; display: block; }

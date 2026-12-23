@@ -455,6 +455,14 @@ def player_season(season):
 
 # Award Leaders: (key, title, stat columns). A column is (row key, label, format, tooltip).
 HEADSHOT_URL = "https://cdn.nba.com/headshots/nba/latest/260x190/{id}.png"
+
+
+def headshot(player_id):
+    """His photo from the NBA's image server; blank if it has none."""
+    return ui.tags.img(src=HEADSHOT_URL.format(id=player_id), class_="headshot", alt="", loading="lazy",
+                       onerror="this.style.visibility='hidden'")
+
+
 _PTS = ("pts_pg", "PTS", "1", "Points per game")
 _REB = ("reb_pg", "REB", "1", "Rebounds per game")
 _AST = ("ast_pg", "AST", "1", "Assists per game")
@@ -1079,7 +1087,7 @@ def server(input, output, session):
                  if (k == "model" and not past) or any(k in r.get("spans", {}) for r in everyone)]
         span = rapm_span() if rapm_span() in dict(spans) else spans[0][0] if past else "model"
         model = span == "model"
-        rows_all = everyone if model else [{"name": r["name"], "team_id": r["team_id"], "abbr": player_abbr(r), **r["spans"][span]}
+        rows_all = everyone if model else [{"id": r["id"], "name": r["name"], "team_id": r["team_id"], "abbr": player_abbr(r), **r["spans"][span]}
                                            for r in everyone if span in r.get("spans", {})]
         size, unit = ("min", "min") if model else ("poss", "poss")
         col, desc = rapm_sort()
@@ -1119,7 +1127,8 @@ def server(input, output, session):
                      " stat"), total, box, adj]
         rows = [ui.tags.tr(
             ui.tags.td(str(place[key(r)]), class_="rank"),
-            ui.tags.td(r["name"], ui.span(abbr(r), class_="m-only"), class_="strong"),
+            ui.tags.td(ui.div(headshot(r["id"]), ui.div(r["name"], ui.span(abbr(r), class_="m-only")), class_="aw-player"),
+                       class_="strong"),
             ui.tags.td(ui.div(badge({"abbr": abbr(r), "id": r["team_id"]}, "sm"), ui.span(abbr(r)),
                               class_="side-head")),
             *[ui.tags.td(format(r[k], f), class_="num" + cls) for k, _, f, _, cls in cols]) for r in data]
@@ -1201,7 +1210,8 @@ def server(input, output, session):
             return "-" if r.get("skill") is None else f"{r['skill'] * 100:+.1f}"
         rows = [ui.tags.tr(
             ui.tags.td(str(place[key(r)]), class_="rank"),
-            ui.tags.td(r["name"], ui.span(abbr(r), class_="m-only"), class_="strong"),
+            ui.tags.td(ui.div(headshot(r["id"]), ui.div(r["name"], ui.span(abbr(r), class_="m-only")), class_="aw-player"),
+                       class_="strong"),
             ui.tags.td(ui.div(badge({"abbr": abbr(r), "id": r["team_id"]}, "sm"), ui.span(abbr(r)),
                               class_="side-head")),
             ui.tags.td(str(r["games"]), class_="num"),
@@ -1271,7 +1281,8 @@ def server(input, output, session):
                       ui.tags.th("Change", class_="stat")]
         rows = [ui.tags.tr(
             ui.tags.td(str(place[key(r)]), class_="rank"),
-            ui.tags.td(r["name"], ui.span(abbr(r), class_="m-only"), class_="strong"),
+            ui.tags.td(ui.div(headshot(r["id"]), ui.div(r["name"], ui.span(abbr(r), class_="m-only")), class_="aw-player"),
+                       class_="strong"),
             ui.tags.td(ui.div(badge({"abbr": abbr(r), "id": r["team_id"]}, "sm"), ui.span(abbr(r)),
                               class_="side-head")),
             ui.tags.td(f"{r['fg3m']}-{r['fg3a']}", class_="num"),
@@ -1514,9 +1525,7 @@ def server(input, output, session):
             body = []
             for r in shown:
                 team = {"abbr": r.get("abbr", ""), "id": r["team_id"]}
-                pic = ui.tags.img(src=HEADSHOT_URL.format(id=r["id"]), class_="headshot", alt="", loading="lazy",
-                                  onerror="this.style.visibility='hidden'")
-                who = ui.div(pic, ui.div(ui.div(r["name"], class_="pname"),
+                who = ui.div(headshot(r["id"]), ui.div(ui.div(r["name"], class_="pname"),
                                          ui.div(badge(team, "xs"), r.get("abbr", ""), ui.span(f"\u00B7 {r['rec']}", class_="m-only"), class_="aw-team muted")),
                              class_="aw-player")
                 cells = [ui.tags.td(str(r["rank"]), class_="rank"), ui.tags.td(who),
