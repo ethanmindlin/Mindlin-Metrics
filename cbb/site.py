@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo
 import numpy as np
 import polars as pl
 
-from cbb import live, models as M, players as P, prep
+from cbb import live, models as M, players as P, prep, rapm
 from cbb.config import RAW, current_season
 
 ROTATION = 13
@@ -67,10 +67,11 @@ def main():
     g, o, state, w = M.backtest()
     st = state[now]
     m = M.final_model(g, w, now)
+    m["returns"] = [r(v) for v in st["returns"][1:]]      # chance a regular plays after missing 1, 2, 3... in a row
     s, tg = st["s"], st["tg"]
     cur = g.filter(pl.col("season") == now)
     c = np.array([m["stage1"][k] for k in M.STAGE1])
-    cur = cur.with_columns(my=pl.Series(cur.with_columns(out=pl.lit(0.0)).select(M.STAGE1).to_numpy() @ c))
+    cur = cur.with_columns(my=pl.Series(cur.with_columns(out=pl.col("exp")).select(M.STAGE1).to_numpy() @ c))
     _, bias = M.bias(cur.filter(pl.col("fin")))
     info, conf = names(now)
     off, de, _ = sides(st)
@@ -102,7 +103,8 @@ def main():
             "sos": r(st["sos"][i]), "mom": r(np.mean(q[-5:]) if len(q) >= 5 else 0.0), "tempo": r(st["pace"][i], 2), "bias": r(bias.get(t, 0.0)),
             "pre": r(st["prior"][i]), "luck": r(np.mean(three_luck(luck, tg, i)) if st["ng"][i] else 0.0, 2), "games": res,
             "players": [{"name": ros[int(s.pids[j])][0], "cls": ros[int(s.pids[j])][1], "pos": ros[int(s.pids[j])][2], "grade": r(ros[int(s.pids[j])][4], 0),
-                         "val": r(st["val"][j], 2), "share": r(st["share"][j], 4), **({"full": r(usual[j], 4)} if usual[j] > st["share"][j] else {}), "mpg": r(st["min"][j] / max(st["seen"][j], 1), 1), "gp": int(st["seen"][j]),
+                         "val": r(st["val"][j], 2), "share": r(st["share"][j], 4), **({"full": r(usual[j], 4)} if usual[j] > st["share"][j] else {}), "mpg": r(st["min"][j] / max(st["seen"][j], 1), 1), "gp": int(st["seen"][j]), "missed": int(st["gone"][j]),
+                         **({"proj": r(st["mins0"][j])} if not st["seen"][j] and st["mins0"][j] > .1 else {}),
                          "last": (day0 + timedelta(days=int(last[j]))).isoformat() if j in last else None}
                         for j in mine[:ROTATION]]}
     odds = {x["game_id"]: x for x in o.filter(pl.col("season") == now, pl.col("fin")).select("game_id", "spread", "sd", "p_win").iter_rows(named=True)}
@@ -114,7 +116,7 @@ def main():
     for x in cur.iter_rows(named=True):
         pre = None
         if x["fin"]:
-            parts = [m["stage1"][k] * x[k] * s2["my"] for k in ("home", "net", "roster", "sos", "momentum")] + [0.0, s2["bias"] * bi[x["game_id"]]]
+            parts = [m["stage1"][k] * x[k] * s2["my"] for k in ("home", "net", "roster", "sos", "momentum")] + [m["stage1"]["out"] * x["exp"] * s2["my"], s2["bias"] * bi[x["game_id"]]]
             z = odds[x["game_id"]]
             pre = {"spread": r(z["spread"], 2), "sd": r(z["sd"], 2), "p": r(z["p_win"], 4), "parts": [r(v, 2) for v in parts]}
         when = datetime_et(x["date"])
@@ -145,6 +147,10 @@ def main():
                                          "teams": len(teams)})
     print(f"state: {len(teams)} teams, {len(games)} games ({len(done)} played, through {through}); this season {M.accuracy(f)}")
     live.main(games)
+    try:
+        rapm.main(now)
+    except Exception as e:  # noqa: BLE001  (the predictions don't need it)
+        print("RAPM leaderboard not updated:", type(e).__name__, e)
 
 
 def datetime_et(text):

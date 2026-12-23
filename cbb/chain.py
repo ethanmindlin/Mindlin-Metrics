@@ -12,6 +12,7 @@ from cbb import players as P
 from cbb.config import FIRST, PROCESSED, current_season
 
 MAX_SHARE = .95          # most of a game anyone plays when teammates are out (app/cbb_model.py)
+RETURNS = 8              # games missed in a row, counted separately up to here
 
 
 def info_of(s, teams_last):
@@ -45,6 +46,7 @@ def run(st=P.Settings(), last_season=None, box_w=None, keep=()):
     PX, Py, Pw, MX, My, Mw = [], [], [], [], [], []      # training rows: next-season value, next-season minutes
     TX, Ty = [], []               # training rows: preseason team rating
     out, state = [], {}
+    came = np.zeros((RETURNS + 1, 2))      # regulars by team games missed in a row: [played the next one, all], earlier seasons
     for y in range(FIRST, last_season + 1):
         s = P.load(y)
         N, T = len(s.pids), len(s.teams)
@@ -94,7 +96,7 @@ def run(st=P.Settings(), last_season=None, box_w=None, keep=()):
         cX, cn, cm = np.zeros((N, len(P.RATES))), np.zeros(N), np.zeros(N)
         Lg = P.league_rates(s.box["X"], s.box["poss"]) if y == FIRST else L_prev
         rows = {k: np.full(len(s.games), np.nan) for k in ("net_h", "net_a", "sos_h", "sos_a", "ros_h", "ros_a", "n_h", "n_a", "mom_h", "mom_a", "rest_h",
-                                                          "rest_a", "raw_h", "raw_a", "pre_h", "pre_a", "miss_h", "miss_a", "x3_h", "x3_a", "pace_h", "pace_a", "out_h", "out_a", "nout_h", "nout_a", "newout_h", "newout_a")}
+                                                          "rest_a", "raw_h", "raw_a", "pre_h", "pre_a", "miss_h", "miss_a", "x3_h", "x3_a", "pace_h", "pace_a", "out_h", "out_a", "nout_h", "nout_a", "newout_h", "newout_a", "exp_h", "exp_a")}
         seen, gone = np.zeros(N), np.zeros(N)      # games played; team games missed since the last one
         # minutes: weighted share of each team's games, newest most
         wm, wt = st.min_k * mins0, np.full(T, st.min_k)
@@ -109,6 +111,8 @@ def run(st=P.Settings(), last_season=None, box_w=None, keep=()):
         t3 = np.zeros((T, 4))
         pace_s, pace_n = np.full(T, 6 * P.AVG_POSS), np.full(T, 6.0)
         wi = 0
+        came_y = np.zeros_like(came)
+        returns = came[:, 0] / np.maximum(came[:, 1], 1)
         for d in sorted(set(s.day.tolist())):
             r, sos, ng = P.rate_teams(s, tg, prior, st, min(d, lastday))
             while wi < len(edges) - 1 and edges[wi] <= d and edges[wi] < lastday:     # refit on everything before this window
@@ -129,10 +133,16 @@ def run(st=P.Settings(), last_season=None, box_w=None, keep=()):
                 for side, t in (("h", tg["H"][i]), ("a", tg["A"][i])):
                     rows[f"net_{side}"][i], rows[f"sos_{side}"][i], rows[f"ros_{side}"][i] = r[t], sos[t], rv[t]
                     rows[f"n_{side}"][i], rows[f"pre_{side}"][i] = ng[t], prior[t]
+                    # no injury report needed: a regular who missed his team's last games will probably miss this one
+                    away = (tm == t) & (held > st.out_min) & (seen >= 3) & (gone > 0)
+                    k = np.minimum(gone, RETURNS).astype(int)
+                    if away.any() and came[1, 1]:
+                        rows[f"exp_{side}"][i] = without(np.where(away, held, share), val, tm == t, np.where(away, 1 - returns[k], 0.0)) - rv[t]
                     if tg["fin"][i] and starts[i + 1] - starts[i] >= 10:
                         reg = (tm == t) & (held > st.out_min) & (seen > 0)
                         plays = np.zeros(N, bool)
                         plays[s.box["p"][starts[i]:starts[i + 1]]] = True
+                        np.add.at(came_y, k[away], np.c_[plays[away], np.ones(away.sum())])
                         out_now, back_now = reg & ~plays, reg & plays & (gone > 0)
                         if out_now.any() or back_now.any():
                             rows[f"out_{side}"][i] = without(np.where(back_now, held, share), val, tm == t, out_now) - rv[t]
@@ -181,6 +191,7 @@ def run(st=P.Settings(), last_season=None, box_w=None, keep=()):
                         np.add.at(wm, p[q], mi[q] / tot)
                         np.add.at(wh, p[q], mi[q] / tot)
                 wh[hurt] = (held * wt[tm])[hurt]
+        came += came_y
         # ---- season totals: this year's own evidence, for training and for next year
         r, sos, ng = P.rate_teams(s, tg, prior, st, lastday)
         for A, b, x1, yw, ww in G[max(wi - 1, 0):]:
@@ -204,7 +215,7 @@ def run(st=P.Settings(), last_season=None, box_w=None, keep=()):
         if y == last_season or y in keep:
             state[y] = {"s": s, "r": r, "sos": sos, "ng": ng, "prior": prior, "val": val, "proj": proj, "share": share, "held": held, "tm": tm, "info": info,
                         "poss": cn, "mshare": mshare, "tg": tg, "gone": gone, "seen": seen, "level": level, "roster0": roster0, "mins0": mins0, "recent": recent,
-                        "box": cX, "pace": pace_s / pace_n, "t3": t3, "min": cm}
+                        "box": cX, "pace": pace_s / pace_n, "t3": t3, "min": cm, "returns": returns}
         own = fit_values(s, st, info, None, r, cum, cX, cn, Lg, bw, tm)        # without the projection, so targets don't contain it
         PX.append(Xp)
         Py.append(own)
@@ -228,12 +239,12 @@ def run(st=P.Settings(), last_season=None, box_w=None, keep=()):
 
 
 def without(share, val, team, out):
-    """A team's roster rating with some players out. The others keep their minutes and split the missing ones by minutes x room to play
-    more, squared: a man at 36 minutes can't take many, so most go to the bench. The same math as app/cbb_model.py's roster()."""
-    w = np.where(team, share, 0.0) * 5 / max(share[team].sum(), 1e-6)
-    w[out] = 0
+    """A team's roster rating with some players out (`out`: 0 plays, 1 doesn't, or his chance of missing the game). The others keep their
+    minutes and split the missing ones by minutes x room to play more, squared: a man at 36 minutes can't take many, so most go to the
+    bench. The same math as app/cbb_model.py's roster()."""
+    w = np.where(team, share, 0.0) * 5 / max(share[team].sum(), 1e-6) * (1 - out)
     for _ in range(4):
-        room = np.maximum(MAX_SHARE - w, 0)
+        room = np.where(out > 0, 0, np.maximum(MAX_SHARE - w, 0))
         k = w * room ** 2
         if 5 - w.sum() < 1e-9 or k.sum() <= 0:
             break

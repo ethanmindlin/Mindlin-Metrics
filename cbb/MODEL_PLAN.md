@@ -10,6 +10,7 @@ A linear regression of the home margin, for every game between two Division I me
 | `prep.py` | Matches NCAA and ESPN teams and games, follows players across seasons and transfers, builds lineup stints |
 | `players.py`, `chain.py` | Team ratings and player values as known before each game, 2010-11 to now |
 | `models.py` | The regression, Vegas bias, volatility and walk-forward backtest (`results/cbb/backtest.csv`) |
+| `rapm.py` | The Player Rankings page: RAPM for every season, one season or up to three |
 | `site.py`, `live.py` | Data for the pages: daily, and every 30 minutes for lines, scores and injuries |
 | `app/cbb_model.py` | The prediction itself, shared by the updaters and the Game Simulator |
 
@@ -22,7 +23,11 @@ A linear regression of the home margin, for every game between two Division I me
 - **Preseason rating**: last season's rating, the program's last three, and the projected roster.
 - **Home court**, **strength of schedule** (average opponent rating) and **momentum** (last five games against expectations).
 - **Injuries**: roster points lost to the players who are out. Teammates split the minutes by minutes x room to play more, squared, so most go to
-  the bench. Questionable counts half. A regular's minutes shrink with each game he misses and return to their old level when he plays again.
+  the bench. A regular's minutes shrink with each game he misses and return to their old level when he plays again.
+- **Players in doubt** count by their chance of missing the next game. A regular who has missed 1, 2, 3 or 4 in a row plays the next one 50%, 34%, 24% or
+  18% of the time (every season since 2010-11). That covers questionable players and regulars who stop playing without being listed; a questionable
+  player who hasn't missed a game counts half, and a note is ignored once he has played since. `injury_notes.csv` holds news the list misses.
+- A player out since before the season counts at his projected minutes when he returns.
 - **Healthy** is the rating with everyone on the injury list back at his usual minutes; a player's **addback** is what the rating gains if he alone returns.
 - **Vegas bias**: earlier closing lines this season minus our lines, solved by team and shrunk. The game's own line is never an input.
 
@@ -32,7 +37,7 @@ Volatility: log variance on expected tempo, size of the spread and games played.
 
 | Games | SHAQ | Vegas | SHAQ winners | Vegas winners |
 |---|---|---|---|---|
-| All 54,343 | 11.23 | | 73.0% | |
+| All 54,343 | 11.22 | | 73.0% | |
 | 37,076 with a line | 11.21 | 11.17 | 72.7% | 72.9% |
 
 Knowing who sat out lowers these to 11.21 and 11.18.
@@ -62,12 +67,16 @@ Injured players' minutes, on 2016-17 to 2025-26 with the absences known:
 | and the missing ones go by room to play more (used) | 11.206 | 9 |
 | Extra credit for the rating built without him | no change | |
 
+Nobody known to be out, every game from 2014-15 to 2025-26: 11.145. Expecting regulars who missed the last games to miss more: 11.137, better in all
+10 seasons from 2016-17 on.
+
 Rest days added nothing. Teams' 3-point share doesn't predict volatility (t = 0.25), unlike in the NBA.
 
 ## Limits
 
 - Settings were picked on the same seasons they're scored on, so the numbers are slightly flattering. The box-score weights use only 2010-11 to 2014-15.
-- There are no past injury reports. The injuries coefficient comes from regulars who actually sat out, and the accuracy above ignores absences.
+- There are no past injury reports. The injuries coefficient comes from regulars who actually sat out, and the accuracy above only expects
+  absences from games already missed.
 - Covers' injury list is unofficial: colleges don't have to report for most games.
 - ESPN's archive has no closing lines for 2023-24 and 2024-25. About 50 flipped favorites a season (mostly before 2020-21) are corrected.
 - A new season appears on the site the morning after its first games.

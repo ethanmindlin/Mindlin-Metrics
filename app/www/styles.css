@@ -353,6 +353,8 @@ table.hist-table .sort-arrow { font-size: 9px; }
 .aw-head { align-items: flex-end; }
 .aw-head .form-group { margin: 0; min-width: 170px; }
 .aw-scroll { overflow-x: auto; }
+.rapm-head { border-bottom: none; }
+.rapm-pick { display: flex; flex-wrap: wrap; gap: 12px; }
 .aw-table { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
 .aw-table th { text-align: left; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .3px; padding: 8px; border-bottom: 1px solid var(--line); }
 .aw-table td { border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }

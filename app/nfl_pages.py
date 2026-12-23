@@ -402,7 +402,7 @@ def injured_cell(players):
         return ui.tags.td("none", class_="muted")
     return ui.tags.td(ui.div(*[
         ui.span(ui.span(p["name"], ui.span(f" {p['pos']}", class_="muted") if p.get("pos") else None,
-                        ui.span(" (Q)", class_="muted") if p["status"] == "Questionable" else None),
+                        ui.span({"Questionable": " (Q)", "Unlisted": f" (missed {p.get('missed')})"}.get(p["status"]), class_="muted")),
                 ui.span(points(p["back"]), class_="addback" + (" down" if p["back"] <= -0.05 else "")) if p.get("back") is not None else None,
                 class_="out-item", title=" · ".join(x for x in (p["status"], p.get("injury") or p.get("part")) if x))
         for p in sorted(players, key=lambda p: -(p.get("back") or 0.0))], class_="out-list"))

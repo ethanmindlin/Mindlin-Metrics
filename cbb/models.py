@@ -6,7 +6,8 @@ Stage 2  margin ~ stage 1's line + Vegas bias: how far this season's earlier clo
          The line of the game itself is never used.
 Volatility: the error's standard deviation grows with tempo, with the size of the spread, and early in the season.
 
-The backtest's lines don't know who sat out (there is no archive of injury reports), so they are a little worse than the site's.
+There is no archive of injury reports, so the backtest's lines only expect a regular who missed his team's last games to miss more
+(chain.py's exp columns). They are a little worse than the site's.
 
     python -m cbb.models      # backtest -> results/cbb/*.csv
 """
@@ -39,7 +40,7 @@ def features(g):
         home=1.0 - pl.col("neutral_site").fill_null(False).cast(pl.Float64), exp_poss=pace * 100,
         net=d("net") * pace, roster=d("ros") * pace, sos=d("sos") * pace, momentum=d("mom") * pace,
         rest=pl.col("rest_h").clip(1, 5) - pl.col("rest_a").clip(1, 5), pre=d("pre") * pace,
-        out=(z("out_h") - z("out_a")) * pace)
+        out=(z("out_h") - z("out_a")) * pace, exp=(z("exp_h") - z("exp_a")) * pace)
 
 
 def clean_lines(g):
@@ -95,7 +96,7 @@ def walk(g, cols=STAGE1, first=FIRST_TEST, k=BIAS_K, know_outs=False):
         c, _ = fit(g, cols, y)
         t = g.filter(pl.col("season") == y)
         if not know_outs:
-            t = t.with_columns(out=pl.lit(0.0))
+            t = t.with_columns(out=pl.col("exp"))
         t = t.with_columns(my=pl.Series(t.select(cols).to_numpy() @ c))
         out.append(t.with_columns(bias=pl.Series(bias(t, k=k)[0])))
     o = pl.concat(out)

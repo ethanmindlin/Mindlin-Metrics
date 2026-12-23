@@ -4,8 +4,11 @@ Reads site_data/cbb/state.json and app/data/cbb/teams.json (cbb/site.py, daily) 
 two days ago on, teams.json (injuries and ratings) and meta.json. A game's prediction stops changing once it tips off (kept for a few
 days in site_data/cbb/preds.json, with who was listed out, until cbb/site.py finds it in the game's own file).
 
+cbb/injury_notes.csv holds news the list misses, typed in by hand: team, player, status (Out or Playing), until (the last day it counts), note.
+
     python -m cbb.live
 """
+import csv
 import gzip
 import html
 import json
@@ -28,6 +31,8 @@ COVERS = "https://www.covers.com/sport/basketball/ncaab/injuries"
 ET = ZoneInfo("America/New_York")
 BACK = 3                 # days of finished games kept in state.json
 AHEAD = 3                # days of lines to look for
+REGULAR = .3             # share of a game that makes a regular (cbb/players.py, out_min)
+NOTES = ROOT / "cbb" / "injury_notes.csv"
 ALIAS = {"miami-fl-hurricanes": "Miami Hurricanes", "north-carolina-state-wolfpack": "NC State Wolfpack",
          "louisiana-monroe-warhawks": "UL Monroe Warhawks", "utah-runnin-utes": "Utah Utes"}
 
@@ -97,17 +102,39 @@ def listed_on(text, today):
         return None
 
 
-def mark_injuries(teams, inj, today):
-    """Puts each listed player's status on his team's roster. Returns names that matched nobody."""
+def notes(teams, today):
+    """{team id: [(player name, "Out" or "Playing", note, "")]} from cbb/injury_notes.csv, without the ones that have run out."""
+    by, out = {key(v["name"]): int(i) for i, v in teams.items()}, {}
+    with NOTES.open(encoding="utf-8") as f:
+        for x in csv.DictReader(f):
+            try:
+                if date.fromisoformat(x["until"].strip()) >= today:
+                    out.setdefault(by[key(x["team"])], []).append((x["player"].strip(), "Out" if key(x["status"]) == "out" else "Playing", x["note"].strip(), ""))
+            except (KeyError, ValueError, AttributeError) as e:
+                print("injury_notes.csv: can't read", dict(x), type(e).__name__)
+    return out
+
+
+def mark_injuries(teams, inj, today, returns=(), typed=None):
+    """Puts each player's status and chance of missing the next game on his team's roster. Returns names that matched nobody.
+
+    Out counts in full. A questionable player's chance comes from the games he has already missed in a row (`returns`: how often a regular
+    plays after 1, 2, 3... of them), and so does a regular's who has stopped playing without being on the list. A note counts for nothing
+    once he has played since."""
     lost = []
+
+    def chance(p):
+        k = p.get("missed") or 0
+        return round(1 - returns[min(k, len(returns)) - 1], 3) if k and returns else K.QUESTIONABLE
     for i, t in teams.items():
         t["report"] = []
         for p in t["players"]:
             p.pop("status", None)
-        names = {key(p["name"]): p for p in t["players"]}
-        for name, kind, part, when in inj.get(int(i), []):
-            if kind == "Probable":
-                continue
+            p.pop("miss", None)
+            if not p["gp"]:
+                p.pop("full", None)
+        names, plays, dates = {key(p["name"]): p for p in t["players"]}, set(), {}
+        for name, kind, part, when in inj.get(int(i), []) + (typed or {}).get(int(i), []):
             p = names.get(key(name))
             if p is None:         # Covers uses nicknames: same last name and first initial, if only one
                 w = name.split()
@@ -116,19 +143,33 @@ def mark_injuries(teams, inj, today):
             if p is None:
                 lost.append(f"{t['name']}: {name}")
                 continue
-            d = listed_on(when, today)
-            if p.get("last") and d and date.fromisoformat(p["last"]) > d and kind == "Out":
-                continue          # he has played since the note
-            p["status"] = kind
+            if kind in ("Probable", "Playing"):
+                plays.add(p["name"])
+                p.pop("status", None)
+                continue
+            d, k = listed_on(when, today), p.get("missed")
+            if p.get("last") and d and date.fromisoformat(p["last"]) > d:       # he has played since the note
+                if k == 0 or (k is None and kind == "Out"):
+                    continue
+                kind = "Questionable"         # and has missed games again
+            p["status"], p["miss"], dates[p["name"]] = kind, 1.0 if kind == "Out" else chance(p), (part, when)
+        for p in t["players"]:
+            if returns and not p.get("status") and p.get("missed") and p["gp"] >= 3 and K.usual(p) >= REGULAR and p["name"] not in plays:
+                p["status"], p["miss"], dates[p["name"]] = "Unlisted", chance(p), ("not on the injury list", "")
+            if not p.get("status"):
+                p.pop("miss", None)
+                continue
+            if not p["gp"] and p.get("proj"):
+                p["full"] = p["proj"]         # out since before the season: the minutes projected for him
             if K.usual(p) >= .02 or p["val"] > 2:
-                t["report"].append({"name": p["name"], "status": kind, "part": part, "date": when, "share": K.usual(p)})
+                part, when = dates[p["name"]]
+                t["report"].append({"name": p["name"], "status": p["status"], "part": part, "date": when, "share": K.usual(p), "miss": p["miss"], "missed": p.get("missed") or 0})
         t["report"].sort(key=lambda r: -r["share"])
     return lost
 
 
 def outs(t):
-    return ([i for i, p in enumerate(t["players"]) if p.get("status") == "Out"],
-            [i for i, p in enumerate(t["players"]) if p.get("status") == "Questionable"])
+    return {i: K.missing(p) for i, p in enumerate(t["players"]) if K.missing(p)}
 
 
 def write(path, obj):
@@ -170,15 +211,15 @@ def main(games=None):
         failed.append(f"injuries: {type(e).__name__}: {e}")
         old = saved.get("at")
         inj = {int(k): v for k, v in saved.get("teams", {}).items()} if old and now - datetime.fromisoformat(old) < timedelta(days=2) else {}
-    lost = mark_injuries(teams, inj, today)
+    lost = mark_injuries(teams, inj, today, m.get("returns", []), notes(teams, today))
     if lost:
         print("injured players not on a roster here:", len(lost), lost[:12])
     losses = {}
     for i, t in teams.items():
-        losses[i] = K.loss(t, *outs(t))
+        losses[i] = K.loss(t, outs(t))
         t["healthy"] = round(K.rating(t, m, K.loss(t)), 2)
         t["rating"] = round(K.rating(t, m, losses[i]), 2)
-        back = {t["players"][j]["name"]: v for j, v in K.addbacks(t, m, *outs(t)).items()}
+        back = {t["players"][j]["name"]: v for j, v in K.addbacks(t, m, outs(t)).items()}
         for x in t["report"]:
             x["back"] = round(back[x["name"]], 2)
     days = {}
