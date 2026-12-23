@@ -517,7 +517,7 @@ def register(input, output, session):
                      "possession since 2010-11. It carries over from season to season and through transfers. A player starts each season from last year's value, moved along "
                      "a class-year curve; a freshman starts from his recruiting grade and the program he joins. His box score and lineups then move him."),
                 ui.p(ui.span("Preseason ratings. ", class_="strong"), "Last year's team rating, the program's last three years and the projected roster. They fade as games are played."),
-                ui.p(ui.span("Injuries. ", class_="strong"), "From Covers' daily list, checked every 30 minutes. Colleges don't have to report injuries for most games, so the list can "
+                ui.p(ui.span("Injuries. ", class_="strong"), "From Covers' list, checked through the day. Colleges don't have to report injuries for most games, so the list can "
                      "miss players or be late. A player who has missed several games also loses expected minutes automatically."),
                 ui.p(ui.span("Win and cover probabilities. ", class_="strong"), f"A normal curve around the spread. Its width, the game's volatility, averages {m['sd']:.2f} points: wider for "
                      "fast teams, lopsided games and early in the season. Unlike in the NBA, teams that shoot more threes aren't less predictable."), class_="card about"),
