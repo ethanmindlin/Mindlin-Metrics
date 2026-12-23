@@ -1,0 +1,32 @@
+# Every 30 minutes from 10 a.m. to 1 a.m. ET, November to April: ESPN's lines and scores, Covers' injury list, new CBB predictions.
+name: cbb-live
+
+on:
+  schedule:
+    # away from the hour and half hour, and from the NBA's live update
+    - cron: "22,52 14-23 * 11,12,1-4 *"
+    - cron: "22,52 0-6 * 11,12,1-4 *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# Its own group; pushes touch only the CBB files, so commit_data.sh's rebase handles a race with the other sports' jobs.
+concurrency:
+  group: cbb-data
+  cancel-in-progress: false
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.15"
+      - run: pip install tzdata==2026.6
+      - name: Refresh lines, scores, injuries and predictions
+        run: python -m cbb.live
+      - name: Commit changed data
+        run: bash .github/commit_data.sh "CBB live update" "python -m cbb.live"

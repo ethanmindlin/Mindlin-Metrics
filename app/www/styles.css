@@ -275,6 +275,7 @@ table.compare .rank-of { font-size: 11px; margin: 0 6px; }
   .big.xl { font-size: 28px; }
   table.compare td, table.breakdown td { padding: 6px 4px; font-size: 13px; }
   table.compare .rank-of { display: block; margin: 0; }
+  .side .checkbox label { min-width: 0; }
 }
 
 /* historical comparison */

@@ -1,0 +1,44 @@
+# Every morning from November to April: pull the college basketball data, refit SHAQ's ratings, push app/data/cbb.
+# Finished seasons come from the cache (one saved copy a month); the current one is pulled again.
+name: cbb-update
+
+on:
+  schedule:
+    # the lineups are published around 9:20 a.m. ET; the second run catches a late one
+    - cron: "49 14,16 * 11,12,1-4 *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# Its own group; pushes touch only the CBB files, so commit_data.sh's rebase handles a race with the other sports' jobs.
+concurrency:
+  group: cbb-data
+  cancel-in-progress: false
+
+jobs:
+  cbb:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.15"
+          cache: pip
+          cache-dependency-path: cbb/requirements.txt
+      - run: pip install -r cbb/requirements.txt
+      - id: month
+        run: echo "m=$(date +%Y-%m)" >> "$GITHUB_OUTPUT"
+      - name: Restore cached data
+        uses: actions/cache@v4
+        with:
+          path: data/cbb/raw
+          key: cbb-${{ steps.month.outputs.m }}
+          restore-keys: cbb-
+      - name: Pull the data
+        run: python -m cbb.pull
+      - name: Build the site data
+        run: python -m cbb.site
+      - name: Commit changed data
+        run: bash .github/commit_data.sh "CBB update" "python -m cbb.site" "cbb/recruits.csv"

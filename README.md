@@ -219,6 +219,23 @@ pressure and yardage rates correlate at 0.95 or better). Each stat in the score 
 
 nflverse data is licensed CC-BY 4.0.
 
+## College basketball (`cbb/`)
+
+The CBB tab's model is also called SHAQ (the NBA method, rebuilt on college games): a linear regression on net rating, roster strength
+(multi-season RAPM with recruiting and class-year priors), home court, strength of schedule, momentum, injuries and Vegas bias.
+Pages: Game Slate, Team Rankings, Game Simulator and About. Method, tests and limits are in `cbb/MODEL_PLAN.md`.
+
+```powershell
+uv pip install --python .venv\Scripts\python.exe -r cbb\requirements.txt
+.venv\Scripts\python -m cbb.pull        # 400 MB the first time, cached in data/cbb
+.venv\Scripts\python -m cbb.site        # backtest, ratings, injuries -> app/data/cbb
+.venv\Scripts\python -m cbb.live        # only the lines, scores and injuries
+```
+
+`.github/workflows/cbb.yml` runs the first two every morning from November to April, and `cbb-live.yml` the last one every 30 minutes
+on game days. Data: SportsDataverse (stats.ncaa.org, ESPN; CC BY 4.0), Wikipedia (CC BY-SA 4.0), ESPN's scoreboard and Covers' injury list.
+The Game Simulator uses the same code as the updaters, `app/cbb_model.py`.
+
 ## College football (`cfb/`)
 
 The CFB tab's model is also called LAMAR (the NFL method, fit to college games): every Division I team (FBS and FCS) on one scale, a margin regression and a drive-by-drive simulation.

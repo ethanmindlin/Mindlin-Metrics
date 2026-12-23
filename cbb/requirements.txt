@@ -1,0 +1,5 @@
+# The college basketball pipeline's packages (local venv and .github/workflows/cbb.yml), pinned to the tested versions.
+numpy==2.5.5
+polars==2.2.0
+scipy==1.18.1
+tzdata==2026.6

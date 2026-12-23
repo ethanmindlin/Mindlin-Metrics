@@ -1,0 +1,62 @@
+# SHAQ for college basketball: method, tests, limits
+
+A linear regression of the home margin, for every game between two Division I men's teams. Seasons are named by the year they end.
+
+## Pipeline
+
+| File | Does |
+|---|---|
+| `pull.py` | Downloads possessions with lineups, box scores, rosters, schedules and closing lines; recruiting classes into `recruits.csv` |
+| `prep.py` | Matches NCAA and ESPN teams and games, follows players across seasons and transfers, builds lineup stints |
+| `players.py`, `chain.py` | Team ratings and player values as known before each game, 2010-11 to now |
+| `models.py` | The regression, Vegas bias, volatility and walk-forward backtest (`results/cbb/backtest.csv`) |
+| `site.py`, `live.py` | Data for the pages: daily, and every 30 minutes for lines, scores and injuries |
+| `app/cbb_model.py` | The prediction itself, shared by the updaters and the Game Simulator |
+
+## Variables (home minus away, scaled by expected pace)
+
+- **Net rating**: margins per 100 possessions solved for every team at once (opponents and home court), pulled toward a preseason rating worth
+  4 games. Half of the 3-point and free-throw luck is removed: makes above what each shooter's own career rate predicts. Garbage time counts 30%.
+- **Roster strength**: player values weighted by expected minutes. A value is a ridge RAPM centered on a prior: last season's value moved along a
+  class-year curve (transfers included), or for a new player his recruiting grade (ESPN's 100-point scale, or stars) and program; then his box score.
+- **Preseason rating**: last season's rating, the program's last three, and the projected roster.
+- **Home court**, **strength of schedule** (average opponent rating) and **momentum** (last five games against expectations).
+- **Injuries**: roster points lost to the players who are out, minutes going to teammates. Questionable counts half.
+- **Vegas bias**: earlier closing lines this season minus our lines, solved by team and shrunk. The game's own line is never an input.
+
+Volatility: log variance on expected tempo, size of the spread and games played.
+
+## Accuracy, 2016-17 to 2025-26, each season predicted from earlier ones
+
+| Games | SHAQ | Vegas | SHAQ winners | Vegas winners |
+|---|---|---|---|---|
+| All 54,343 | 11.23 | | 73.0% | |
+| 37,076 with a line | 11.22 | 11.17 | 72.7% | 72.9% |
+
+Knowing who sat out lowers these to 11.22 and 11.19.
+
+## Tests
+
+Error on every game from 2014-15 to 2025-26, changing one setting at a time. Final version: 11.146.
+
+| Idea | Error |
+|---|---|
+| 3-point luck: none removed / 60% / all | 11.171 / 11.144 / 11.150 |
+| Free-throw luck: none removed | 11.150 |
+| No recruiting grades | 11.152 |
+| No Vegas bias | 11.170 |
+| Garbage time in full | 11.145 |
+| Margins past 25 / 15 count half | 11.154 / 11.169 |
+| Mismatches count less (scale 40 / 20 points) | 11.147 / 11.152 |
+| Win bonus of 1 / 3 points | 11.145 / 11.145 |
+| Recent games count more (.985 a day) | 11.158 |
+
+Rest days added nothing. Teams' 3-point share doesn't predict volatility (t = 0.25), unlike in the NBA.
+
+## Limits
+
+- Settings were picked on the same seasons they're scored on, so the numbers are slightly flattering. The box-score weights use only 2010-11 to 2014-15.
+- There are no past injury reports. The injuries coefficient comes from regulars who actually sat out, and the accuracy above ignores absences.
+- Covers' injury list is unofficial: colleges don't have to report for most games.
+- ESPN's archive has no closing lines for 2023-24 and 2024-25. About 50 flipped favorites a season (mostly before 2020-21) are corrected.
+- A new season appears on the site the morning after its first games.
