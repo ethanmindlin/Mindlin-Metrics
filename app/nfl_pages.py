@@ -158,7 +158,7 @@ def win_prob(pm):
     return sum(p for m, p in pm.items() if m > 0) + 0.5 * pm.get(0, 0.0)
 
 
-def dist_svg(home, away, pm, spread, vegas=None, result=None):
+def dist_svg(home, away, pm, spread, vegas=None, result=None, model=MODEL):
     """Probability of each final margin, from the drive simulation, in the teams' colors."""
     W, H, L, R, T, B = 760, 300, 44, 12, 54, 46
     lim = 35
@@ -200,6 +200,8 @@ def dist_svg(home, away, pm, spread, vegas=None, result=None):
             parts.append(f'<text x="{px(m):.1f}" y="{py(p) - 4:.1f}" class="axis key-n" text-anchor="middle">'
                          f'{p:.0%}</text>')
     for m in range(-35, 36, 7):
+        if abs(m) == 28:      # would run into the end labels
+            continue
         lbl = "Tie" if m == 0 else f"{(home if m > 0 else away)['abbr']} by {abs(m)}"
         anchor = "start" if m == -35 else "end" if m == 35 else "middle"
         x = px(m) - bw / 2 if m == -35 else px(m) + bw / 2 if m == 35 else px(m)
@@ -207,7 +209,7 @@ def dist_svg(home, away, pm, spread, vegas=None, result=None):
     parts.append(f'<text x="{L + pw / 2:.1f}" y="{H - 6}" class="axis-title" text-anchor="middle">'
                  'Final margin (points)</text>')
 
-    lines = [(spread, "fair", f"{MODEL}: {spread_text(home, away, spread)}")]
+    lines = [(spread, "fair", f"{model}: {spread_text(home, away, spread)}")]
     if vegas is not None:
         lines.append((vegas, "vegas", f"Vegas: {vegas_text(home, away, vegas)}"))
     if result is not None:

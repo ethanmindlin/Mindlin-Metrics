@@ -1,0 +1,263 @@
+{
+ "season": 2026,
+ "tuning": {
+  "all": {
+   "level": "all",
+   "season": "2019-2022 (tuning)",
+   "games": 5445,
+   "rmse": 15.6764,
+   "mae": 12.5058,
+   "logloss": 0.5036,
+   "logloss_normal": 0.502,
+   "brier": 0.1693,
+   "picked_pct": 74.2516,
+   "lined": 3684,
+   "rmse_lined": 15.6794,
+   "rmse_vegas": 15.4356,
+   "logloss_lined": 0.488,
+   "logloss_vegas": 0.4818,
+   "vegas_picked_pct": 75.5157
+  },
+  "FBS": {
+   "level": "FBS",
+   "season": "2019-2022 (tuning)",
+   "games": 2854,
+   "rmse": 15.7724,
+   "mae": 12.5652,
+   "logloss": 0.5307,
+   "logloss_normal": 0.5284,
+   "brier": 0.1783,
+   "picked_pct": 73.1955,
+   "lined": 2854,
+   "rmse_lined": 15.7724,
+   "rmse_vegas": 15.5745,
+   "logloss_lined": 0.5307,
+   "logloss_vegas": 0.5235,
+   "vegas_picked_pct": 73.2656
+  },
+  "FBS vs FCS": {
+   "level": "FBS vs FCS",
+   "season": "2019-2022 (tuning)",
+   "games": 387,
+   "rmse": 15.9412,
+   "mae": 12.9428,
+   "logloss": 0.1697,
+   "logloss_normal": 0.1727,
+   "brier": 0.0486,
+   "picked_pct": 93.7984,
+   "lined": 372,
+   "rmse_lined": 15.8667,
+   "rmse_vegas": 15.2515,
+   "logloss_lined": 0.1658,
+   "logloss_vegas": 0.1747,
+   "vegas_picked_pct": 93.5484
+  },
+  "FCS": {
+   "level": "FCS",
+   "season": "2019-2022 (tuning)",
+   "games": 2204,
+   "rmse": 15.5038,
+   "mae": 12.3521,
+   "logloss": 0.5273,
+   "logloss_normal": 0.5255,
+   "brier": 0.1788,
+   "picked_pct": 72.1869,
+   "lined": 458,
+   "rmse_lined": 14.9267,
+   "rmse_vegas": 14.6974,
+   "logloss_lined": 0.4838,
+   "logloss_vegas": 0.4716,
+   "vegas_picked_pct": 74.8908
+  }
+ },
+ "holdout": {
+  "all": {
+   "level": "all",
+   "season": "2023+ (holdout)",
+   "games": 6365,
+   "rmse": 15.4127,
+   "mae": 12.1618,
+   "logloss": 0.4951,
+   "logloss_normal": 0.4959,
+   "brier": 0.1662,
+   "picked_pct": 75.0039,
+   "lined": 6022,
+   "rmse_lined": 15.3909,
+   "rmse_vegas": 15.2105,
+   "logloss_lined": 0.493,
+   "logloss_vegas": 0.4898,
+   "vegas_picked_pct": 75.4733
+  },
+  "FBS": {
+   "level": "FBS",
+   "season": "2023+ (holdout)",
+   "games": 3184,
+   "rmse": 15.3894,
+   "mae": 12.1642,
+   "logloss": 0.528,
+   "logloss_normal": 0.5286,
+   "brier": 0.1783,
+   "picked_pct": 72.8329,
+   "lined": 3183,
+   "rmse_lined": 15.3916,
+   "rmse_vegas": 15.1557,
+   "logloss_lined": 0.5281,
+   "logloss_vegas": 0.5224,
+   "vegas_picked_pct": 73.2956
+  },
+  "FBS vs FCS": {
+   "level": "FBS vs FCS",
+   "season": "2023+ (holdout)",
+   "games": 492,
+   "rmse": 15.4674,
+   "mae": 12.4372,
+   "logloss": 0.1122,
+   "logloss_normal": 0.1171,
+   "brier": 0.0296,
+   "picked_pct": 96.5447,
+   "lined": 461,
+   "rmse_lined": 15.6306,
+   "rmse_vegas": 15.0854,
+   "logloss_lined": 0.116,
+   "logloss_vegas": 0.1165,
+   "vegas_picked_pct": 96.7462
+  },
+  "FCS": {
+   "level": "FCS",
+   "season": "2023+ (holdout)",
+   "games": 2689,
+   "rmse": 15.4303,
+   "mae": 12.1086,
+   "logloss": 0.5262,
+   "logloss_normal": 0.5264,
+   "brier": 0.1768,
+   "picked_pct": 73.6333,
+   "lined": 2378,
+   "rmse_lined": 15.3431,
+   "rmse_vegas": 15.3076,
+   "logloss_lined": 0.5192,
+   "logloss_vegas": 0.5184,
+   "vegas_picked_pct": 74.2641
+  }
+ },
+ "current": {
+  "all": {
+   "games": 1588,
+   "rmse": 15.4772,
+   "mae": 12.2203,
+   "logloss": 0.5037,
+   "logloss_normal": 0.502,
+   "brier": 0.1697,
+   "picked_pct": 74.1814,
+   "lined": 1587,
+   "rmse_lined": 15.4784,
+   "rmse_vegas": 15.1806,
+   "logloss_lined": 0.5034,
+   "logloss_vegas": 0.4962,
+   "vegas_picked_pct": 75.3623
+  },
+  "FBS": {
+   "games": 786,
+   "rmse": 15.4262,
+   "mae": 12.1147,
+   "logloss": 0.5375,
+   "logloss_normal": 0.5355,
+   "brier": 0.1804,
+   "picked_pct": 72.7735,
+   "lined": 786,
+   "rmse_lined": 15.4262,
+   "rmse_vegas": 14.9017,
+   "logloss_lined": 0.5375,
+   "logloss_vegas": 0.5193,
+   "vegas_picked_pct": 74.9364
+  },
+  "FBS vs FCS": {
+   "games": 127,
+   "rmse": 16.8391,
+   "mae": 13.9136,
+   "logloss": 0.1077,
+   "logloss_normal": 0.1095,
+   "brier": 0.0299,
+   "picked_pct": 96.8504,
+   "lined": 127,
+   "rmse_lined": 16.8391,
+   "rmse_vegas": 15.2761,
+   "logloss_lined": 0.1077,
+   "logloss_vegas": 0.0895,
+   "vegas_picked_pct": 96.8504
+  },
+  "FCS": {
+   "games": 675,
+   "rmse": 15.2677,
+   "mae": 12.0247,
+   "logloss": 0.5388,
+   "logloss_normal": 0.5368,
+   "brier": 0.1835,
+   "picked_pct": 71.5556,
+   "lined": 674,
+   "rmse_lined": 15.2701,
+   "rmse_vegas": 15.4818,
+   "logloss_lined": 0.5382,
+   "logloss_vegas": 0.5458,
+   "vegas_picked_pct": 71.8101
+  }
+ },
+ "aging": [
+  {
+   "label": "5 stars",
+   "epa": [
+    0.044,
+    0.121,
+    0.145,
+    0.157,
+    0.189
+   ]
+  },
+  {
+   "label": "4 stars",
+   "epa": [
+    -0.02,
+    0.04,
+    0.064,
+    0.076,
+    0.108
+   ]
+  },
+  {
+   "label": "3 stars",
+   "epa": [
+    -0.095,
+    -0.055,
+    -0.031,
+    -0.019,
+    0.013
+   ]
+  },
+  {
+   "label": "Unrated",
+   "epa": [
+    -0.071,
+    -0.031,
+    -0.007,
+    0.005,
+    0.037
+   ]
+  }
+ ],
+ "sim": {
+  "games": 11810,
+  "seasons": [
+   2019,
+   2026
+  ],
+  "pred_abs3": 0.08648406519898391,
+  "actual_abs3": 0.09661303979678239,
+  "pred_abs7": 0.07934893310753599,
+  "actual_abs7": 0.08374259102455546,
+  "logloss_sim": 0.498931286419941,
+  "logloss_logit": 0.49903466950284703,
+  "logloss_blend": 0.49880635772041293,
+  "total_sim": 53.07548200338695,
+  "total": 53.75698560541914
+ }
+}

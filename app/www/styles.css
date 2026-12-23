@@ -475,3 +475,5 @@ table.breakdown.narrow { max-width: 420px; }
   .m-on .side-head { gap: 4px; }
   .m-on .headshot { display: none; }
 }
+.cfb-conf { width: auto; min-width: 180px; font-size: 14px; padding: 5px 32px 5px 12px; border-radius: 18px; }
+@media (max-width: 600px) { .cfb-conf { width: 100%; font-size: 16px; } }

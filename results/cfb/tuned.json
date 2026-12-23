@@ -1,0 +1,21 @@
+{
+ "features": {
+  "score_lam": 3.0,
+  "score_half": 40.0,
+  "mkt_lam": 0.7,
+  "mkt_half": 5.0,
+  "epa_lam": 3.0,
+  "epa_half": 30.0,
+  "CLIP": 28.0,
+  "QB_K": 250.0,
+  "QB_DECAY": 0.7,
+  "COMMON_K": 8.0
+ },
+ "models": {
+  "alpha": 3.0,
+  "margin_w": 1.0,
+  "bias_decay": 0.85,
+  "bias_shrink": 4.0,
+  "logit_C": 0.2
+ }
+}

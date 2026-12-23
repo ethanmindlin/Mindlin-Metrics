@@ -104,7 +104,7 @@ since 1996-97, live with the 65-game cut, and past seasons predicted out of samp
 highlighted; built by `awards.py`) and
 **About** (the model in plain words, each variable's effect per standard deviation, coefficients
 with standard errors, and the distribution of this season's errors). The NBA model is named **Grayson Alpha**.
-It only reads `app/data/`, so it needs nothing but `shiny`.
+It only reads `app/data/`, so it needs nothing but `shiny` (and `numpy` for the CFB simulator).
 
 Every spread on the site is Grayson Alpha: 0.96 x my line - 1.21 x team bias (the Vegas gap).
 The Vegas line is shown next to it but is not blended in.
@@ -211,3 +211,17 @@ pressure and yardage rates correlate at 0.95 or better). Each stat in the score 
 `python -m nfl.player_rankings reliability` measures it, and `all` rebuilds past seasons. The page is `app/nfl_players.py`.
 
 nflverse data is licensed CC-BY 4.0.
+
+## College football (`cfb/`)
+
+BURROW, the CFB tab's model: every Division I team (FBS and FCS) on one scale, a margin regression and a drive-by-drive simulation.
+Method, tests and limits are in `cfb/MODEL_PLAN.md`. Data: SportsDataverse (CollegeFootballData, ESPN, 247Sports; CC BY 4.0), cached in `data/cfb/`.
+
+```powershell
+uv pip install --python .venv\Scripts\python.exe -r cfb\requirements.txt
+.venv\Scripts\python -m cfb.pull        # about 20 seconds for every season
+.venv\Scripts\python -m cfb.site        # ratings and models -> app/data/cfb
+```
+
+`.github/workflows/cfb.yml` does this every morning from August to January. `cfb-season.yml` (Feb 5) reruns the backtests
+(`cfb.models`, `cfb.simulate`). The site's Game Simulator plays the picked matchup live with `app/cfb_sim.py`, which needs numpy.

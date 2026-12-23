@@ -14,6 +14,7 @@ from pathlib import Path
 
 from shiny import App, reactive, render, ui
 
+import cfb_pages
 import history_view
 import nfl_pages
 from history_view import fmt_stat
@@ -22,7 +23,7 @@ HERE = Path(__file__).parent
 DATA = HERE / "data"
 
 SPORTS = ["NBA", "CBB", "WNBA", "NFL", "CFB"]
-LIVE_SPORTS = {"NBA", "NFL"}
+LIVE_SPORTS = {"NBA", "NFL", "CFB"}
 MODEL = "Grayson Alpha"   # the NBA model's name
 ROTATION_MPG = 12   # injured players shown on Team Rankings: rotation players only
 # Team Rankings stat groups: (key in history.json raw, column label, tooltip, format)
@@ -608,6 +609,7 @@ def server(input, output, session):
     selected = reactive.value(None)
     sport = reactive.value("NBA")
     nfl_tabs, nfl_page, nfl_updated = nfl_pages.register(input, output, session)
+    cfb_tabs, cfb_page, cfb_updated = cfb_pages.register(input, output, session)
 
     @reactive.effect
     @reactive.event(input.sport)
@@ -672,6 +674,8 @@ def server(input, output, session):
     def updated():
         if sport() == "NFL":
             return nfl_updated()
+        if sport() == "CFB":
+            return cfb_updated()
         t = datetime.fromisoformat(meta()["updated_at"])
         return f"Updated {t.strftime('%b %d, %I:%M %p').replace(' 0', ' ')} ET"
 
@@ -679,6 +683,8 @@ def server(input, output, session):
     def page_tabs():
         if sport() == "NFL":
             return nfl_tabs()
+        if sport() == "CFB":
+            return cfb_tabs()
         items = []
         for key, label in PAGES:
             items.append(ui.tags.a(label, class_="tab" + (" active" if current_page() == key else ""),
@@ -689,6 +695,8 @@ def server(input, output, session):
     def page():
         if sport() == "NFL":
             return nfl_page()
+        if sport() == "CFB":
+            return cfb_page()
         return {"games": games_page, "rankings": rankings_page, "players": players_page, "sim": sim_page,
                 "history": history_page,
                 "awards": awards_page, "about": about_page}[current_page()]()

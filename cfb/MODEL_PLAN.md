@@ -1,0 +1,33 @@
+# BURROW: college football model
+
+Blue-chip Updated Ratings, Regression and Opponent Weighting. LAMAR's method (regression for the margin, logistic regression
+plus drive-by-drive Monte Carlo for the win probability) on all of Division I.
+
+| Step | File | What it does |
+|---|---|---|
+| Pull | `cfb/pull.py` | SportsDataverse files, no key: schedules (2010 on), play-by-play (FBS 2014 on, FCS 2022 on), rosters, recruits, talent |
+| Ratings | `cfb/features.py` | One ridge solve per week over every Division I result, toward a fitted preseason rating; the same for closing lines, passing, rushing and success rate |
+| Quarterbacks | `cfb/features.py` | Prior from recruiting grade and year in college, plus his own decayed record against it |
+| Margin | `cfb/models.py` | Ridge regression, FBS-FCS gap correction, conference game, Vegas gap |
+| Win probability | `cfb/simulate.py`, `app/cfb_sim.py` | Drive models, simulation centered on the margin, blended with the logistic regression |
+| Site | `cfb/site.py`, `app/cfb_pages.py` | `app/data/cfb/*.json`; the simulator runs live. ESPN hosts the logos (the team ids are ESPN's) |
+
+Every season is predicted by a model fit on earlier ones. Settings were tuned on 2019-2022; 2023 on is the holdout
+(`results/cfb/`).
+
+## What was tested
+
+| Idea | Result |
+|---|---|
+| Mutual opponents | Helped 2019-2022 by 0.01 points of error, hurt 2023 on by about as much. Not in the prediction; shown in the simulator |
+| Roster talent, returning production, new coach | Kept: together they take early-season error from 16.5 to 16.2 |
+| Transfer portal gains | Dropped: roster talent already includes the transfers |
+| Success rate, quarterback, rest, past closing lines, very large rating gaps | Kept |
+| Separate offense and defense EPA, byes, postseason | Dropped: no gain. Offense and defense are still shown and drive the simulation |
+| FBS-FCS gap correction | Kept. Added after seeing the 2023 on misses (error against the lines in those games 16.4 -> 15.6), so that number is a little flattering; its settings are round numbers, not the best ones on the holdout |
+
+## Limits
+
+- FCS play-by-play before 2022 doesn't exist, and some FCS games lack a clock; drive lengths come from games that have one.
+- About 44% of quarterbacks have no recruiting grade and start at the unrated average.
+- No free feed of injuries or opt-outs: the simulator lets you pick the quarterback.
