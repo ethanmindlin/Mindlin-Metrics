@@ -16,7 +16,7 @@ How a game is predicted:
   today    -> latest line, Out/Doubtful players from the latest injury report
   future   -> latest line if one is posted; Out/Doubtful players from each team's most
               recent report until the game's own report is out
-  Every spread is Grayson Alpha: c*my_line + d*team_bias (+ c * roster coef x change from
+  Every spread is SHAQ: c*my_line + d*team_bias (+ c * roster coef x change from
   toggles). The Vegas line is shown next to it, and feeds the team bias once a game is final.
 
 Usage:
@@ -349,7 +349,7 @@ def predict(state, model, lines, injuries, scoreboard=None):
                     "feat": t.get("feat", {}), "stats": t.get("stats", {}),
                     "bias": round(bias_s[ti] / (bias_w[ti] + shrink), 3), "players": plist}
 
-    # About page: Grayson Alpha (the model without Vegas, with the team-bias term) on this
+    # About page: SHAQ (the model without Vegas, with the team-bias term) on this
     # season's finished games
     pairs, n_line = [], 0
     for g in out_games:

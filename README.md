@@ -89,6 +89,9 @@ Possessions with the ten players on the floor (the model uses 2014-15 on; they g
 Walk-forward: each season from 2018-19 on is predicted by models trained only on earlier seasons,
 with older seasons down-weighted (0.6-1.0 per year). The headline metric is out-of-sample RMSE.
 
+Tested and left out: a win bonus (counting each win as 1 to 15 points bigger in the team ratings). It raised error at every size
+(13.395 -> 13.399 at 3 points, 13.405 at 10).
+
 ## Website (Shiny for Python, hosted on Posit Connect Cloud)
 
 `app/` is the site: **Game Slate** (scoreboard by date, predicted spread, win probability;
@@ -103,10 +106,10 @@ style and success, with every stat standardized within its own season, playoff r
 since 1996-97, live with the 65-game cut, and past seasons predicted out of sample with the real winner
 highlighted; built by `awards.py`) and
 **About** (the model in plain words, each variable's effect per standard deviation, coefficients
-with standard errors, and the distribution of this season's errors). The NBA model is named **Grayson Alpha**.
+with standard errors, and the distribution of this season's errors). The NBA model is named **SHAQ** (Spread from Home court, Availability and Quality).
 It only reads `app/data/`, so it needs nothing but `shiny` (and `numpy` for the CFB simulator).
 
-Every spread on the site is Grayson Alpha: 0.96 x my line - 1.21 x team bias (the Vegas gap).
+Every spread on the site is SHAQ: 0.96 x my line - 1.21 x team bias (the Vegas gap).
 The Vegas line is shown next to it but is not blended in.
 
 | Game | Players counted as out | Vegas line shown |

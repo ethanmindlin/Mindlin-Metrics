@@ -2,7 +2,7 @@
 
 Stage 1 (base margin): ridge regression of the home margin (blended with past closing spreads, margin_w) on the pre-game features
 (nfl/features.py), with no intercept, so a neutral-site game between equal teams predicts 0.
-Stage 2 (Grayson Alpha style): margin ~ base + div x base + Vegas bias, fit on stage 1's
+Stage 2 (SHAQ style): margin ~ base + div x base + Vegas bias, fit on stage 1's
 out-of-sample margins. div x base shrinks divisional spreads; the Vegas bias is each team's
 recency-weighted (base - closing line) over its earlier games this season, shrunk toward 0.
 Win probability: a logistic regression on the same features plus the stage 2 terms (ties count

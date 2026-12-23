@@ -24,7 +24,7 @@ DATA = HERE / "data"
 
 SPORTS = ["NBA", "CBB", "WNBA", "NFL", "CFB"]
 LIVE_SPORTS = {"NBA", "NFL", "CFB"}
-MODEL = "Grayson Alpha"   # the NBA model's name
+MODEL = "SHAQ"   # the NBA model's name
 ROTATION_MPG = 12   # injured players shown on Team Rankings: rotation players only
 # Team Rankings stat groups: (key in history.json raw, column label, tooltip, format)
 RANK_GROUPS = {
@@ -419,7 +419,7 @@ def donut_svg(home, away, p_home):
 
 
 def simulate(home, away, neutral, b2b_h, b2b_a, out_h, out_a, coef, nl):
-    """Grayson Alpha for any matchup: (home margin, breakdown rows of (label, home, away, points)).
+    """SHAQ for any matchup: (home margin, breakdown rows of (label, home, away, points)).
     Each input's points use the combined coefficient (base coefficient x my-line scale)."""
     c, d = nl["coef"]["my_line"], nl["coef"]["bias_diff"]
     k = {f: c * v for f, v in coef.items()}
@@ -1344,6 +1344,9 @@ def server(input, output, session):
                 ui.div(ui.h1(f"About {MODEL}"), class_="card-head col"),
                 ui.p(f"{MODEL} predicts each NBA game's final margin: home points minus away points. It is a "
                      "linear regression, and every input is something known before tip-off."),
+                ui.p(ui.span("The name. ", class_="strong"),
+                     f"{MODEL} stands for Spread from Home court, Availability and Quality: how good each team is, "
+                     "who is available to play and where the game is, turned into a point spread."),
                 ui.p(ui.span("The regression. ", class_="strong"),
                      f"Ordinary least squares on regular-season games from {first} to {last}, with the inputs "
                      "below, each measured as home team minus away team."),

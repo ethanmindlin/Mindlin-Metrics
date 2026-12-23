@@ -17,7 +17,7 @@ team ratings, QB, injuries, rest, home/neutral, divisional
         |                                   |
         +---------- calibrated blend -------+
                           |
-          + Vegas-bias term (Grayson Alpha style)
+          + Vegas-bias term (SHAQ style)
                           |
    spread, win probability, margin distribution for the selected game
 ```
@@ -109,7 +109,7 @@ All are home minus away unless noted. "Pre-game" means built from games before t
 - `div_x_margin` = divisional dummy x the model's margin before this adjustment. A negative
   coefficient shrinks divisional spreads toward zero in proportion (e.g. 10%), whichever team is favored.
 
-### 7. Vegas bias (Grayson Alpha style)
+### 7. Vegas bias (SHAQ style)
 
 - Per team, the recency-weighted average of (model margin - closing Vegas margin) over its earlier
   games this season, shrunk toward zero early in the season. `bias_diff` = home - away.
@@ -203,6 +203,11 @@ Each game is simulated drive by drive, about 20,000 times.
      holdout change -0.09 to +0.06, so not proven there). Logit log loss on the holdout 0.6128 -> 0.6092.
    - Tried and left out: margin (SRS) ratings, EPA without turnovers, split pass/run ratings, home x divisional,
      Thursday games.
+
+## Win bonus: tested, not used (Dec 2026)
+
+Counting each win as 1 to 10 points bigger in the EPA ratings changed RMSE by less than 0.004 either way (12.690 overall). Adding a
+separate margin-of-victory rating, with or without a bonus, or a wins-only rating was slightly worse (12.695 to 12.703).
 
 ## Open questions
 

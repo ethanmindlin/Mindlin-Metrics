@@ -2,7 +2,7 @@
 
 Stage 1 ("my line"): the best backtest model, rvor+x+s, fit on every completed season
 before the current one, so current-season predictions are out of sample.
-Stage 2 (Grayson Alpha), fit on past games' out-of-sample lines (results/oos_predictions.csv):
+Stage 2 (SHAQ), fit on past games' out-of-sample lines (results/oos_predictions.csv):
   margin ~ my_line + team bias (recency-weighted my line - Vegas)
 Its out-of-sample RMSE (results/vegas_comparison.csv) is the spread SD. The site never
 blends in the Vegas line itself; it only shows it.
