@@ -101,6 +101,11 @@ All are home minus away unless noted. "Pre-game" means built from games before t
   wrong-signed) and soaked up the new-starter downgrade; pooled, a full return is worth -0.07 points
   and a new starter -0.27. Holdout RMSE 12.646, logit log loss 0.6119 (per-tier: 12.656, 0.6095;
   tuning RMSE 12.912 vs 12.891), within noise of each other.
+- **Healthy rating and addbacks** (Team Rankings, `with_injuries` in `nfl/site.py`): a player's addback is LAMAR's prediction with him
+  back minus the one without him, so his absence stops counting and the return term starts. Healthy adds them all up. A starting QB on
+  the injury list (`hurt_qbs` in `nfl/features.py`) replaces the backup's numbers if his are better. Tested again in December 2026:
+  giving a returning starter 25%, 50% or 100% of the value his absence had, for the games he missed, raised the error in both
+  2019-22 (12.764 to 12.768, 12.777, 12.793) and 2023 on (12.615 to 12.619, 12.628, 12.649), so long absences keep small addbacks.
 - These coefficients are small and noisy (few absences per tier), so they're fit with ridge
   shrinkage toward zero.
 

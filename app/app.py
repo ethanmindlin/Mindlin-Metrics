@@ -960,12 +960,12 @@ def server(input, output, session):
                 "healthy": lambda r: r["rating_healthy"],
                 "luck": lambda r: (r.get("season_x") or {}).get("luck", 0.0),
                 "vol": lambda r: r.get("volatility", 0.0),
-                "out": lambda r: sum(p["mpg"] for p in rotation_out(r))}
+                "out": lambda r: r["rating_healthy"] - r["rating"]}
         for k in RANK_STAT_KEYS:
             keys[k] = (lambda k: lambda r: stat(r, k))(k)
         data = sorted(rankings(), key=keys[col], reverse=desc)
         # "#" ranks teams by the sorted column, counted from that column's first-click direction
-        # (best rating, most wins, best defense, most minutes out first; teams A-Z); ties share a number
+        # (best rating, most wins, best defense, most points missing first; teams A-Z); ties share a number
         first_desc = col not in RANK_ASC
         vals = sorted((keys[col](r) for r in data), reverse=first_desc)
         place = {}
@@ -975,10 +975,7 @@ def server(input, output, session):
         def out_cell(r):
             if r["report"] is None:
                 return ui.tags.td("no report yet", class_="muted")
-            out = rotation_out(r)
-            if not out:
-                return ui.tags.td("none", class_="muted")
-            return ui.tags.td(ui.div(*[ui.span(p["name"], class_="out-item") for p in out], class_="out-list"))
+            return nfl_pages.injured_cell(rotation_out(r))
 
         rows = []
         for r in data:
@@ -1008,7 +1005,9 @@ def server(input, output, session):
         return ui.div(
             ui.div(ui.h1("Team Rankings"),
                    ui.p(f"Ranked by {MODEL}'s predicted margin against a league-average team on a neutral "
-                        "court. Click a column heading to sort.", class_="muted"),
+                        "court. Rating is with today's injuries, Healthy with everyone back. The number by an injured player is his "
+                        "addback: the points his team's rating gains when he returns (below zero if the model likes the players "
+                        "taking his minutes more). Click a column heading to sort.", class_="muted"),
                    ui.p("Ratings are this season's with 3-point luck taken out on both ends: made threes are "
                         "replaced by what each shot was expected to make, given the shot and the shooter. 3P luck is how much the "
                         "actual net rating differs.", class_="muted small") if group == "ratings" else None,
@@ -1016,7 +1015,8 @@ def server(input, output, session):
                    class_="card-head col"),
             ui.div(ui.tags.table(
                 ui.tags.thead(ui.tags.tr(th("rank", "#"), th("team", "Team"), th("record", "Record"),
-                                         th("rating", "Rating"), th("healthy", "Healthy"),
+                                         th("rating", "Rating", "Predicted margin against an average healthy team, with today's injuries"),
+                                         th("healthy", "Healthy", "The same with every injured player back"),
                                          th("luck", "3P luck", "3-point luck this season, points per 100 "
                                             "possessions: the team's actual net rating minus its luck-adjusted net "
                                             "rating. Positive = lucky."),
@@ -1024,7 +1024,9 @@ def server(input, output, session):
                                          *[th(k, label, tip, " stat" + (" first" if i == 0 else ""))
                                            for i, (k, label, tip, _) in enumerate(stat_cols)],
                                          th("out", "Injured", f"Rotation players ({ROTATION_MPG}+ minutes a game) "
-                                            "listed Out or Doubtful. Sort by minutes missing."))),
+                                            "listed Out or Doubtful, or gone for a long time, and the points each adds back to the "
+                                            "rating when he alone returns. Below zero: the model likes the players taking his "
+                                            "minutes more. Sort by points missing."))),
                 ui.tags.tbody(*rows), class_="rank-table",
                 data_m="Rating|Healthy|" + ("3P luck" if group == "ratings" else stat_cols[0][1])), class_="table-scroll"),
             class_="card")

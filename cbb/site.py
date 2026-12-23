@@ -80,12 +80,13 @@ def main():
     for p, d in zip(s.box["p"].tolist(), s.box["day"].tolist()):
         last[p] = d
     luck = P.shot_luck(s, tg["H"], len(s.games))
-    order = np.argsort(-st["share"])
+    usual = np.where(st["held"] > st["share"] + .005, st["held"], st["share"])      # minutes when available: more than `share` after missed games
+    order = np.argsort(-usual)
     teams = {}
     fin = s.games.filter(pl.col("status_type_completed"))
     for i, t in enumerate(s.teams.tolist()):
         x = info.get(t, {"name": str(t), "mascot": "", "abbr": str(t), "color": "#334455", "color2": None, "logo": None, "conf_id": None})
-        mine = [j for j in order if st["tm"][j] == i and s.pids[j] in ros and (st["share"][j] > .005 or st["val"][j] > 3)]
+        mine = [j for j in order if st["tm"][j] == i and s.pids[j] in ros and (usual[j] > .005 or st["val"][j] > 3)]
         res = []
         for gm in fin.filter((pl.col("home_id") == t) | (pl.col("away_id") == t)).iter_rows(named=True):
             h = gm["home_id"] == t
@@ -101,7 +102,7 @@ def main():
             "sos": r(st["sos"][i]), "mom": r(np.mean(q[-5:]) if len(q) >= 5 else 0.0), "tempo": r(st["pace"][i], 2), "bias": r(bias.get(t, 0.0)),
             "pre": r(st["prior"][i]), "luck": r(np.mean(three_luck(luck, tg, i)) if st["ng"][i] else 0.0, 2), "games": res,
             "players": [{"name": ros[int(s.pids[j])][0], "cls": ros[int(s.pids[j])][1], "pos": ros[int(s.pids[j])][2], "grade": r(ros[int(s.pids[j])][4], 0),
-                         "val": r(st["val"][j], 2), "share": r(st["share"][j], 4), "mpg": r(st["min"][j] / max(st["seen"][j], 1), 1), "gp": int(st["seen"][j]),
+                         "val": r(st["val"][j], 2), "share": r(st["share"][j], 4), **({"full": r(usual[j], 4)} if usual[j] > st["share"][j] else {}), "mpg": r(st["min"][j] / max(st["seen"][j], 1), 1), "gp": int(st["seen"][j]),
                          "last": (day0 + timedelta(days=int(last[j]))).isoformat() if j in last else None}
                         for j in mine[:ROTATION]]}
     odds = {x["game_id"]: x for x in o.filter(pl.col("season") == now, pl.col("fin")).select("game_id", "spread", "sd", "p_win").iter_rows(named=True)}

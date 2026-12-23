@@ -101,8 +101,8 @@ Volatility (used since Dec 2026 for win and cover odds, `site_model.py`): games 
 `app/` is the site: **Game Slate** (scoreboard by date, predicted spread, win probability;
 click a game to toggle players in or out and see the chance of covering every spread from
 +30 to -30; past games also mark the final result), **Team Rankings** (predicted margin against
-a league-average team on a neutral court, sortable team ratings, four factors and shot mix, and the
-rotation players out), **Game Simulator** (any two teams, home, away or
+a league-average team on a neutral court with today's injuries and healthy, sortable team ratings, four factors and shot mix, and
+the rotation players out with the points each adds back when he returns), **Game Simulator** (any two teams, home, away or
 neutral, back-to-backs and players out, with the spread broken down by input and a team stat
 comparison), **Historical Comparison** (any team since 1996-97 and its nearest neighbors by play
 style and success, with every stat standardized within its own season, playoff runs marked and each team's roster a click away; built by `history.py`), **Award Leaders** (MVP, DPOY, ROTY,

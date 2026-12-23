@@ -13,7 +13,7 @@ from shiny import reactive, render, ui
 
 import cbb_model as K
 from cfb_pages import shared_opponents
-from nfl_pages import badge, colors, cover_chart, donut_svg, ordinal, spread_text, vegas_text
+from nfl_pages import badge, colors, cover_chart, donut_svg, injured_cell, ordinal, spread_text, vegas_text
 
 DATA = Path(__file__).parent / "data" / "cbb"
 MODEL = "SHAQ"
@@ -28,7 +28,7 @@ VARIABLES = {
     "roster": ("Roster strength", "Each player's value (RAPM), weighted by the minutes he's expected to play."),
     "home": ("Home court", "1 when a team is at home, 0 at a neutral site."),
     "bias": ("Vegas bias", f"How far the closing lines of a team's earlier games this season sat from {MODEL}'s. The line on the game itself is never used."),
-    "out": ("Injuries", "Roster points lost to the players who are out, with their minutes going to teammates. Questionable players count half."),
+    "out": ("Injuries", "Roster points lost to the players who are out, with their minutes going mostly to the bench. Questionable players count half."),
     "sos": ("Strength of schedule", "The average net rating of the opponents played. Net rating already adjusts for them, so this is only a small correction."),
     "momentum": ("Momentum", "How a team did against expectations over its last five games."),
 }
@@ -285,7 +285,7 @@ def register(input, output, session):
         rows = []
         for t in teams().values():
             w, n = (int(v) for v in t["record"].split("-"))
-            rows.append({**t, "wpct": w / max(1, w + n), "roster": K.roster(t["players"]), "ap": ap(t["id"])})
+            rows.append({**t, "wpct": w / max(1, w + n), "roster": K.roster(t["players"]), "missing": t["healthy"] - t["rating"], "ap": ap(t["id"])})
         return rows
 
     def rankings_page():
@@ -317,24 +317,25 @@ def register(input, output, session):
                                                           ui.div(r["conf"], class_="muted small city"), class_="side-name"), class_="side-head")),
                 ui.tags.td(r["record"], class_="num"), num(r["rating"], "num strong"), num(r["healthy"]), num(r["net"]), num(r["off"]), num(r["def"]), num(r["roster"]),
                 num(r["sos"]), num(r["mom"]), num(r["luck"]), ui.tags.td(f"{r['tempo']:.1f}", class_="num"),
-                ui.tags.td(*[ui.div(x["name"], ui.span(" (Q)", class_="muted") if x["status"] != "Out" else None) for x in hurt] or [ui.span("none", class_="muted small")],
-                           class_="inj")))
+                injured_cell(hurt)))
         head = ui.tags.thead(ui.tags.tr(
             ui.tags.th("#"), th("team", "Team"), th("record", "Record", "Sort by winning percentage"),
             th("rating", "Rating", f"Points {MODEL} expects the team to beat an average Division I team by on a neutral court, with today's injuries"),
-            th("healthy", "Healthy", "The same with nobody out"), th("net", "Net Rtg", "Points per 100 possessions above average, adjusted for opponents and 3-point luck"),
+            th("healthy", "Healthy", "The same with every injured player back"), th("net", "Net Rtg", "Points per 100 possessions above average, adjusted for opponents and 3-point luck"),
             th("off", "Off.", "Points scored per 100 possessions above average, opponent-adjusted"),
             th("def", "Def.", "Points prevented per 100 possessions compared with average, opponent-adjusted (higher is better)"),
             th("roster", "Roster", "Value of the players in the rotation, per 100 possessions"), th("sos", "SOS", "Strength of schedule: average net rating of the opponents played"),
             th("mom", "Momentum", "Results against expectations over the last five games, per 100 possessions"),
             th("luck", "3P luck", "Points a game gained from both teams' threes going in more or less than the shooters' own rates. Positive = lucky"),
-            th("tempo", "Tempo", "Possessions a game"), ui.tags.th("Injured", title="Regulars out, or questionable (Q)")))
+            th("tempo", "Tempo", "Possessions a game"), th("missing", "Injured", "Regulars out or questionable (Q), and the points each adds back to the rating when he alone returns. A questionable "
+               "player already counts half. Below zero: the model likes the players taking his minutes more. Sort by points missing.")))
         return ui.div(
             ui.div(ui.h1("Team Rankings"), filters("cbb_level", [("all", "All"), ("power", "Power conferences"), ("top25", "AP Top 25")], lev, "cbb_conf", confs, conf()),
                    ui.p(f"All {len(ranked())} Division I teams, ranked by how many points {MODEL} expects a team to beat an average Division I team by on a neutral court. "
-                        "Offense and defense add up to the net rating. The gray number by a team's name is its AP poll rank. Click a column heading to sort.",
+                        "Rating is with today's injuries, Healthy with everyone back. The number by an injured player is his addback: the points his team's rating "
+                        "gains when he returns (below zero if the model likes the players taking his minutes more). Offense and defense add up to the net rating. The gray number by a team's name is its AP poll rank. Click a column heading to sort.",
                         class_="muted"), class_="card-head col"),
-            ui.div(ui.tags.table(head, ui.tags.tbody(*body), class_="rank-table", data_m="Rating|Net Rtg|SOS"), class_="table-scroll"), class_="card")
+            ui.div(ui.tags.table(head, ui.tags.tbody(*body), class_="rank-table", data_m="Rating|Healthy|Net Rtg"), class_="table-scroll"), class_="card")
 
     # ---------------------------------------------------------------- game simulator
     def player_label(p):
@@ -343,7 +344,7 @@ def register(input, output, session):
         return ui.span(p["name"], ui.span(f" {p['pos'] or ''} {(p['cls'] or '').replace('---', '')} · {p['mpg']:.0f} min · {p['val']:+.1f}{g}{s}", class_="muted small"))
 
     def regulars(t):
-        return [(i, p) for i, p in enumerate(t["players"]) if p["share"] >= ROTATION]
+        return [(i, p) for i, p in enumerate(t["players"]) if K.usual(p) >= ROTATION]
 
     def sim_page():
         with reactive.isolate():
@@ -404,7 +405,7 @@ def register(input, output, session):
             return ui.div("Pick two different teams.", class_="empty-note")
         home, away = two
         # bench players on the injury list stay out
-        deep = [[i for i, p in enumerate(t["players"]) if p.get("status") == "Out" and p["share"] < ROTATION] for t in two]
+        deep = [[i for i, p in enumerate(t["players"]) if p.get("status") == "Out" and K.usual(p) < ROTATION] for t in two]
         lh, la = (K.loss(t, checked(s, t) + d) for t, s, d in zip(two, ("home", "away"), deep))
         spread, sd, p, parts = K.predict(home, away, input.cbb_neutral(), meta()["model"], lh, la)
         hc, ac = colors(home, away)
@@ -518,7 +519,8 @@ def register(input, output, session):
                      "a class-year curve; a freshman starts from his recruiting grade and the program he joins. His box score and lineups then move him."),
                 ui.p(ui.span("Preseason ratings. ", class_="strong"), "Last year's team rating, the program's last three years and the projected roster. They fade as games are played."),
                 ui.p(ui.span("Injuries. ", class_="strong"), "From Covers' list, checked through the day. Colleges don't have to report injuries for most games, so the list can "
-                     "miss players or be late. A player who has missed several games also loses expected minutes automatically."),
+                     "miss players or be late. A regular's expected minutes also shrink with each game he misses, because the team's ratings already come from games "
+                     "without him; the day he returns he gets his old minutes back."),
                 ui.p(ui.span("Win and cover probabilities. ", class_="strong"), f"A normal curve around the spread. Its width, the game's volatility, averages {m['sd']:.2f} points: wider for "
                      "fast teams, lopsided games and early in the season. Unlike in the NBA, teams that shoot more threes aren't less predictable."), class_="card about"),
             ui.div(

@@ -394,6 +394,20 @@ def injury_side(team, players):
                   *(rows or [ui.div("No expected starters out.", class_="muted")]), class_="side")
 
 
+def injured_cell(players):
+    """Team Rankings, every sport: the injured, best first, with the points each adds back to his team's rating when he returns."""
+    def points(v):
+        return "0.0" if abs(v) < 0.05 else f"{v:+.1f}"
+    if not players:
+        return ui.tags.td("none", class_="muted")
+    return ui.tags.td(ui.div(*[
+        ui.span(ui.span(p["name"], ui.span(f" {p['pos']}", class_="muted") if p.get("pos") else None,
+                        ui.span(" (Q)", class_="muted") if p["status"] == "Questionable" else None),
+                ui.span(points(p["back"]), class_="addback" + (" down" if p["back"] <= -0.05 else "")) if p.get("back") is not None else None,
+                class_="out-item", title=" · ".join(x for x in (p["status"], p.get("injury") or p.get("part")) if x))
+        for p in sorted(players, key=lambda p: -(p.get("back") or 0.0))], class_="out-list"))
+
+
 def lamar(home, away, neutral, playoff, rest_h, rest_a, meta):
     """LAMAR's margin and logistic win probability for a hypothetical game (no injuries beyond the QB)."""
     c1, c2, cl = meta["coefs"]["stage1"], meta["coefs"]["stage2"], meta["coefs"]["logit"]
@@ -454,7 +468,7 @@ def register(input, output, session):
     current_page = reactive.value("games")
     week = reactive.value(None)
     selected = reactive.value(None)
-    rank_sort = reactive.value(("net", True))
+    rank_sort = reactive.value(("rating", True))
     rank_view = reactive.value("ratings")
     clutch_sort = {"team": reactive.value(("total", True)), "qb": reactive.value(("change", True))}
 
@@ -791,14 +805,14 @@ def register(input, output, session):
 
     # ---------------------------------------------------------------- team rankings
     def rank_rows():
-        ts = list(teams().values())
+        ts = [{"rating": t["net"], "healthy": t["net"], "hurt": [], **t} for t in teams().values()]     # data built before addbacks has only net
         mean = {k: sum((t[k] or 0) for t in ts) / len(ts) for k in ("off_pass", "off_run", "def_pass", "def_run")}
         rows = []
         for t in ts:
             w = [int(x) for x in t["record"].split("-")]
             rows.append({**t, "wpct": (w[0] + 0.5 * (w[2] if len(w) > 2 else 0)) / max(1, sum(w)),
                          "o_pass": (t["off_pass"] or 0) - mean["off_pass"], "o_run": (t["off_run"] or 0) - mean["off_run"],
-                         "d_pass": mean["def_pass"] - (t["def_pass"] or 0), "d_run": mean["def_run"] - (t["def_run"] or 0)})
+                         "missing": t["healthy"] - t["rating"], "d_pass": mean["def_pass"] - (t["def_pass"] or 0), "d_run": mean["def_run"] - (t["def_run"] or 0)})
         return rows
 
     def view_switch():
@@ -830,7 +844,8 @@ def register(input, output, session):
                 ui.tags.td(ui.div(badge(r, "sm"), ui.span(ui.span(f"{r['city']} ", class_="city"), r["name"],
                                                           ui.span(r["record"], class_="m-only"), class_="side-name"), class_="side-head")),
                 ui.tags.td(r["record"], class_="num"),
-                ui.tags.td(f"{r['net']:+.1f}", class_="num strong"),
+                ui.tags.td(f"{r['rating']:+.1f}", class_="num strong"),
+                ui.tags.td(f"{r['healthy']:+.1f}", class_="num"),
                 ui.tags.td(f"{r['off_pts']:+.1f}", class_="num stat first grp"),
                 ui.tags.td(epa(r["o_pass"]), class_="num stat"),
                 ui.tags.td(epa(r["o_run"]), class_="num stat"),
@@ -839,37 +854,42 @@ def register(input, output, session):
                 ui.tags.td(epa(r["d_run"]), class_="num stat"),
                 ui.tags.td(ui.div(r.get("qb") or "-", class_="qb-name"),
                            ui.div(f"{r['qb_pts']:+.1f} pts", class_="muted small"), class_="stat first qb-cell"),
+                injured_cell([p for p in r["hurt"] if abs(p["back"]) >= 0.05]),
             ))
         head = ui.tags.thead(
-            ui.tags.tr(ui.tags.th("", colspan="4", class_="grp-blank"),
+            ui.tags.tr(ui.tags.th("", colspan="5", class_="grp-blank"),
                        ui.tags.th("Offense", colspan="3", class_="grp-head"),
                        ui.tags.th("Defense", colspan="3", class_="grp-head"),
-                       ui.tags.th("", class_="grp-blank"), class_="grp-row"),
+                       ui.tags.th("", colspan="2", class_="grp-blank"), class_="grp-row"),
             ui.tags.tr(ui.tags.th("#"), th("team", "Team"), th("record", "Record"),
-                       th("net", "Net", f"Points {MODEL} expects the team to beat a league-average team by on a "
-                                       "neutral field"),
-                       th("off_pts", "Pts", "Offense's share of the net rating, in points", " stat first grp"),
+                       th("rating", "Rating", f"Points {MODEL} expects the team to beat an average healthy team by on a "
+                                              "neutral field, with today's injuries"),
+                       th("healthy", "Healthy", "The same with every injured starter back"),
+                       th("off_pts", "Pts", "Offense's share of the rating, in points", " stat first grp"),
                        th("o_pass", "Pass", "Passing offense: EPA per dropback above league average, opponent-adjusted",
                           " stat"),
                        th("o_run", "Rush", "Rushing offense: EPA per run above league average, opponent-adjusted", " stat"),
-                       th("def_pts", "Pts", "Defense's share of the net rating, in points", " stat first grp"),
+                       th("def_pts", "Pts", "Defense's share of the rating, in points", " stat first grp"),
                        th("d_pass", "Pass", "Pass defense: EPA per dropback allowed below league average "
                                             "(higher is better)", " stat"),
                        th("d_run", "Rush", "Run defense: EPA per run allowed below league average (higher is better)",
                           " stat"),
-                       th("qb_pts", "Quarterback", "Expected starter and his share of the net rating, in points",
-                          " stat first")))
+                       th("qb_pts", "Quarterback", "Expected starter and his share of the rating, in points", " stat first qb-cell"),
+                       th("missing", "Injured", "Starters who miss the next game, and the points each adds back to the rating "
+                                                "when he returns. Sort by points missing.")))
         return ui.div(
             ui.div(ui.h1("Team Rankings"), view_switch(),
-                   ui.p(f"Ranked by {MODEL}'s net rating: how many points it expects a team to beat a league-average "
-                        "team by on a neutral field with its expected starting QB. Net = offense + defense + "
-                        "quarterback + success rate and special teams + how earlier Vegas lines have rated the team "
-                        "(the last two aren't shown as columns). Pass and rush columns are opponent-adjusted EPA per "
-                        "play against league average; for defenses, positive means allowing less. Click a column "
-                        "heading to sort.", class_="muted"),
+                   ui.p(f"Ranked by how many points {MODEL} expects a team to beat an average healthy team by on a neutral "
+                        "field. Rating is with today's injuries, Healthy with every injured starter back. The number by an "
+                        "injured player is his addback: the points his team's rating gains when he returns. It's small for "
+                        "a starter out for months, because the rating already comes from games without him.", class_="muted"),
+                   ui.p("The rating adds up offense, defense, quarterback, injuries, and three parts not shown: success rate, "
+                        "special teams and how earlier Vegas lines rated the team. Pass and rush columns are "
+                        "opponent-adjusted EPA per play against league average; for defenses, positive means allowing less. "
+                        "Click a column heading to sort.", class_="muted small"),
                    class_="card-head col"),
             ui.div(ui.tags.table(head, ui.tags.tbody(*body), class_="rank-table grp-table nfl-rank",
-                                 data_m="Net|Offense/Pts|Defense/Pts"), class_="table-scroll"),
+                                 data_m="Rating|Healthy|Offense/Pts"), class_="table-scroll"),
             class_="card")
 
     # ---------------------------------------------------------------- team rankings: clutch view

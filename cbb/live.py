@@ -120,8 +120,8 @@ def mark_injuries(teams, inj, today):
             if p.get("last") and d and date.fromisoformat(p["last"]) > d and kind == "Out":
                 continue          # he has played since the note
             p["status"] = kind
-            if p["share"] >= .02 or p["val"] > 2:
-                t["report"].append({"name": p["name"], "status": kind, "part": part, "date": when, "share": p["share"]})
+            if K.usual(p) >= .02 or p["val"] > 2:
+                t["report"].append({"name": p["name"], "status": kind, "part": part, "date": when, "share": K.usual(p)})
         t["report"].sort(key=lambda r: -r["share"])
     return lost
 
@@ -176,8 +176,11 @@ def main(games=None):
     losses = {}
     for i, t in teams.items():
         losses[i] = K.loss(t, *outs(t))
-        t["healthy"] = round(K.rating(t, m), 2)
+        t["healthy"] = round(K.rating(t, m, K.loss(t)), 2)
         t["rating"] = round(K.rating(t, m, losses[i]), 2)
+        back = {t["players"][j]["name"]: v for j, v in K.addbacks(t, m, *outs(t)).items()}
+        for x in t["report"]:
+            x["back"] = round(back[x["name"]], 2)
     days = {}
     known = {g["id"] for g in listed}
     for gid, b in board.items():          # games added since the morning, such as tournament rounds

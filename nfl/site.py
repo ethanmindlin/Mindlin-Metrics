@@ -169,6 +169,43 @@ def net_split(state, coefs, bias):
     return out, mean
 
 
+def with_injuries(split, state, coefs):
+    """Adds to each team's points (net_split): rating, with today's injuries; healthy, with every injured starter back; and the injured
+    with `back`, the points he adds when he alone returns. That is LAMAR's own prediction with him playing minus the one without him:
+    his absence stops counting, and the return term counts for the games he missed. A starter gone for months adds little, because the
+    team's ratings already come from games without him; credit for the return didn't make predictions better (MODEL_PLAN.md, 5).
+    Both are measured against the average healthy team, like SHAQ's."""
+    c1, base = coefs["stage1"], coefs["stage2"]["base"]
+    c_back, c_new = c1.get("back_all_diff", 0.0), c1.get("new_all_diff", 0.0)
+    now, hurt = defaultdict(float), defaultdict(list)
+    path = PROCESSED / "injury_report.parquet"
+    if path.exists():
+        rep = pl.read_parquet(path)
+        nxt = rep.sort(pl.col("game_id").str.split("_").list.get(1).cast(pl.Int32)).group_by("team", maintain_order=True).agg(pl.col("game_id").first())
+        for x in rep.join(nxt, on=["team", "game_id"], how="semi").iter_rows(named=True):
+            play = base * (c_back * x["w_back"] + c_new * x["w_new"])
+            miss = base * c1.get(f"out_{x['key']}_diff", 0.0) * x["w"]
+            now[x["team"]] += miss if x["out"] else play if x["back"] else 0.0
+            if x["out"]:
+                hurt[x["team"]].append({"name": x["name"], "pos": x["position"], "status": x["status"], "injury": x["injury"], "back": play - miss})
+    path = PROCESSED / "hurt_qbs.parquet"
+    if path.exists():
+        def points(s):
+            return base * sum(c1[f] * (min(s[col] or 0, 10) if col == "qb_yoe" else s[col] or 0) for f, col in QB_FEATS.items())
+        best = {}
+        for x in pl.read_parquet(path).iter_rows(named=True):
+            gain = points(x) - points(state[x["team"]])
+            if x["gsis_id"] != state[x["team"]]["qb_id"] and gain > best.get(x["team"], (0.0,))[0]:      # a better starter only: the best one plays
+                best[x["team"]] = gain, x
+        for t, (gain, x) in best.items():
+            hurt[t].append({"name": x["name"], "pos": "QB", "status": x["status"], "injury": x["injury"], "back": gain})
+    healthy = {t: s["net"] + now[t] + sum(p["back"] for p in hurt[t]) for t, s in split.items()}
+    mean = float(np.mean(list(healthy.values())))
+    for t, s in split.items():
+        s.update(rating=s["net"] + now[t] - mean, healthy=healthy[t] - mean)
+    return {t: sorted(({**p, "back": r(p["back"], 2)} for p in hurt[t]), key=lambda p: -p["back"]) for t in split}
+
+
 # ---------------------------------------------------------------- games
 
 def breakdown(x, coefs):
@@ -356,6 +393,7 @@ def main():
     bias = team_bias(wf, season)
     state = team_state(sg, qb_names, rates_by, stadium)
     split, comp_mean = net_split(state, coefs, bias)
+    hurt = with_injuries(split, state, coefs)
     rec = records(sg)
     wf_season = {}
     for x in sg.iter_rows(named=True):
@@ -368,7 +406,7 @@ def main():
     for t, s in state.items():
         teams[t] = {**info[t], "record": fmt_rec(rec[t]), "bias": r(bias.get(t, 0.0), 3),
                     **{k: r(v, 4) if isinstance(v, float) else v for k, v in s.items()},
-                    **{k: r(v, 2) for k, v in split[t].items()}}
+                    **{k: r(v, 2) for k, v in split[t].items()}, "hurt": hurt[t]}
     print("fitting drive models", flush=True)
     dm = S.DriveModels(dcov, season)
     print("simulating this season's games", flush=True)

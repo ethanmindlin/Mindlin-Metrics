@@ -270,11 +270,18 @@ def qb_talent(sched):
     cur = defaultdict(lambda: [0.0, 0.0, 0.0, 0.0])   # (qb, season) -> n, epa, cpoe_n, cpoe so far
     team_qb = defaultdict(lambda: None)                # recent QB talent behind each team's offense
     last_starter = {}                                  # team -> most recent starting QB
+    def level(qb, team, season):
+        """A quarterback's numbers as the games so far leave them, by the names of the columns they fill."""
+        (rp, rc), (n0, e0, cn0, c0, pn0, pz0), (n1, e1, cn1, c1) = repl_for(season), prior(qb, season), cur[(qb, season)]
+        talent, rs, base = (e1 + e0 + QB_K * rp) / (n1 + n0 + QB_K), rookie.get(qb), team_qb[team]
+        return {"qb_talent": talent, "qb_cpoe": (c1 + c0 + QB_K * rc) / (cn1 + cn0 + QB_K),
+                "qb_press_z": (pz0 + QB_PRESS_K * press_repl) / (pn0 + QB_PRESS_K), "qb_yoe": (season - rs) if rs else None,
+                "qb_vs_team": 0.0 if base is None else talent - base, "qb_dropbacks": n1 + n0}
+
     rows = []
     for g in sched.iter_rows(named=True):
         rec = {"game_id": g["game_id"]}
         season = g["season"]
-        rp, rc = repl_for(season)
         for side in ("home", "away"):
             qb, team = g[f"{side}_qb_id"], g[f"{side}_team"]
             if qb is None and g["result"] is None:
@@ -284,17 +291,7 @@ def qb_talent(sched):
                 rec |= {f"{side}_qb_talent": None, f"{side}_qb_cpoe": None, f"{side}_qb_press_z": None,
                         f"{side}_qb_yoe": None, f"{side}_qb_vs_team": None, f"{side}_qb_dropbacks": None}
                 continue
-            n0, e0, cn0, c0, pn0, pz0 = prior(qb, season)
-            n1, e1, cn1, c1 = cur[(qb, season)]
-            talent = (e1 + e0 + QB_K * rp) / (n1 + n0 + QB_K)
-            cpoe = (c1 + c0 + QB_K * rc) / (cn1 + cn0 + QB_K)
-            press_z = (pz0 + QB_PRESS_K * press_repl) / (pn0 + QB_PRESS_K)
-            rs = rookie.get(qb)
-            base = team_qb[team]
-            rec |= {f"{side}_qb_talent": talent, f"{side}_qb_cpoe": cpoe, f"{side}_qb_press_z": press_z,
-                    f"{side}_qb_yoe": (season - rs) if rs else None,
-                    f"{side}_qb_vs_team": 0.0 if base is None else talent - base,
-                    f"{side}_qb_dropbacks": n1 + n0}
+            rec |= {f"{side}_{k}": v for k, v in level(qb, team, season).items()}
         rows.append(rec)
         if g["result"] is None:
             continue
@@ -310,7 +307,30 @@ def qb_talent(sched):
             if t is not None:
                 base = team_qb[team]
                 team_qb[team] = t if base is None else 0.8 * base + 0.2 * t
-    return pl.DataFrame(rows, infer_schema_length=None)
+    return pl.DataFrame(rows, infer_schema_length=None), level
+
+
+def hurt_qbs(sched, level):
+    """Quarterbacks who miss their team's next game (upcoming_status's rules) after starting for it this season, or most of last season,
+    with their numbers now: what the team gets back when they return. A benched quarterback isn't here."""
+    season = sched["season"].max()
+    sides = pl.concat([sched.filter(pl.col("season") >= season - 1).select(
+        "season", "week", "gameday", "result", team=f"{s}_team", gsis_id=f"{s}_qb_id") for s in ("home", "away")]).sort("gameday")
+    done = sides.filter(pl.col("result").is_not_null(), pl.col("gsis_id").is_not_null())
+    starts = done.group_by(["season", "team", "gsis_id"]).agg(starts=pl.len(), last=pl.col("gameday").max())
+    usual = (starts.filter(pl.col("season") < season).sort("starts", descending=True).unique("team", keep="first")
+             .select("team", "gsis_id", starts=pl.lit(0, pl.UInt32)))
+    cand = pl.concat([starts.filter(pl.col("season") == season).select("team", "gsis_id", "starts"), usual]).unique(["team", "gsis_id"], keep="first", maintain_order=True)
+    nxt = sides.filter(pl.col("season") == season, pl.col("result").is_null()).unique("team", keep="first", maintain_order=True).select("team", "season", "week")
+    played = done.filter(pl.col("season") == season).unique("team", keep="last", maintain_order=True).select("team", "gsis_id", played_last=pl.lit(True))
+    players = read("players", columns=["gsis_id", "pfr_id", "display_name"]).unique("gsis_id").rename({"pfr_id": "pfr_player_id", "display_name": "name"})
+    rows = (cand.join(nxt, on="team").join(played, on=["team", "gsis_id"], how="left").with_columns(pl.col("played_last").fill_null(False))
+            .join(players, on="gsis_id", how="left"))
+    out = upcoming_status(rows.with_columns(out=pl.lit(False))).filter(pl.col("out"))       # nobody once the season is over
+    stats = [level(q, t, season) for q, t in out.select("gsis_id", "team").iter_rows()]
+    keys = ("qb_talent", "qb_cpoe", "qb_press_z", "qb_yoe", "qb_vs_team")
+    return out.select("team", "gsis_id", "name", "starts", "status", "injury").with_columns(
+        **{k: pl.Series([x[k] for x in stats], dtype=pl.Float64) for k in keys})
 
 
 # ---------------------------------------------------------------- injuries
@@ -546,7 +566,7 @@ def build(write=True, verbose=True):
     log(f"schedule: {sched.height} games {sched['season'].min()}-{sched['season'].max()}; "
         f"{len(inj_cols)} injury columns")
     ratings = epa_ratings(sched, tg)
-    qb = qb_talent(sched)
+    qb, qb_level = qb_talent(sched)
 
     g = (sched.select(
             "game_id", "season", "week", "game_type", "gameday", "gametime", "home_team", "away_team",
@@ -594,6 +614,9 @@ def build(write=True, verbose=True):
             f"{rep['out'].sum()} out (weighted {rep.filter(pl.col('out'))['w'].sum():.1f}), "
             f"returning weight {rep.filter(pl.col('back'))['w_back'].sum():.1f}, "
             f"new-to-team weight {rep.filter(pl.col('back'))['w_new'].sum():.1f}")
+        hurt = hurt_qbs(sched, qb_level)
+        hurt.write_parquet(PROCESSED / "hurt_qbs.parquet")
+        log(f"saved {PROCESSED / 'hurt_qbs.parquet'}: {hurt.height} starting quarterbacks out")
     return g
 
 

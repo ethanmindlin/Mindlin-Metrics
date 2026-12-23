@@ -21,7 +21,9 @@ A linear regression of the home margin, for every game between two Division I me
   class-year curve (transfers included), or for a new player his recruiting grade (ESPN's 100-point scale, or stars) and program; then his box score.
 - **Preseason rating**: last season's rating, the program's last three, and the projected roster.
 - **Home court**, **strength of schedule** (average opponent rating) and **momentum** (last five games against expectations).
-- **Injuries**: roster points lost to the players who are out, minutes going to teammates. Questionable counts half.
+- **Injuries**: roster points lost to the players who are out. Teammates split the minutes by minutes x room to play more, squared, so most go to
+  the bench. Questionable counts half. A regular's minutes shrink with each game he misses and return to their old level when he plays again.
+- **Healthy** is the rating with everyone on the injury list back at his usual minutes; a player's **addback** is what the rating gains if he alone returns.
 - **Vegas bias**: earlier closing lines this season minus our lines, solved by team and shrunk. The game's own line is never an input.
 
 Volatility: log variance on expected tempo, size of the spread and games played.
@@ -31,9 +33,9 @@ Volatility: log variance on expected tempo, size of the spread and games played.
 | Games | SHAQ | Vegas | SHAQ winners | Vegas winners |
 |---|---|---|---|---|
 | All 54,343 | 11.23 | | 73.0% | |
-| 37,076 with a line | 11.22 | 11.17 | 72.7% | 72.9% |
+| 37,076 with a line | 11.21 | 11.17 | 72.7% | 72.9% |
 
-Knowing who sat out lowers these to 11.22 and 11.19.
+Knowing who sat out lowers these to 11.21 and 11.18.
 
 ## Tests
 
@@ -50,6 +52,15 @@ Error on every game from 2014-15 to 2025-26, changing one setting at a time. Fin
 | Mismatches count less (scale 40 / 20 points) | 11.147 / 11.152 |
 | Win bonus of 1 / 3 points | 11.145 / 11.145 |
 | Recent games count more (.985 a day) | 11.158 |
+
+Injured players' minutes, on 2016-17 to 2025-26 with the absences known:
+
+| Version | Error | Seasons better than the row above (of 10) |
+|---|---|---|
+| Minutes rebuilt from zero after an absence; the missing ones split in proportion to teammates' own | 11.216 | |
+| Old minutes back the day he returns | 11.213 | 8 |
+| and the missing ones go by room to play more (used) | 11.206 | 9 |
+| Extra credit for the rating built without him | no change | |
 
 Rest days added nothing. Teams' 3-point share doesn't predict volatility (t = 0.25), unlike in the NBA.
 

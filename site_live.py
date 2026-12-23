@@ -309,21 +309,30 @@ def predict(state, model, lines, injuries, scoreboard=None):
                    or (not p.get("recent", True) and (tid, p["name"]) not in cleared)}
         by_id = {p["id"]: p for p in t["players"]}
         by_name = {p["name"]: p for p in t["players"]}
+        now = roster(t["players"], out_ids)
+
+        def back(pl):
+            """Points the team's rating gains when he alone returns. Below zero for a player worth less than the minutes he'd take."""
+            return round(c * coef_r * (roster(t["players"], out_ids - {pl["id"]}) - now), 2)
 
         def info(r):
             pl = by_id.get(int(r.player_id)) if pd.notna(r.player_id) else None
             pl = pl or by_name.get(r.player_name)
             # gp 0 = has not played for this team this season
             return {"name": r.player_name, "status": r.status,
-                    "mpg": round(pl["mpg"], 1) if pl else 0.0, "gp": pl.get("gp", 0) if pl else 0}
-        out_list = sorted((info(r) for r in listed), key=lambda p: -p["mpg"])
+                    "mpg": round(pl["mpg"], 1) if pl else 0.0, "gp": pl.get("gp", 0) if pl else 0,
+                    "back": back(pl) if pl else None}
+        # long absences the report doesn't mention are out too
+        away = [{"name": p["name"], "status": "Long absence", "mpg": round(p["mpg"], 1), "gp": p.get("gp", 0), "back": back(p)}
+                for p in t["players"] if p["id"] in out_ids and p["id"] not in ids and p["name"] not in names]
+        out_list = sorted([info(r) for r in listed] + away, key=lambda p: -p["mpg"])
         rows.append({"id": tid, "abbr": t["abbr"], "city": t["city"], "name": t["name"],
                      "record": f"{t['record'][0]}-{t['record'][1]}", "net": t["net"],
                      # season ratings with 3-point luck taken out, and the luck (actual net - adjusted)
                      "season_x": t.get("season_x"),
                      # SD of its games against an average opponent
                      "volatility": round(game_sd(model, t.get("feat", {}).get("vol")), 1),
-                     "rank_base": t["rank_base"], "roster_now": roster(t["players"], out_ids),
+                     "rank_base": t["rank_base"], "roster_now": now,
                      "roster_full": roster(t["players"], set()),
                      "bias": bias_s[tid] / (bias_w[tid] + shrink),
                      "out": out_list,

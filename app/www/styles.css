@@ -147,7 +147,9 @@ body { background: var(--bg); color: var(--ink); font-family: "Segoe UI", system
 .rank-table th.sortable { cursor: pointer; user-select: none; white-space: nowrap; }
 .rank-table th.sortable:hover, .rank-table th.sorted { color: var(--navy); }
 .rank-table .out-list { display: flex; flex-wrap: wrap; gap: 4px 14px; }
-.rank-table .out-item { display: inline-flex; gap: 6px; align-items: center; }
+.rank-table .out-item { font-size: 14.5px; line-height: 1.35; }
+.addback { margin-left: 5px; font-weight: 700; font-size: 13px; color: #067647; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.addback.down { color: #b42318; }
 .rank-table .small { font-size: 12px; margin-top: 3px; }
 
 /* team logos */
@@ -392,7 +394,7 @@ table.breakdown.narrow { max-width: 420px; }
 .grp-table th.grp-blank { border-bottom: none; }
 .grp-table tr.grp-row th { padding-top: 0; }
 .grp-table td.grp, .grp-table th.grp { border-left: 1px solid var(--line); }
-.nfl-rank td.qb-cell, .nfl-rank th.stat:last-child { white-space: nowrap; text-align: left; padding-left: 18px; }
+.nfl-rank td.qb-cell, .nfl-rank th.qb-cell { white-space: nowrap; text-align: left; padding-left: 18px; }
 .nfl-rank .qb-name { font-weight: 600; font-size: 14px; }
 @media (max-width: 900px) { .two-col { grid-template-columns: 1fr; } }
 .inj-row { margin: 5px 0; }
