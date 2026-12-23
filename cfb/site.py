@@ -17,6 +17,7 @@ import json
 import multiprocessing
 import os
 import re
+import unicodedata
 from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime
@@ -124,6 +125,30 @@ def team_rows(g, extra, coefs, bias, rates_now, season):
     for t, v in rows.items():
         rows[t] = {a: (r(b, 4) if isinstance(b, float) else b) for a, b in v.items()}
     return {str(t): v for t, v in rows.items()}
+
+
+AP_NAMES = {"miami fl": "miami", "appalachian state": "app state", "southern miss": "southern mississippi", "louisiana monroe": "ul monroe"}
+
+
+def add_ap(teams, season):
+    """Put the latest AP rank on each team; returns the poll's date, or None without a poll."""
+    path = RAW / "ap" / f"{season}.json"
+    poll = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"date": None, "ranks": []}
+
+    def key(name):
+        s = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower().replace("&", " and ")
+        return " ".join(re.sub(r"[^a-z ]", " ", s.replace("'", "")).split())
+    ids = {key(t["name"]): i for i, t in teams.items() if t["level"] == "FBS"}
+    for t in teams.values():
+        t["ap"] = None
+    for rank, name in poll["ranks"]:
+        k = key(name)
+        i = ids.get(k) or ids.get(AP_NAMES.get(k))
+        if i:
+            teams[i]["ap"] = rank
+        else:
+            print(f"AP poll: no team matches {name!r}")
+    return poll["date"]
 
 
 # ---------------------------------------------------------------- game slate and playoff
@@ -320,6 +345,7 @@ def main():
     _, dcov, rates, rates_now = S.prepare()
     model, w_logit = S.fit(dcov, season), S.blend_weight(sim, season)
     teams = team_rows(g, extra, coefs, bias, rates_now, season)
+    ap_date = add_ap(teams, season)
     now = datetime.now(ZoneInfo("America/New_York"))
     write("teams.json", teams)
     write("sim.json", compact(model))
@@ -334,7 +360,7 @@ def main():
         write(f"games/{s}.json", d)
     write("playoff.json", playoff_data(slate["games"], season, teams, coefs, model, w_logit))
     write("about.json", about_data(wf, season, extra, sim), 1)
-    write("meta.json", {"updated_at": now.isoformat(timespec="seconds"), "season": season, "coefs": coefs, "w_logit": w_logit}, 1)
+    write("meta.json", {"updated_at": now.isoformat(timespec="seconds"), "season": season, "ap_date": ap_date, "coefs": coefs, "w_logit": w_logit}, 1)
     print(f"wrote {OUT}: {len(teams)} teams")
 
 

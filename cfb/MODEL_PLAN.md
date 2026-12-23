@@ -30,6 +30,7 @@ Every season is predicted by a model fit on earlier ones. Settings were tuned on
 | Transfer portal gains | Dropped: roster talent already includes the transfers |
 | Success rate, quarterback, rest, past closing lines, very large rating gaps | Kept |
 | Separate offense and defense EPA, byes, postseason | Dropped: no gain. Offense and defense are still shown and drive the simulation |
+| Capping blowouts at 24, 35 or 45 points, counting points past the cap half, or down-weighting mismatches | No gain. A hard cap of 35 raised error 15.68 -> 15.71 in 2019-2022 and 15.41 -> 15.46 since, worse in 7 of 8 seasons. Teams that beat FCS opponents by more than expected keep beating expectations against FBS ones. The existing limit stays: a result counts at most 28 points away from the preseason expectation |
 | FBS-FCS gap correction | Kept. Added after seeing the 2023 on misses (error against the lines in those games 16.4 -> 15.6), so that number is a little flattering; its settings are round numbers, not the best ones on the holdout |
 
 ## Limits

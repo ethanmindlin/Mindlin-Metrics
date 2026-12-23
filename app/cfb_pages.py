@@ -422,7 +422,7 @@ def register(input, output, session):
             q = r["qb"]
             body.append(ui.tags.tr(
                 ui.tags.td(str(place[key(r)]), class_="rank"),
-                ui.tags.td(ui.div(badge(r, "sm"), ui.span(r["name"], ui.span(f"{r['record']} · {r['conf'] or r['level']}", class_="m-only"),
+                ui.tags.td(ui.div(badge(r, "sm"), ui.span(ui.span(f"{r['ap']} ", class_="cfb-seed", title="AP poll rank") if r.get("ap") else None, r["name"], ui.span(f"{r['record']} · {r['conf'] or r['level']}", class_="m-only"),
                                                           ui.div(r["conf"] or r["level"], class_="muted small city"), class_="side-name"), class_="side-head")),
                 ui.tags.td(r["record"], class_="num"), pts(r["net"], "num strong"), pts(r["sos"]),
                 pts(r["off_pts"], "num stat first grp"), ui.tags.td(epa(r["o_pass"]), class_="num stat"), ui.tags.td(epa(r["o_run"]), class_="num stat"),
@@ -449,7 +449,8 @@ def register(input, output, session):
                    ui.p(f"All {len(ranked())} Division I teams on one scale, ranked by {MODEL}'s net rating: how many points it expects a team to beat an "
                         "average FBS team by on a neutral field. Net = offense + defense + quarterback + the Vegas gap (not shown). SOS is the "
                         "average net rating of the opponents a team has played. Pass and rush are opponent-adjusted EPA per play; for defenses, "
-                        "positive means allowing less. Click a column heading to sort.", class_="muted"), class_="card-head col"),
+                        "positive means allowing less. Click a column heading to sort."
+                        + (f" The gray number by a team's name is its AP poll rank ({ap_date})." if (ap_date := meta().get("ap_date")) else ""), class_="muted"), class_="card-head col"),
             ui.div(ui.tags.table(head, ui.tags.tbody(*body), class_="rank-table grp-table nfl-rank", data_m="Net|SOS"),
                    class_="table-scroll"), class_="card")
 

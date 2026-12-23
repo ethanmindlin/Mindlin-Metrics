@@ -1,6 +1,6 @@
 """Download the college football data -> data/cfb/raw/<name>/<season>.parquet.
 
-Everything comes from SportsDataverse's release files (CollegeFootballData, ESPN and 247Sports data; CC BY 4.0), so no
+Everything but the AP poll comes from SportsDataverse's release files (CollegeFootballData, ESPN and 247Sports data; CC BY 4.0), so no
 API key is needed. Finished seasons are downloaded once; the current one is downloaded again every run. Only
 the columns the models use are kept (play-by-play is over 100 MB a season as published, about 7 MB here).
 
@@ -11,6 +11,7 @@ the columns the models use are kept (play-by-play is over 100 MB a season as pub
     talent       each roster's recruiting talent
     matchup      FBS games: returning production, closing spread, weather
     teams        names, colors, logos, conferences
+    ap           the latest AP poll (.json, from Wikipedia): the schedule's rankings switch to the committee's in November
 
 Usage:
     python -m cfb.pull               # what's missing, plus the current season
@@ -18,6 +19,8 @@ Usage:
 """
 import argparse
 import io
+import json
+import re
 import time
 import urllib.error
 import urllib.request
@@ -50,13 +53,14 @@ SETS = {   # name: (url, first season, columns to keep or None)
     "talent": (REL + "/cfb_team_talent/cfb_team_talent_{s}.parquet", FIRST_PBP, None),
     "matchup": (REL + "/cfb_matchup_line/cfb_matchup_line_{s}.parquet", 2015, MATCHUP_COLS),
 }
+AP = "https://en.wikipedia.org/w/index.php?title={s}_NCAA_Division_I_FBS_football_rankings&action=raw"
 D1 = ("fbs", "fcs")
 
 
 def fetch(url, retries=4):
     for attempt in range(retries):
         try:
-            with urllib.request.urlopen(url, timeout=120) as r:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "cfb-pull/1.0"}), timeout=120) as r:
                 return r.read()
         except urllib.error.HTTPError as exc:
             if exc.code == 404:
@@ -96,6 +100,42 @@ def pull(name, season, tolerate):
     return f"{name} {season}: {df.height:,} rows"
 
 
+def parse_ap(text):
+    """The last filled-in week of the AP table in the rankings page's wikitext: {"date", "ranks": [[rank, school], ...]}, or None."""
+    m = re.search(r"^==\s*AP poll\s*==$(.*?)(?=^==[^=])", text, re.S | re.M | re.I)
+    weeks = {}
+    for w, place, v in re.findall(r"^\|\s*Week(\d+)-(\d+)[ \t]*=[ \t]*(.*)$", m[1] if m else "", re.M):
+        v = re.sub(r"\[\[(?:[^\]|]*\|)?([^\]]*)\]\]", r"\1", re.sub(r"<ref.*?(?:/>|</ref>)|''.*?''", "", v))
+        tied = v.rstrip().endswith("\u0442")            # Wikipedia marks ties with this (Cyrillic) letter
+        name = re.sub(r"\s*\(\d+\W\d+\).*$|\s*\u0442\s*$", "", v).strip()
+        if name:
+            weeks.setdefault(int(w), {})[int(place)] = (name, tied)
+    full = [w for w, rows in weeks.items() if len(rows) >= 25]
+    if not full:
+        return None
+    ranks, last = [], (0, False)
+    for place, (name, tied) in sorted(weeks[max(full)].items()):
+        last = (last[0] if tied and last[1] else place, tied)
+        ranks.append([last[0], name])
+    d = re.search(rf"^\|\s*Week{max(full)}Date\s*=\s*([A-Z][a-z]+\.? \d+)", m[1], re.M)
+    return {"date": d[1] if d else None, "ranks": ranks}
+
+
+def pull_ap(season):
+    """Decoration only, so a failure never stops the update: the saved poll stays."""
+    path = RAW / "ap" / f"{season}.json"
+    try:
+        body = fetch(AP.format(s=season), retries=2)
+        poll = parse_ap(body.decode("utf-8")) if body else None
+    except (RuntimeError, ValueError) as exc:
+        return f"ap {season}: kept the saved copy ({exc})"
+    if not poll:
+        return f"ap {season}: no poll found"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(poll), encoding="utf-8")
+    return f"ap {season}: {len(poll['ranks'])} teams, {poll['date']}"
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--all", action="store_true")
@@ -114,6 +154,7 @@ def main():
     body = fetch(REL + f"/cfb_team_info/cfb_team_info_{now}.parquet") or fetch(REL + f"/cfb_team_info/cfb_team_info_{now - 1}.parquet")
     save(pl.read_parquet(io.BytesIO(body)).select("team_id", "school", "mascot", "abbreviation", "conference", "classification",
                                                   "color", "alt_color", "logo"), RAW / "teams" / "all.parquet")
+    print("  " + pull_ap(now))
     print("done")
 
 
