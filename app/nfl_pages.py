@@ -124,7 +124,7 @@ def colors(home, away):
     hc, ac = home.get("color") or "#257de0", away.get("color") or "#f47230"
     if math.dist(_rgb(hc), _rgb(ac)) < 110:
         ac2 = away.get("color2") or ""
-        if ac2.startswith("#") and math.dist(_rgb(hc), _rgb(ac2)) >= 110:
+        if ac2.startswith("#") and math.dist(_rgb(hc), _rgb(ac2)) >= 110 and sum(_rgb(ac2)) < 640:   # white wouldn't show
             ac = ac2
         else:
             ac = "#" + "".join(f"{round(v + (255 - v) * 0.55):02x}" for v in _rgb(ac))
@@ -205,7 +205,7 @@ def dist_svg(home, away, pm, spread, vegas=None, result=None, model=MODEL):
         lbl = "Tie" if m == 0 else f"{(home if m > 0 else away)['abbr']} by {abs(m)}"
         anchor = "start" if m == -35 else "end" if m == 35 else "middle"
         x = px(m) - bw / 2 if m == -35 else px(m) + bw / 2 if m == 35 else px(m)
-        parts.append(f'<text x="{x:.1f}" y="{H - B + 16}" class="axis axis-x" text-anchor="{anchor}">{lbl}</text>')
+        parts.append(f'<text x="{x:.1f}" y="{H - B + 16}" class="axis axis-x{" axis-alt" if abs(m) in (7, 21) else ""}" text-anchor="{anchor}">{lbl}</text>')
     parts.append(f'<text x="{L + pw / 2:.1f}" y="{H - 6}" class="axis-title" text-anchor="middle">'
                  'Final margin (points)</text>')
 

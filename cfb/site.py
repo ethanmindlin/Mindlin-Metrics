@@ -11,6 +11,7 @@ Usage:
     python -m cfb.site
 """
 import json
+import re
 from collections import defaultdict
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -90,12 +91,15 @@ def team_rows(g, extra, coefs, bias, rates_now, season):
         rest = (core - k * (v["off_epa"] - v["def_epa"])) / 2        # what EPA doesn't explain is split evenly
         qb = v["qbs"][0]["pts"] if v["qbs"] else 0.0
         vegas = coefs["stage2"]["bias_diff"] * bias.get(t, 0.0)
+        # drop missing and near-white colors, which wouldn't show on the page
+        good = [c for c in (i["color"], i["alt_color"]) if re.fullmatch("#[0-9a-fA-F]{6}", c or "") and sum(bytes.fromhex(c[1:])) < 640]
+        color, color2 = (good + [None, None])[:2]
+        color = color or "#334455"
         w = sum(a["margin"] > 0 for a in games[t])
         cg = [a for a in games[t] if a["conf"]]
         cw = sum(a["margin"] > 0 for a in cg)
         rn = rates_now(t)
-        rows[t] = {"id": int(t), "abbr": i["abbreviation"], "name": i["school"], "mascot": i["mascot"], "logo": f"https://a.espncdn.com/i/teamlogos/ncaa/500/{t}.png", "color": i["color"] or "#334455",
-                   "color2": i["alt_color"], "conf": conf[t], "level": div[t].upper(), "record": f"{w}-{len(games[t]) - w}",
+        rows[t] = {"id": int(t), "abbr": i["abbreviation"], "name": i["school"], "mascot": i["mascot"], "logo": f"https://a.espncdn.com/i/teamlogos/ncaa/500/{t}.png", "color": color, "color2": color2, "conf": conf[t], "level": div[t].upper(), "record": f"{w}-{len(games[t]) - w}",
                    "conf_record": f"{cw}-{len(cg) - cw}" if cg else None, "net": core + qb + vegas, "off_pts": k * v["off_epa"] + rest,
                    "def_pts": -k * v["def_epa"] + rest, "qb_pts": qb, "vegas_pts": vegas, "score": e["score"], "mkt": e["mkt"], "succ": v["succ"],
                    "pre": e["pre"], "has_plays": bool(e["n_pass"] > 0), "has_lines": bool(e["n_mkt"] > 0), "bias": bias.get(t, 0.0), **{c: e[c] for c in ("off_pass", "off_run", "def_pass", "def_run")}, **rn,
