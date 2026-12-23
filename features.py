@@ -81,6 +81,7 @@ RATES = [
     ("orb", "oreb", "orb_den", 100), ("d_orb", "opp_oreb", "opp_orb_den", 100),
     ("ftr", "ftm", "fga", 100), ("d_ftr", "opp_ftm", "opp_fga", 100),
     ("xoff", "pts_x", "poss_avg", 100), ("xdef", "opp_pts_x", "poss_avg", 100),  # 3P luck-adjusted
+    ("r3", "fg3a", "fga", 100), ("d_r3", "opp_fg3a", "opp_fga", 100),   # share of shots from 3: volatility, not the spread
 ]
 
 
@@ -122,7 +123,7 @@ def team_games(season, synthetic_date=None):
     b = b[b.GAME_ID.str[2] == "2"]  # regular season only
     if synthetic_date is not None:
         b, a = _add_synthetic(b, a, synthetic_date)
-    keep = ["GAME_ID", "TEAM_ID", "TEAM_ABBREVIATION", "GAME_DATE", "MATCHUP", "MIN", "PTS", "FGM", "FGA", "FG3M",
+    keep = ["GAME_ID", "TEAM_ID", "TEAM_ABBREVIATION", "GAME_DATE", "MATCHUP", "MIN", "PTS", "FGM", "FGA", "FG3M", "FG3A",
             "FTM", "FTA", "OREB", "DREB", "TOV", "AST", "STL", "BLK", "PF"]
     t = b[keep].rename(columns=str.lower)
     adv = a[["GAME_ID", "TEAM_ID", "POSS", "E_OFF_RATING", "E_DEF_RATING"]].rename(columns=str.lower)
@@ -134,7 +135,7 @@ def team_games(season, synthetic_date=None):
     t["neutral"] = (t.groupby("game_id").home.transform("sum") == 0).astype(int)
     first = t.groupby("game_id").team_id.transform("min") == t.team_id
     t.loc[(t.neutral == 1) & first, "home"] = 1
-    opp_cols = ["team_id", "pts", "fgm", "fga", "fg3m", "ftm", "fta", "oreb", "dreb", "tov", "poss"]
+    opp_cols = ["team_id", "pts", "fgm", "fga", "fg3m", "fg3a", "ftm", "fta", "oreb", "dreb", "tov", "poss"]
     opp = t[["game_id"] + opp_cols].rename(columns={c: f"opp_{c}" for c in opp_cols})
     t = t.merge(opp, on="game_id")
     t = t[t.team_id != t.opp_team_id].copy()
@@ -758,6 +759,8 @@ def to_game_rows(tt, season):
             g[f"{f}_edge_{sfx}"] = (h[f"{f}_{sfx}"] + a[f"d_{f}_{sfx}"]) - (a[f"{f}_{sfx}"] + h[f"d_{f}_{sfx}"])
     g["adjnet_edge"] = h.adjnet - a.adjnet
     g["sos_diff"] = h.sos - a.sos
+    # both teams' 3-point shares, their own and their opponents': how volatile the game is (site_model.py)
+    g["threes"] = h.r3_dc + h.d_r3_dc + a.r3_dc + a.d_r3_dc
     g["b2b_diff"] = h.b2b - a.b2b
     g["rest_diff"] = h.rest - a.rest
     g["inactive_diff"] = h.inactive - a.inactive

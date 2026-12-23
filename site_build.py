@@ -211,6 +211,7 @@ def main():
     g = to_game_rows(tt[real], CURRENT_SEASON)
     g["base"] = base_line(g, coef)
     played_base = g.set_index("game_id").base
+    played_vol = g.set_index("game_id").threes - g.threes.mean()   # 3-point shares against the league (site_model.py)
 
     # players of played games: everyone who played, plus recent rotation players who sat
     s = snap[snap.game_id.isin(g.game_id)]
@@ -235,6 +236,7 @@ def main():
 
     # ---- each team's current state (placeholder rows)
     cur = tt[~real].set_index("team_id")
+    cur["vol"] = cur.r3_dc + cur.d_r3_dc - (cur.r3_dc + cur.d_r3_dc).mean()
     cur["net"] = cur.xoff_dc - cur.xdef_dc  # 3P luck-adjusted (features.py, X3_*)
     # everyone whose latest team is this one: the recent rotation plus long absences (e.g. injured
     # since October), flagged so the site can leave them out by default until they return
@@ -274,6 +276,7 @@ def main():
                  "tv": r.tv if isinstance(r.tv, str) else "", "played": played}
         if played:
             entry["base"] = round(float(played_base[r.game_id]), 4)
+            entry["vol"] = round(float(played_vol[r.game_id]), 3)
             entry["home_score"] = int(r.home_score)
             entry["away_score"] = int(r.away_score)
             entry["players"] = {side: played_players.get((r.game_id, getattr(r, f"{side}_id")), [])
@@ -285,6 +288,7 @@ def main():
                  "sos_diff": h.sos - a.sos, "momentum_diff": h.momentum - a.momentum,
                  **{f"{f}_diff": h[f] - a[f] for f in ("eliminated", "tank", "race", "secure")}}
             entry["base"] = round(float(sum(coef[f] * x[f] for f in x)), 4)
+            entry["vol"] = round(float(h.vol + a.vol), 3)
             entry["players"] = None  # each team's current roster: teams[<id>]["players"]
         entry["home_record"] = record_before(r.home_id, r.date_ts, "home")
         entry["away_record"] = record_before(r.away_id, r.date_ts, "away")
@@ -309,7 +313,7 @@ def main():
             if tid in season_x.index else None,
             # the model's team inputs, for the game simulator
             "feat": {f: round(float(cur.loc[tid, f]), 4)
-                     for f in ("net", "sos", "momentum", "eliminated", "tank", "race", "secure")},
+                     for f in ("net", "sos", "momentum", "eliminated", "tank", "race", "secure", "vol")},
             # recency-weighted per-100 rates (offense, and what opponents did = defense)
             "stats": {f: round(float(cur.loc[tid, f"{f}_dc"]), 2)
                       for f in ("off", "def", "xoff", "xdef", "efg", "d_efg", "tov", "d_tov", "orb", "d_orb", "ftr", "d_ftr")},

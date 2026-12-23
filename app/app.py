@@ -59,6 +59,8 @@ THREES_ASC = {"name", "team"}            # 3 Point columns whose first click sor
 THREES_MIN = [25, 50, 100, 200]          # minimum-attempt choices in the 3 Point view
 TALENT_TIP = ("Points of 3P% above what an average NBA shooter would make on the same shots. Recent threes count "
               "most; small samples lean on his volume, free throws and mid-range shooting")
+VOL_TIP = ("How far its games typically land from the spread against an average opponent, in points (one standard "
+           "deviation). Teams that take and give up more threes are more volatile")
 CLUTCH_ASC = {"team", "drtg_clutch", "drtg_other", "drtg_change"}   # same, for the clutch table
 PAGES = nfl_pages.PAGES     # the same tabs in the same order on both sports
 TEAM_COLORS = {
@@ -416,6 +418,12 @@ def donut_svg(home, away, p_home):
         + f'<text x="{size / 2}" y="{size / 2 - 4}" text-anchor="middle" class="donut-big">{pf:.0%}</text>'
         f'<text x="{size / 2}" y="{size / 2 + 20}" text-anchor="middle" class="donut-sub">{fav["abbr"]} win</text>'
         '</svg>')
+
+
+def sim_sd(home, away, model):
+    """SD of the margin around the spread, from both teams' volatility (site_model.py)."""
+    vol = home["feat"].get("vol", 0.0) + away["feat"].get("vol", 0.0)
+    return model["no_line"]["sd"] * math.exp(model.get("vol", {}).get("coef", 0.0) / 2 * vol)
 
 
 def simulate(home, away, neutral, b2b_h, b2b_a, out_h, out_a, coef, nl):
@@ -809,6 +817,8 @@ def server(input, output, session):
                 class_="stats"),
             ui.h3(f"Chance {g['home']['abbr']} covers each spread"),
             cover_chart(g, spread, g["sd"]),
+            ui.p(f"Volatility: {g['sd']:.1f} points (an average game is {meta()['model']['no_line']['sd']:.1f}). The more threes "
+                 "these teams take and give up, the higher it is and the flatter the curve.", class_="muted small"),
             class_="result")
 
     # ---------------------------------------------------------------- rankings page
@@ -941,6 +951,7 @@ def server(input, output, session):
                 "record": win_pct, "rating": lambda r: r["rating"],
                 "healthy": lambda r: r["rating_healthy"],
                 "luck": lambda r: (r.get("season_x") or {}).get("luck", 0.0),
+                "vol": lambda r: r.get("volatility", 0.0),
                 "out": lambda r: sum(p["mpg"] for p in rotation_out(r))}
         for k in RANK_STAT_KEYS:
             keys[k] = (lambda k: lambda r: stat(r, k))(k)
@@ -974,6 +985,7 @@ def server(input, output, session):
                 ui.tags.td(f"{r['rating']:+.1f}", class_="num strong"),
                 ui.tags.td(f"{r['rating_healthy']:+.1f}", class_="num"),
                 ui.tags.td(f"{keys['luck'](r):+.1f}", class_="num"),
+                ui.tags.td(f"{keys['vol'](r):.1f}", class_="num"),
                 *[ui.tags.td(fmt_stat(tr.get(k), f), class_="num stat" + (" first" if i == 0 else ""))
                   for i, (k, _, _, f) in enumerate(stat_cols)],
                 out_cell(r),
@@ -1000,6 +1012,7 @@ def server(input, output, session):
                                          th("luck", "3P luck", "3-point luck this season, points per 100 "
                                             "possessions: the team's actual net rating minus its luck-adjusted net "
                                             "rating. Positive = lucky."),
+                                         th("vol", "Volatility", VOL_TIP),
                                          *[th(k, label, tip, " stat" + (" first" if i == 0 else ""))
                                            for i, (k, label, tip, _) in enumerate(stat_cols)],
                                          th("out", "Injured", f"Rotation players ({ROTATION_MPG}+ minutes a game) "
@@ -1354,6 +1367,9 @@ def server(input, output, session):
                      f"Actual margins scatter around the prediction roughly like a bell curve with a standard "
                      f"deviation of {nl['sd']:.1f} points (the backtest's error), so the chance the home team "
                      f"wins is the share of that curve above zero."),
+                ui.p(ui.span("Volatility. ", class_="strong"),
+                     "That standard deviation is for an average game. It widens when the two teams take and give up more threes "
+                     "than the league does, and narrows when they take fewer. This changes win and cover probabilities, not the spread."),
                 class_="card about"),
             ui.div(
                 ui.div(ui.h2(f"How it's doing: {a['season']}"), class_="card-head col"),
@@ -1672,7 +1688,8 @@ def server(input, output, session):
         m = meta()["model"]
         spread, rows = simulate(home, away, input.sim_neutral(), int(input.sim_b2b_home()),
                                 int(input.sim_b2b_away()), oh, oa, m["stage1"], m["no_line"])
-        p_home = ncdf(spread / m["no_line"]["sd"])
+        sd = sim_sd(home, away, m)
+        p_home = ncdf(spread / sd)
         g = {"home": home, "away": away}
         def pts(v):
             return "" if abs(v) < 0.005 else f"{v:+.1f}"
@@ -1688,7 +1705,7 @@ def server(input, output, session):
         return ui.div(
             ui.div(
                 ui.div(ui.div(MODEL, class_="label"), ui.div(spread_text(g, spread), class_="big xl"),
-                       ui.div(f"Home margin {spread:+.1f}, standard error {m['no_line']['sd']:.1f} pts", class_="sub"),
+                       ui.div(f"Home margin {spread:+.1f}, volatility {sd:.1f} pts", class_="sub"),
                        class_="sim-spread"),
                 ui.div(donut_svg(home, away, p_home),
                        ui.div(ui.span(ui.span(class_="sw", style=f"background:{matchup_colors(home, away)[1]}"), badge(away, "sm"),
@@ -1728,6 +1745,7 @@ def server(input, output, session):
             ("Opponent off. rebound %", lambda x: x["stats"]["d_orb"], lambda x: f"{x['stats']['d_orb']:.1f}", False),
             ("Free throws per FGA", lambda x: x["stats"]["ftr"], lambda x: f"{x['stats']['ftr']:.1f}", True),
             ("Opponent FT per FGA", lambda x: x["stats"]["d_ftr"], lambda x: f"{x['stats']['d_ftr']:.1f}", False),
+            ("Volatility", lambda x: rk[x["id"]].get("volatility", 0.0), lambda x: f"{rk[x['id']].get('volatility', 0.0):.1f}", None),
             ("Strength of schedule", lambda x: x["feat"]["sos"], lambda x: f"{x['feat']['sos']:+.1f}", None),
             ("Momentum", lambda x: x["feat"]["momentum"], lambda x: f"{x['feat']['momentum']:+.1f}", True),
         ]

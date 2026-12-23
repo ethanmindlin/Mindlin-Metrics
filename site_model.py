@@ -6,6 +6,10 @@ Stage 2 (SHAQ), fit on past games' out-of-sample lines (results/oos_predictions.
   margin ~ my_line + team bias (recency-weighted my line - Vegas)
 Its out-of-sample RMSE (results/vegas_comparison.csv) is the spread SD. The site never
 blends in the Vegas line itself; it only shows it.
+Volatility: that SD is the average game's. Games between teams that take, and give up, more threes than the
+league land further from the line, so each game's SD is scaled by exp(coef / 2 x (threes - league average)).
+Walk-forward 2020-21 to 2025-26, this made the margin's odds better in 5 of 6 seasons (log score t = 2.2) and left
+win log loss unchanged. Teams' past misses, pace and lopsided games added nothing.
 
 Run after models.py whenever the backtest changes (once a season is plenty).
 
@@ -16,6 +20,7 @@ import json
 
 import numpy as np
 import pandas as pd
+import statsmodels.api as sm
 
 from config import CURRENT_SEASON, PROCESSED, RESULTS, ROOT, season_start
 from models import MODELS, VEGAS_BASE, add_fold_features, team_bias
@@ -31,6 +36,14 @@ def ols(X, y):
     s2 = resid @ resid / (len(b) - A.shape[1])
     se = np.sqrt(np.diag(s2 * np.linalg.inv(A.T @ A)))
     return dict(zip(X.columns, coef.round(6).tolist())), dict(zip(X.columns, se.round(6).tolist()))
+
+
+def volatility(g):
+    """Slope of log squared error on the game's 3-point shares against the season's average."""
+    d = g.dropna(subset=["my_line", "threes"])
+    x = d.threes - d.groupby("season").threes.transform("mean")
+    fit = sm.GLM((d.margin - d.my_line) ** 2 + 1, sm.add_constant(x), family=sm.families.Gamma(sm.families.links.Log())).fit(scale="X2")
+    return {"coef": round(float(fit.params["threes"]), 6), "se": round(float(fit.bse["threes"]), 6), "n": len(d)}
 
 
 def main():
@@ -67,6 +80,7 @@ def main():
                     "mae": round(float(pd.read_csv(RESULTS / "vegas_comparison.csv").set_index("model")
                                        .mae["my line + team bias (no Vegas)"]), 3)},
         "bias": {"decay": 0.9, "shrink": 5.0},
+        "vol": volatility(h),
     }
     OUT.parent.mkdir(exist_ok=True)
     OUT.write_text(json.dumps(model, indent=1))

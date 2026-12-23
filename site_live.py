@@ -152,6 +152,11 @@ def ncdf(x):
     return 0.5 * (1 + math.erf(x / math.sqrt(2)))
 
 
+def game_sd(model, vol):
+    """SD of the final margin around the spread: wider when the teams take and give up more threes (site_model.py)."""
+    return model["no_line"]["sd"] * math.exp(model.get("vol", {}).get("coef", 0.0) / 2 * (vol or 0.0))
+
+
 def record_str(rec, final_result=None):
     w, l, sw, sl = rec
     if final_result is not None:  # show the record after a finished game
@@ -253,7 +258,7 @@ def predict(state, model, lines, injuries, scoreboard=None):
         my_line = g["base"] + coef_r * r_edge
         bias_diff = (bias_s[hid] / (bias_w[hid] + shrink)) - (bias_s[aid] / (bias_w[aid] + shrink))
         vegas = line.get(gid)   # shown only; not part of the spread
-        spread, k, sd = c * my_line + d * bias_diff, c, model["no_line"]["sd"]
+        spread, k, sd = c * my_line + d * bias_diff, c, round(game_sd(model, g.get("vol")), 2)
 
         # the season's bias learns from finished games that had a line
         if category == "final" and g["played"] and line.get(gid) is not None:
@@ -316,6 +321,8 @@ def predict(state, model, lines, injuries, scoreboard=None):
                      "record": f"{t['record'][0]}-{t['record'][1]}", "net": t["net"],
                      # season ratings with 3-point luck taken out, and the luck (actual net - adjusted)
                      "season_x": t.get("season_x"),
+                     # SD of its games against an average opponent
+                     "volatility": round(game_sd(model, t.get("feat", {}).get("vol")), 1),
                      "rank_base": t["rank_base"], "roster_now": roster(t["players"], out_ids),
                      "roster_full": roster(t["players"], set()),
                      "bias": bias_s[tid] / (bias_w[tid] + shrink),
@@ -329,7 +336,7 @@ def predict(state, model, lines, injuries, scoreboard=None):
     rk = rk.sort_values("rating", ascending=False).reset_index(drop=True)
     rk["rank"] = rk.index + 1
     rankings = rk[["rank", "id", "abbr", "city", "name", "record", "rating", "rating_healthy", "net",
-                   "season_x", "bias", "out", "report"]].round({"bias": 2}).to_dict(orient="records")
+                   "season_x", "volatility", "bias", "out", "report"]].round({"bias": 2}).to_dict(orient="records")
     for r in rankings:
         if not isinstance(r["report"], str):
             r["report"] = None
@@ -365,14 +372,14 @@ def predict(state, model, lines, injuries, scoreboard=None):
         "mae": round(float(np.abs(err).mean()), 2) if len(err) else None,
         "mean_error": round(float(err.mean()), 2) if len(err) else None,
         "picked_pct": round(100 * sum(picks) / len(picks), 1) if picks else None,
-        "stage1": model["stage1"], "no_line": model["no_line"], "trained_through": model["trained_through"],
+        "stage1": model["stage1"], "no_line": model["no_line"], "vol": model.get("vol"), "trained_through": model["trained_through"],
         "pairs": pairs,
     }
 
     return {"updated_at": datetime.now(ET).isoformat(timespec="minutes"), "season": state["season"],
             "state_built_at": state["built_at"], "coef_roster": coef_r, "today": today,
             "model": {"no_line": model["no_line"],
-                      "stage1": model["stage1"]["coef"]},
+                      "stage1": model["stage1"]["coef"], "vol": model.get("vol", {"coef": 0.0})},
             "games": out_games, "rankings": rankings, "sim": sim, "about": about}
 
 
