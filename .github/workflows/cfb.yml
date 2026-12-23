@@ -37,5 +37,7 @@ jobs:
         run: python -m cfb.pull
       - name: Build the site data
         run: python -m cfb.site
+      - name: Add finished seasons to Team Rankings
+        run: python team_history.py cfb
       - name: Commit changed data
-        run: bash .github/commit_data.sh "CFB data update" "python -m cfb.site"
+        run: bash .github/commit_data.sh "CFB data update" "python -m cfb.site && python team_history.py cfb"

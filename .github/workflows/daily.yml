@@ -79,7 +79,8 @@ jobs:
           python history.py build
           python awards.py build
           python nba_clutch.py
-          echo "REGEN=python site_build.py && python site_live.py && python history.py build && python awards.py build && python nba_clutch.py" >> "$GITHUB_ENV"
+          python team_history.py nba
+          echo "REGEN=python site_build.py && python site_live.py && python history.py build && python awards.py build && python nba_clutch.py && python team_history.py nba" >> "$GITHUB_ENV"
       - name: Pull from cdn.nba.com and rebuild
         if: steps.probe.outputs.ok != 'true'
         run: |
@@ -92,6 +93,7 @@ jobs:
           python history.py build
           python awards.py build
           python nba_clutch.py
-          echo "REGEN=python cdn_pull.py && python site_build.py --no-stats && python site_live.py && python history.py build && python awards.py build && python nba_clutch.py" >> "$GITHUB_ENV"
+          python team_history.py nba
+          echo "REGEN=python cdn_pull.py && python site_build.py --no-stats && python site_live.py && python history.py build && python awards.py build && python nba_clutch.py && python team_history.py nba" >> "$GITHUB_ENV"
       - name: Commit changed data
         run: bash .github/commit_data.sh "Daily update" "$REGEN"

@@ -11,7 +11,9 @@ from statistics import NormalDist
 
 from shiny import reactive, render, ui
 
+import box_stats
 import cbb_model as K
+import team_seasons
 from cfb_pages import shared_opponents
 from nfl_pages import badge, colors, cover_chart, donut_svg, injured_cell, ordinal, spread_text, vegas_text
 
@@ -23,7 +25,20 @@ POWER = {"ACC", "Big 12", "Big East", "Big Ten", "SEC"}
 PARTS = ["Home court", "Net rating", "Roster strength", "Strength of schedule", "Momentum", "Injuries", "Vegas bias"]
 RAPM_SPANS = [("one", "1 year"), ("multi", "Multiyear (up to 3)")]
 RAPM_MIN = {"one": [150, 300, 600, 1000, 1500], "multi": [300, 1000, 2000, 3000]}      # possessions
+RAPM_ALL_MIN = {"one": [1000, 1500, 2000], "multi": [2000, 3000, 4000]}               # All Time
 RAPM_ROWS = 200          # most players shown at once
+RAPM_ENOUGH = 22         # games before this season joins All Time
+SAME_CONF = {"A 10": "A10", "A-10": "A10", "C-USA": "CUSA", "ASUN": "Atlantic Sun", "Southern": "SoCon", "Metro": "MAAC"}       # conferences ESPN has renamed
+RAPM_VIEWS = [("stats", "Box score"), ("detail", "RAPM breakdown")]
+RAPM_COLS = [   # key, label, format, tooltip, cell class, views
+    ("g", "G", "d", "Games played", "", "stats detail"),
+    *[(*c, "stats") for c in box_stats.COLS],
+    ("poss", "Poss", ",d", "His team's possessions on offense with him on the floor, in games between Division I teams", "", "detail"),
+    ("off", "Off.", "+.1f", "Points per 100 possessions he adds on offense", " stat first", "stats detail"),
+    ("def", "Def.", "+.1f", "Points per 100 possessions he takes away on defense: higher is better", " stat", "stats detail"),
+    ("rapm", "RAPM", "+.1f", "Points per 100 possessions better than an average Division I player: offense plus defense", " stat first strong", "stats detail"),
+    ("box", "Box value", "+.1f", "His value from the box score and his team's schedule, where his RAPM starts", " stat", "detail"),
+    ("adj", "Lineup effect", "+.1f", "RAPM minus box value: what his team's results with him on the floor add or take away", " stat", "detail")]
 DOUBT = {"O": "out", "Q": "questionable", "U": "missed the last game, not on the injury list"}
 ROTATION = .1            # share of a game that puts a player in the who's-out lists
 VARIABLES = {
@@ -63,12 +78,44 @@ def day_file(name, stamp):
 
 @lru_cache(maxsize=6)
 def rapm_file(name, stamp):
-    """One season's RAPM: (years the multiyear version covers, {team id: team}, {"one" or "multi": players})."""
+    """One season's RAPM: (years the multiyear version covers, {team id: team}, {"one" or "multi": players}, whether it has box scores)."""
     d = json.loads((DATA / "rapm" / name).read_text(encoding="utf-8"))
     ts = {int(i): dict(zip(("name", "abbr", "color", "color2", "logo", "conf"), t), id=int(i)) for i, t in d["teams"].items()}
-    out = {k: [{"name": r[1], "team": ts[r[2]], "cls": r[3], "pos": r[4], **dict(zip(d["span"], r[c])), "adj": r[c][4] - r[c][5]}
+    has = "stats" in d
+    out = {k: [{"name": r[1], "team": ts[r[2]], "cls": r[3], "pos": r[4], **dict(zip(d["span"], r[c])), "adj": r[c][4] - r[c][5],
+                **(box_stats.line(dict(zip(d["stats"], r[c + 2]))) if has and r[c + 2] else {"g": r[c][0], "few": set(box_stats.SHOTS)})}
                for r in d["players"] if r[c] and r[2] in ts] for k, c in (("one", 5), ("multi", 6))}
-    return d["years"], ts, out
+    return d["years"], ts, out, has
+
+
+def power_conf(conf, season):
+    """Whether it was a power conference that season (by the year it ended)."""
+    return conf in POWER or conf == "Pac-12" and season <= 2024
+
+
+@lru_cache(maxsize=2)
+def rapm_all(files, now, span, least):
+    """All Time: every season's players with enough possessions, with off, def and rapm standardized to their season (raw: RAPM before that)."""
+    out, c = [], 5 if span == "one" else 6
+    for name, stamp in files:
+        d, season = json.loads((DATA / "rapm" / name).read_text(encoding="utf-8")), int(name[:4])
+        rows, at = [r for r in d["players"] if r[c]], {k: i for i, k in enumerate(d["span"])}
+        if not rows or (span == "multi" and d["years"] == 1) or (season == now and max(r[c][at["games"]] for r in rows) < RAPM_ENOUGH):
+            continue
+        ts = {int(i): dict(zip(("name", "abbr", "color", "color2", "logo", "conf"), t), id=int(i)) for i, t in d["teams"].items()}
+        for t in ts.values():
+            t["conf"] = SAME_CONF.get(t["conf"], t["conf"])
+        w, norm = [r[c][at["poss"]] for r in rows], {}
+        for k in ("off", "def", "rapm"):         # possession-weighted mean and standard deviation of everyone who played
+            m = sum(r[c][at[k]] * x for r, x in zip(rows, w)) / sum(w)
+            norm[k] = m, (sum((r[c][at[k]] - m) ** 2 * x for r, x in zip(rows, w)) / sum(w)) ** .5
+        for r, poss in zip(rows, w):
+            if poss >= least and r[2] in ts:
+                v = r[c + 2] if "stats" in d else None
+                out.append({"name": r[1], "team": ts[r[2]], "cls": r[3], "pos": r[4], "season": season, "year": f"{season - 1}-{season % 100:02d}", "poss": poss, "raw": r[c][at["rapm"]],
+                            **{k: (r[c][at[k]] - m) / sd for k, (m, sd) in norm.items()},
+                            **(box_stats.line(dict(zip(d["stats"], v))) if v else {"g": r[c][at["games"]], "few": set(box_stats.SHOTS)})})
+    return out
 
 
 def register(input, output, session):
@@ -302,7 +349,15 @@ def register(input, output, session):
             rows.append({**t, "wpct": w / max(1, w + n), "roster": K.roster(t["players"]), "missing": t["healthy"] - t["rating"], "ap": ap(t["id"])})
         return rows
 
+    past_picker, past_open, past_page = team_seasons.register(
+        input, output, "cbb", DATA, badge, meta,
+        [("all", "All", lambda r: True), ("power", "Power conferences", lambda r: power_conf(r["conf"], int(r["season"][:4]) + 1))])
+
     def rankings_page():
+        y = meta()["season"]
+        now = f"{y - 1}-{y % 100:02d}"
+        if past_open():
+            return past_page(now)
         col, desc = rank_sort()
         lev = rank_level()
         rows = [r for r in ranked() if lev == "all" or (r["ap"] if lev == "top25" else r["conf"] in POWER)]
@@ -344,7 +399,7 @@ def register(input, output, session):
             th("tempo", "Tempo", "Possessions a game"), th("missing", "Injured", "Regulars who are out, questionable (Q) or have stopped playing without being listed (missed 2), and the points each adds back to the "
                "rating when he alone returns. One in doubt already counts in part, by his chance of missing the next game. Below zero: the model likes the players taking his minutes more. Sort by points missing.")))
         return ui.div(
-            ui.div(ui.h1("Team Rankings"), filters("cbb_level", [("all", "All"), ("power", "Power conferences"), ("top25", "AP Top 25")], lev, "cbb_conf", confs, conf()),
+            ui.div(ui.div(ui.h1("Team Rankings"), past_picker(now), class_="rank-title"), filters("cbb_level", [("all", "All"), ("power", "Power conferences"), ("top25", "AP Top 25")], lev, "cbb_conf", confs, conf()),
                    ui.p(f"All {len(ranked())} Division I teams, ranked by how many points {MODEL} expects a team to beat an average Division I team by on a neutral court. "
                         "Rating is with today's injuries, Healthy with everyone back. The number by an injured player is his addback: the points his team's rating "
                         "gains when he returns (below zero if the model likes the players taking his minutes more). Offense and defense add up to the net rating. The gray number by a team's name is its AP poll rank. Click a column heading to sort.",
@@ -353,7 +408,16 @@ def register(input, output, session):
 
     # ---------------------------------------------------------------- player rankings
     rapm_sort, rapm_span, rapm_min = reactive.value(("rapm", True)), reactive.value("one"), reactive.value({})
-    rapm_level, rapm_conf = reactive.value("all"), reactive.value("")
+    rapm_level, rapm_conf, rapm_view = reactive.value("all"), reactive.value(""), reactive.value("stats")
+
+    @reactive.effect
+    @reactive.event(input.cbb_rapm_view)
+    def _rapm_view():
+        v = input.cbb_rapm_view()
+        if v in dict(RAPM_VIEWS):
+            rapm_view.set(v)
+            if rapm_sort()[0] not in ("name", "team", *(c[0] for c in RAPM_COLS if v in c[5])):
+                rapm_sort.set(("rapm", True))        # the new view doesn't have the sorted column
 
     @reactive.effect
     @reactive.event(input.cbb_rapm_sort)
@@ -371,7 +435,7 @@ def register(input, output, session):
     @reactive.effect
     @reactive.event(input.cbb_rapm_min)
     def _rapm_min():
-        rapm_min.set({**rapm_min(), rapm_span(): int(input.cbb_rapm_min())})
+        rapm_min.set({**rapm_min(), (rapm_span(), input.cbb_rapm_season() == team_seasons.ALL): int(input.cbb_rapm_min())})
 
     @reactive.effect
     @reactive.event(input.cbb_rapm_level)
@@ -392,6 +456,8 @@ def register(input, output, session):
         if not years:
             return ui.div(ui.div("The player rankings appear after the next morning update.", class_="empty-note"), class_="card")
         seasons = {str(y): f"{y - 1}-{y % 100:02d}" + (" (so far)" if y == now else "") for y in years}
+        first = next(iter(seasons))
+        seasons = {first: seasons.pop(first), team_seasons.ALL: "All time", **seasons}
         return ui.TagList(
             ui.div(ui.div(ui.h1("Player Rankings"),
                           ui.div(ui.input_text("cbb_rapm_find", "Find a player or team", placeholder="Name"),
@@ -404,60 +470,82 @@ def register(input, output, session):
 
     @render.ui
     def cbb_rapm():
-        f = DATA / "rapm" / f"{int(input.cbb_rapm_season())}.json"
-        meta()        # new data: read the file again
-        years, ts, both = rapm_file(f.name, f.stat().st_mtime_ns)
-        season, so_far = int(f.stem), int(f.stem) == meta()["season"]
-        span = rapm_span() if years > 1 else "one"
-        choices = RAPM_MIN[span]
-        least = rapm_min().get(span) or max((n for n in choices if sum(r["poss"] >= n for r in both[span]) >= 500), default=choices[0])
-        power = POWER | ({"Pac-12"} if season <= 2024 else set())
-        lev, find = rapm_level(), (input.cbb_rapm_find() or "").strip().lower()
-        rows = [r for r in both[span] if r["poss"] >= least and (lev == "all" or r["team"]["conf"] in power)]
-        confs = sorted({t["conf"] for t in ts.values() if lev == "all" or t["conf"] in power})
+        ever, now = input.cbb_rapm_season() == team_seasons.ALL, meta()["season"]        # meta: new data, so the files are read again
+        files = sorted((DATA / "rapm").glob("*.json"))
+        f = files[-1] if ever else DATA / "rapm" / f"{int(input.cbb_rapm_season())}.json"
+        years, ts, both, has = rapm_file(f.name, f.stat().st_mtime_ns)
+        season, so_far = int(f.stem), int(f.stem) == now
+        span, view = rapm_span() if years > 1 else "one", rapm_view() if has else "detail"
+        choices = (RAPM_ALL_MIN if ever else RAPM_MIN)[span]
+        lev, find = rapm_level(), (input.cbb_rapm_find() or "").lower().split()
+        if ever:
+            least = rapm_min().get((span, True)) or choices[1]
+            pool = rapm_all(tuple((x.name, x.stat().st_mtime_ns) for x in files), now, span, least)
+            so_far = any(r["season"] == now for r in pool)
+        else:
+            least = rapm_min().get((span, False)) or max((n for n in choices if sum(r["poss"] >= n for r in both[span]) >= 500), default=choices[0])
+            pool = [{**r, "season": season} for r in both[span] if r["poss"] >= least]
+        rows = [r for r in pool if lev == "all" or power_conf(r["team"]["conf"], r["season"])]
+        confs = sorted({r["team"]["conf"] for r in rows} if ever else {t["conf"] for t in ts.values() if lev == "all" or power_conf(t["conf"], season)})
         if rapm_conf() in confs:
             rows = [r for r in rows if r["team"]["conf"] == rapm_conf()]
         col, desc = rapm_sort()
+        if col in (("box", "adj", *(["raw"] if view == "stats" else [])) if ever else ("season", "raw")):          # a column of the other view
+            col, desc = "rapm", True
         key = {"name": lambda r: r["name"], "team": lambda r: r["team"]["name"]}.get(col, lambda r: r[col])
-        rows.sort(key=key, reverse=desc)
+        few = [r for r in rows if not box_stats.ranked(r, col)]          # too few shots to rank: last, whichever way it's sorted
+        rows = sorted((r for r in rows if box_stats.ranked(r, col)), key=key, reverse=desc)
         place = {}
         for i, v in enumerate(sorted((key(r) for r in rows), reverse=col not in ("name", "team")), 1):
             place.setdefault(v, i)
+        rows += sorted(few, key=lambda r: -r["rapm"])
         n = len(rows)
         if find:
-            rows = [r for r in rows if find in r["name"].lower() or find in r["team"]["name"].lower()]
+            rows = [r for r in rows if all(w in f"{r['name']} {r['team']['name']} {r.get('year', '')}".lower() for w in find)]
 
         def th(k, label, tip="Sort", cls=""):
             arrow = (" \u25BC" if desc else " \u25B2") if k == col else ""
             return ui.tags.th(label + arrow, class_="sortable" + (" sorted" if k == col else "") + cls, title=tip,
                               onclick=f"Shiny.setInputValue('cbb_rapm_sort', '{k}', {{priority: 'event'}})")
-        cols = [("games", "G", "d", "Games played", ""), ("poss", "Poss", ",d", "His team's possessions on offense with him on the floor", ""),
-                ("off", "Offense", "+.1f", "Points per 100 possessions he adds on offense", " stat first"),
-                ("def", "Defense", "+.1f", "Points per 100 possessions he takes away on defense: higher is better", " stat"),
-                ("rapm", "RAPM", "+.1f", "Points per 100 possessions better than an average Division I player", " stat first strong"),
-                ("box", "Box value", "+.1f", "His value from the box score and his team's schedule, where his RAPM starts", " stat"),
-                ("adj", "Lineup effect", "+.1f", "RAPM minus box value: what his team's results with him on the floor add or take away", " stat")]
+        cols = [c[:5] for c in RAPM_COLS if view in c[5]]
+        if ever:         # off, def and rapm are standardized; the raw RAPM is beside them, and its two parts make no sense there
+            tips = {"off": "Offense, standardized: standard deviations better than that season's average player", "def": "Defense, the same way: higher is better",
+                    "rapm": "RAPM, standardized: standard deviations better than that season's average Division I player"}
+            cols = [(k, label, "+.2f", tips[k], cls) if k in tips else (k, label, fm, tip, cls) for k, label, fm, tip, cls in cols if k not in ("box", "adj")]
+            if view == "detail":
+                cols.append(("raw", "Per 100", "+.1f", "RAPM before standardizing: points per 100 possessions better than that season's average player", " stat"))
         body = [ui.tags.tr(
-            ui.tags.td(str(place[key(r)]), class_="rank"),
-            ui.tags.td(r["name"], ui.span(f" {r['pos']} {r['cls']}", class_="muted small m-hide"), ui.span(f"{r['team']['abbr']}", class_="m-only"), class_="strong"),
+            ui.tags.td(str(place[key(r)]) if box_stats.ranked(r, col) else "", class_="rank"),
+            ui.tags.td(r["name"], ui.span(f" {r['pos']} {r['cls']}", class_="muted small m-hide"), ui.span(r["team"]["abbr"] + (f" · {r['year']}" if ever else ""), class_="m-only"), class_="strong"),
             ui.tags.td(ui.div(badge(r["team"], "sm"), ui.div(r["team"]["name"], ui.div(r["team"]["conf"], class_="muted small city"), class_="side-name"), class_="side-head")),
-            *[ui.tags.td(format(r[k], fm), class_="num" + cls) for k, _, fm, _, cls in cols]) for r in rows[:RAPM_ROWS]]
-        head = ui.tags.thead(ui.tags.tr(ui.tags.th("#"), th("name", "Player"), th("team", "Team"),
+            ui.tags.td(r["year"] + ("*" if r["season"] == now else ""), class_="num season") if ever else None,
+            *[box_stats.cell(r, k, fm, cls) for k, _, fm, _, cls in cols]) for r in rows[:RAPM_ROWS]]
+        head = ui.tags.thead(ui.tags.tr(ui.tags.th("#"), th("name", "Player"), th("team", "Team"), th("season", "Season") if ever else None,
                                         *[th(k, label, tip, cls.replace(" strong", "")) for k, label, _, tip, cls in cols]))
         note = {"one": ("This season only, so expect big swings from week to week." if so_far else "This season only.") + " It uses no recruiting grades and nothing from earlier years.",
                 "multi": f"This season and the {'one' if years == 2 else 'two'} before it, transfers included, each season back counting 80% as much. In tests it predicted held-out "
                          "games better than one season does. Only players who played this season."}[span]
-        shown = f"{n:,} players qualify" + (f"; {len(rows):,} match the search" if find else "") + (f"; showing {RAPM_ROWS}." if len(rows) > RAPM_ROWS else ".")
+        if ever:
+            note = {"one": "Every season since 2010-11, one at a time.", "multi": "Every stretch of up to three seasons since 2010-11, named by its last season, transfers included, each season back "
+                    "counting 80% as much."}[span]
+        shown = f"{n:,} {'player-seasons' if ever else 'players'} qualify" + (f"; {len(rows):,} match the search" if find else "") + (f"; showing {RAPM_ROWS}." if len(rows) > RAPM_ROWS else ".")
         return ui.div(
             ui.div(filters("cbb_rapm_level", [("all", "All"), ("power", "Power conferences")], lev, "cbb_rapm_conf", confs, rapm_conf()),
+                   segs("cbb_rapm_view", RAPM_VIEWS, view, "Show:") if has else None,
                    segs("cbb_rapm_span", RAPM_SPANS, span, "Years:") if years > 1 else None,
                    segs("cbb_rapm_min", [(k, f"{k:,} poss") for k in choices], least, "At least:"),
+                   ui.p("Off., Def. and RAPM are standardized to their season: how many standard deviations better he was than that season's average player. The spread between players "
+                        "changes a little from year to year (one standard deviation has been anywhere from 3.9 to 4.3 points). Per 100, in the RAPM breakdown, is his RAPM before that.", class_="muted") if ever else None,
                    ui.p("Regularized adjusted plus-minus: how many points per 100 possessions better than the average Division I player he is, given the nine others on the floor. Each player "
                         "starts at his box-score value, adjusted for schedule, and moves as far as his team's results with him on the floor support. RAPM = offense + defense, and defense "
                         "is the less certain half. " + note, class_="muted"),
-                   ui.p(shown + (" Lineup data starts in 2010-11, so there are no earlier seasons to add." if season == min(int(g.stem) for g in (DATA / 'rapm').glob('*.json')) else ""),
+                   ui.p("Box scores are per-game averages over " + ("the same seasons" if span == "multi" else "that season" if ever else "this season") + ", every opponent included; RAPM counts only games between "
+                        "Division I teams. " + box_stats.FEW_NOTE
+                        + (" Minutes run a little low in 2010-11." if season == 2011 or ever else ""), class_="muted") if view == "stats" else None,
+                   ui.p(shown + (" Lineup data starts in 2010-11, so there are no earlier seasons to add." if season == int(files[0].stem) and not ever else "")
+                        + ("" if not ever else f" * {now - 1}-{now % 100:02d} is still going." if so_far else f" This season joins once teams have played {RAPM_ENOUGH} games."),
                         class_="muted small"), class_="card-head col"),
-            ui.div(ui.tags.table(head, ui.tags.tbody(*body), class_="rank-table", data_m="Offense|Defense|RAPM"), class_="table-scroll")
+            ui.div(ui.tags.table(head, ui.tags.tbody(*body), class_="rank-table", data_m="PTS|REB|RAPM" if view == "stats" else "Off.|Def.|RAPM"), class_="table-scroll")
             if body else ui.div("No players match.", class_="empty-note"), class_="card")
 
     # ---------------------------------------------------------------- game simulator

@@ -14,10 +14,12 @@ from pathlib import Path
 
 from shiny import App, reactive, render, ui
 
+import box_stats
 import cbb_pages
 import cfb_pages
 import history_view
 import nfl_pages
+import team_seasons
 from history_view import fmt_stat
 
 HERE = Path(__file__).parent
@@ -53,9 +55,35 @@ RANK_ASC = {"team", "drtg", "tov_pct"}   # columns whose first click sorts low t
 LUCK_ADJ = {"ortg", "drtg", "net"}       # Ratings columns taken from rankings.json season_x
 PLAYER_VIEWS = [("rapm", "RAPM"), ("threes", "3 Point")]   # Player Rankings: what to rank by
 RAPM_ASC = {"name", "team"}               # RAPM columns whose first click sorts low to high
+RAPM_VIEWS = [("stats", "Box score"), ("detail", "RAPM breakdown")]
 RAPM_SPANS = [("season", "This season"), ("three", "3 years"), ("model", "Model value")]
 RAPM_MIN = {"season": [250, 500, 1000, 1500], "three": [1000, 2500, 5000, 7500],   # possessions
-            "model": [100, 250, 500, 750]}                                          # minutes
+            "model": [100, 250, 500, 750],                                          # minutes
+            "season-all": [1000, 2000, 3000, 4000], "three-all": [2500, 5000, 7500, 10000]}     # possessions, All Time
+ALL_ROWS = 200                            # most players shown in All Time
+_RAPM = ("rapm", "RAPM", "+.1f", "Points per 100 possessions better than an average player", " stat first strong")
+_VALUE = [("box", "Box value", "+.1f", "His value from the box score alone, where his RAPM starts", " stat"),
+          ("adj", "Lineup effect", "+.1f", "RAPM minus box value: what his teams' results with him on the floor add or take away", " stat")]
+_IMPACT = ("impact", "Impact", "+.1f", "Points a game above a replacement-level player in his minutes: what he adds to his team's roster "
+           "strength (his last-10 minutes)", " stat first strong")
+_THREE = ("rapm3", "3-yr RAPM", "+.1f", "RAPM over that season and the two before it, each season back counting 80% as much", " stat")
+_OFF, _DEF = "Points per 100 possessions he adds on offense", "Points per 100 possessions he takes away on defense: higher is better"
+_BOX = [("g", "G", "d", "Regular-season games played", ""), *box_stats.COLS]
+RAPM_COLS = {   # (view, model value or not): key, label, format, tooltip, cell class
+    ("stats", True): [*_BOX, _RAPM, _IMPACT],
+    ("stats", False): [*_BOX, ("off", "Off.", "+.1f", _OFF, " stat first"), ("def", "Def.", "+.1f", _DEF, " stat"), _RAPM, _THREE],
+    ("detail", True): [("games", "G", "d", "Games played", ""), ("min", "Min", ",d", "Minutes this season", ""),
+                       ("mpg", "MPG (last 10)", ".1f", "Minutes a game over his last 10 games", ""), _RAPM, *_VALUE, _IMPACT],
+    ("detail", False): [("games", "G", "d", "Games played, playoffs included", ""),
+                        ("poss", "Poss", ",d", "His team's possessions on offense with him on the floor", ""),
+                        ("off", "Offense", "+.1f", _OFF, " stat first"), ("def", "Defense", "+.1f", _DEF, " stat"), _RAPM, *_VALUE, _THREE]}
+
+
+def rapm_cols(view, span, longer=True):
+    """The view's columns. 3-yr RAPM is only for one season (over three years it's the RAPM column itself) with others before it."""
+    return [c for c in RAPM_COLS[view, span == "model"] if (span == "season" and longer) or c is not _THREE]
+
+
 THREES_ASC = {"name", "team"}            # 3 Point columns whose first click sorts low to high
 THREES_MIN = [25, 50, 100, 200]          # minimum-attempt choices in the 3 Point view
 TALENT_TIP = ("Points of 3P% above what an average NBA shooter would make on the same shots. Recent threes count "
@@ -452,13 +480,26 @@ def simulate(home, away, neutral, b2b_h, b2b_a, out_h, out_a, coef, nl):
 
 
 @lru_cache(8)
-def player_season(season):
+def player_season(season, stamp):
     """One finished season of Player Rankings, as the rows the page shows for this one."""
     d = json.loads((DATA / "players" / f"{season}.json").read_text(encoding="utf-8"))
     who = ("id", "name", "team_id", "abbr")
-    rapm = [{**dict(zip(who, r)), "spans": {k: dict(zip(d["span"], v)) for k, v in zip(("season", "three"), r[4:]) if v}}
-            for r in d["rapm"]]
-    return {"season": season, "rapm": rapm, "threes": [dict(zip((*who, *d["three"]), r)) for r in d["threes"]]}
+    rapm = [{**dict(zip(who, r)), "spans": {k: dict(zip(d["span"], v)) for k, v in zip(("season", "three"), r[4:6]) if v},
+             "stats": dict(zip(("season", "three"), r[6:]))} for r in d["rapm"]]
+    return {"season": season, "stats": d.get("stats"), "rapm": rapm, "threes": [dict(zip((*who, *d["three"]), r)) for r in d["threes"]]}
+
+
+@lru_cache(1)
+def all_players(stamps):
+    """Every finished season of Player Rankings in one list, each row with its season, for All Time. Only players some choice there can show."""
+    out = {"season": team_seasons.ALL, "stats": None, "rapm": [], "threes": []}
+    for season, stamp in stamps:
+        d = player_season.__wrapped__(season, stamp)
+        out["stats"] = d["stats"]
+        out["rapm"] += [{**r, "season": season} for r in d["rapm"]
+                        if any(v["poss"] >= RAPM_MIN[f"{k}-all"][0] for k, v in r["spans"].items())]
+        out["threes"] += [{**r, "season": season} for r in d["threes"] if r["fg3a"] >= THREES_MIN[0]]
+    return out
 
 
 # Award Leaders: (key, title, stat columns). A column is (row key, label, format, tooltip).
@@ -859,6 +900,13 @@ def server(input, output, session):
         cur, desc = clutch_sort()
         clutch_sort.set((col, not desc) if col == cur else (col, col not in CLUTCH_ASC))
 
+    past_picker, past_open, past_page = team_seasons.register(
+        input, output, "nba", DATA, badge, meta, stats=lambda s, i: hist()["by_key"].get(f"{s}|{i}", {}).get("raw"),
+        groups=[g for k, g in RANK_GROUPS.items() if k != "ratings"])
+
+    def rank_title():
+        return ui.div(ui.h1("Team Rankings"), past_picker(hist()["current_season"]), class_="rank-title")
+
     def group_switch(group):
         return ui.div(ui.span("Team stats:", class_="muted"),
                       *[ui.tags.a(label, class_="seg" + (" active" if g == group else ""),
@@ -922,7 +970,7 @@ def server(input, output, session):
                        th("minutes", "Min", "Minutes of clutch time played"), *heads))
         win = c["window"]
         return ui.div(
-            ui.div(ui.h1("Team Rankings"),
+            ui.div(rank_title(),
                    ui.p(f"Clutch time is the NBA's definition: the last {win['secs'] // 60} minutes of the 4th "
                         f"quarter or overtime with the score within {win['pts']} points. Each column compares a "
                         "team's clutch time with the rest of its games this season; the change is clutch minus "
@@ -937,6 +985,8 @@ def server(input, output, session):
             class_="card")
 
     def rankings_page():
+        if past_open():
+            return past_page(hist()["current_season"])
         col, desc = rank_sort()
         group = rank_group()
         if group == "clutch":
@@ -1003,7 +1053,7 @@ def server(input, output, session):
                               onclick=f"Shiny.setInputValue('rank_sort', '{key}', {{priority: 'event'}})")
         seg = group_switch(group)
         return ui.div(
-            ui.div(ui.h1("Team Rankings"),
+            ui.div(rank_title(),
                    ui.p(f"Ranked by {MODEL}'s predicted margin against a league-average team on a neutral "
                         "court. Rating is with today's injuries, Healthy with everyone back. The number by an injured player is his "
                         "addback: the points his team's rating gains when he returns (below zero if the model likes the players "
@@ -1050,10 +1100,12 @@ def server(input, output, session):
     def players_page():   # the menu stays put while the table below it is redrawn
         with reactive.isolate():
             now, chosen = rapm()["season"], players_season()
-        seasons = {now: f"{now} (so far)", **{s: s for s in player_seasons() if s != now}}
+        seasons = {now: f"{now} (so far)", team_seasons.ALL: "All time", **{s: s for s in player_seasons() if s != now}}
         return ui.TagList(
             ui.div(ui.div(ui.h1("Player Rankings"),
-                          ui.input_select("players_season", "Season", seasons, selected=chosen or now), class_="card-head aw-head"),
+                          ui.div(ui.input_text("players_find", "Find a player or team", placeholder="Name"),
+                                 ui.input_select("players_season", "Season", seasons, selected=chosen or now), class_="rapm-pick"),
+                          class_="card-head aw-head"),
                    ui.output_ui("players_views"), class_="card"),
             ui.output_ui("players_body"))
 
@@ -1077,8 +1129,35 @@ def server(input, output, session):
             rapm_sort.set(("rapm", True))
 
     def past_players():
-        """The chosen finished season's rows (nba_player_history.py), or None for this season."""
-        return player_season(players_season()) if players_season() else None
+        """The chosen finished season's rows (nba_player_history.py), every season's for All Time, or None for this season."""
+        if not players_season():
+            return None
+        if players_season() == team_seasons.ALL:
+            now = rapm()
+            past = all_players(tuple((s, (DATA / "players" / f"{s}.json").stat().st_mtime_ns) for s in player_seasons() if s != now["season"]))
+            if max(r["spans"].get("season", {}).get("games", 0) for r in now["players"]) < team_seasons.ENOUGH["nba"]:
+                return {**past, "now": None}
+            return {**past, "now": now["season"], **{k: past[k] + [{**r, "season": now["season"]} for r in rows]
+                                                     for k, rows in (("rapm", now["players"]), ("threes", threes()["players"]))}}
+        return player_season(players_season(), (DATA / "players" / f"{players_season()}.json").stat().st_mtime_ns)
+
+    def find_players(rows):
+        """The rows that match the search box: every word in the player's name, team or season."""
+        words = (input.players_find() or "").lower().split()
+        return [r for r in rows if all(w in f"{r['name']} {player_abbr(r)} {r.get('season') or ''}".lower() for w in words)]
+
+    def under_name(r):   # on phones, where the team and season columns are hidden
+        return ui.span(player_abbr(r) + (f" · {r['season']}" if r.get("season") else ""), class_="m-only")
+
+    def season_cell(r, now):
+        return ui.tags.td(r["season"] + ("*" if r["season"] == now else ""), class_="num season")
+
+    def count_note(n, rows, now):
+        """How many players an All Time table has."""
+        return ui.p(f"{n:,} player-seasons qualify" + (f"; {len(rows):,} match the search" if len(rows) != n else "")
+                    + (f"; showing the first {ALL_ROWS}." if len(rows) > ALL_ROWS else ".")
+                    + (f" * {now} is still going." if now else f" This season joins once teams have played {team_seasons.ENOUGH['nba']} games."),
+                    class_="muted small")
 
     def player_abbr(r):   # past rows carry the name their team had then
         return r.get("abbr") or sim_teams().get(str(r["team_id"]), {}).get("abbr", "")
@@ -1086,6 +1165,7 @@ def server(input, output, session):
     # ---- RAPM
     rapm_sort = reactive.value(("rapm", True))
     rapm_span = reactive.value("season")
+    rapm_view = reactive.value("stats")
     rapm_min = reactive.value({})   # by span; missing: the highest choice at least 100 players meet
 
     @reactive.effect
@@ -1100,69 +1180,80 @@ def server(input, output, session):
     def _rapm_span():
         if input.rapm_span() in RAPM_MIN:
             rapm_span.set(input.rapm_span())
-            if rapm_sort()[0] not in ("off", "def", "rapm", "box", "adj", "name", "team") or (
-                    input.rapm_span() == "model" and rapm_sort()[0] in ("off", "def")):
-                rapm_sort.set(("rapm", True))   # the new view doesn't have the sorted column
+            rapm_resort()
+
+    @reactive.effect
+    @reactive.event(input.rapm_view)
+    def _rapm_view():
+        if input.rapm_view() in dict(RAPM_VIEWS):
+            rapm_view.set(input.rapm_view())
+            rapm_resort()
+
+    def rapm_resort():
+        """Back to sorting by RAPM if the new view doesn't have the sorted column."""
+        if rapm_sort()[0] not in ("name", "team", "season", *(c[0] for c in rapm_cols(rapm_view(), rapm_span()))):
+            rapm_sort.set(("rapm", True))
 
     @reactive.effect
     @reactive.event(input.rapm_min)
     def _rapm_min():
-        rapm_min.set({**rapm_min(), rapm_span(): int(input.rapm_min())})
+        rapm_min.set({**rapm_min(), rapm_span() + ("-all" if players_season() == team_seasons.ALL else ""): int(input.rapm_min())})
 
     def rapm_page():
         past = past_players()
+        ever = bool(past) and past["season"] == team_seasons.ALL
         everyone = (past or rapm())["players" if past is None else "rapm"]
         spans = [(k, label) for k, label in RAPM_SPANS
                  if (k == "model" and not past) or any(k in r.get("spans", {}) for r in everyone)]
         span = rapm_span() if rapm_span() in dict(spans) else spans[0][0] if past else "model"
         model = span == "model"
-        rows_all = everyone if model else [{"id": r["id"], "name": r["name"], "team_id": r["team_id"], "abbr": player_abbr(r), **r["spans"][span]}
-                                           for r in everyone if span in r.get("spans", {})]
+        names = (past or rapm()).get("stats")       # None: a file from before box scores were added
+        view = rapm_view() if names else "detail"
         size, unit = ("min", "min") if model else ("poss", "poss")
+        everyone = [r for r in everyone if model or span in r.get("spans", {})]
+        amounts = [r[size] if model else r["spans"][span][size] for r in everyone]
+        longer = "three" in dict(spans)
+        cols = rapm_cols(view, span, longer)
         col, desc = rapm_sort()
-        if (model and col in ("off", "def")) or (not model and col in ("min", "mpg", "impact")):
+        if col not in ("name", "team", *(["season"] if ever else []), *(c[0] for c in cols)):
             col, desc = "rapm", True
-        choices = RAPM_MIN[span]
-        least = rapm_min().get(span) or max((n for n in choices if sum(r[size] >= n for r in rows_all) >= 100),
-                                            default=choices[0])
+        limits = span + ("-all" if ever else "")
+        choices = RAPM_MIN[limits]
+        least = rapm_min().get(limits) or (choices[1] if ever else max((n for n in choices if sum(a >= n for a in amounts) >= 100),
+                                                                      default=choices[0]))
+        rows = []
+        for r, a in zip(everyone, amounts):
+            if a < least:
+                continue
+            row = r if model else {"id": r["id"], "name": r["name"], "team_id": r["team_id"], "abbr": player_abbr(r), "season": r.get("season"), **r["spans"][span], "rapm3": r["spans"].get("three", {}).get("rapm")}
+            box = r["stats"].get("season" if model else span) if view == "stats" else None
+            rows.append({**row, **(box_stats.line(dict(zip(names, box))) if box else
+                                   {"g": 0, "few": set(box_stats.SHOTS), **dict.fromkeys(c[0] for c in box_stats.COLS)} if view == "stats" else {"few": ()})})
 
         abbr = player_abbr
         keys = {"name": lambda r: r["name"], "team": abbr}
         key = keys.get(col, lambda r: r[col])
-        data = sorted((r for r in rows_all if r[size] >= least), key=key, reverse=desc)
+        data = sorted((r for r in rows if box_stats.ranked(r, col)), key=key, reverse=desc)
         place = {}
         for i, v in enumerate(sorted((key(r) for r in data), reverse=col not in RAPM_ASC), 1):
             place.setdefault(v, i)
+        data += sorted((r for r in rows if not box_stats.ranked(r, col)), key=lambda r: -r["rapm"])    # too few shots to rank: last
+        n, data = len(data), find_players(data)
 
         def th(k, label, tip="Sort", cls=""):
             arrow = (" \u25BC" if desc else " \u25B2") if k == col else ""
             return ui.tags.th(label + arrow, class_="sortable" + (" sorted" if k == col else "") + cls, title=tip,
                               onclick=f"Shiny.setInputValue('rapm_sort', '{k}', {{priority: 'event'}})")
-        # key, label, format, tooltip, cell class
-        total = ("rapm", "RAPM", "+.1f", "Points per 100 possessions better than an average player", " stat first strong")
-        box = ("box", "Box value", "+.1f", "His value from the box score alone, where his RAPM starts", " stat")
-        adj = ("adj", "Lineup effect", "+.1f", "RAPM minus box value: what his teams' results with him on the floor add "
-               "or take away", " stat")
-        if model:
-            cols = [("games", "G", "d", "Games played", ""), ("min", "Min", ",d", "Minutes this season", ""),
-                    ("mpg", "MPG (last 10)", ".1f", "Minutes a game over his last 10 games", ""), total, box, adj,
-                    ("impact", "Impact", "+.1f", "Points a game above a replacement-level player in his minutes: what he "
-                     "adds to his team's roster strength (his last-10 minutes)", " stat first strong")]
-        else:
-            cols = [("games", "G", "d", "Games played, playoffs included", ""),
-                    ("poss", "Poss", ",d", "His team's possessions on offense with him on the floor", ""),
-                    ("off", "Offense", "+.1f", "Points per 100 possessions he adds on offense", " stat first"),
-                    ("def", "Defense", "+.1f", "Points per 100 possessions he takes away on defense: higher is better",
-                     " stat"), total, box, adj]
         rows = [ui.tags.tr(
-            ui.tags.td(str(place[key(r)]), class_="rank"),
-            ui.tags.td(ui.div(headshot(r["id"]), ui.div(r["name"], ui.span(abbr(r), class_="m-only")), class_="aw-player"),
+            ui.tags.td(str(place[key(r)]) if box_stats.ranked(r, col) else "", class_="rank"),
+            ui.tags.td(ui.div(headshot(r["id"]), ui.div(r["name"], under_name(r)), class_="aw-player"),
                        class_="strong"),
             ui.tags.td(ui.div(badge({"abbr": abbr(r), "id": r["team_id"]}, "sm"), ui.span(abbr(r)),
                               class_="side-head")),
-            *[ui.tags.td(format(r[k], f), class_="num" + cls) for k, _, f, _, cls in cols]) for r in data]
+            season_cell(r, past["now"]) if ever else None,
+            *[box_stats.cell(r, k, f, cls) for k, _, f, _, cls in cols]) for r in (data[:ALL_ROWS] if ever else data)]
         head = ui.tags.thead(ui.tags.tr(
-            ui.tags.th("#"), th("name", "Player"), th("team", "Team"),
+            ui.tags.th("#"), th("name", "Player"), th("team", "Team"), th("season", "Season") if ever else None,
             *[th(k, label, tip, cls.replace(" strong", "")) for k, label, _, tip, cls in cols]))
         what = ("Regularized adjusted plus-minus: how many points per 100 possessions better than average a player is, "
                 "given the nine others on the floor. Each player starts at his box-score value and moves as far as his "
@@ -1178,15 +1269,28 @@ def server(input, output, session):
             note = {"season": "One season, playoffs included. RAPM = offense + defense, and defense is the less certain half.",
                     "three": f"{past['season']} and the two seasons before it, playoffs included, each season back counting 80% as "
                              f"much. RAPM = offense + defense. Only players who played in {past['season']}."}[span]
+        if ever:
+            note = {"season": "Every season since 1996-97, playoffs included. RAPM = offense + defense, and defense is the less certain half.",
+                    "three": "Every three-season stretch since 1996-97, named by its last season, playoffs included, each season back counting 80% as "
+                             "much. RAPM = offense + defense."}[span]
+        over = "the same three seasons" if span == "three" else "that season" if ever else past["season"] if past else "this season"
+        if span == "season" and longer:
+            note += " 3-yr RAPM adds the two seasons before, which makes it steadier: sort by it to rank players that way."
         return ui.div(
             ui.div(ui.p(what + note, class_="muted"),
+                   ui.p("RAPM is already measured against that season's average player, and the spread between players hardly changes: one standard deviation "
+                        "is 2.8 to 3.1 points every season, no more than chance would do. So it's compared as it is, not standardized.", class_="muted") if ever else None,
+                   ui.p(f"Box scores are per-game averages over {over}, regular season only. " + box_stats.FEW_NOTE, class_="muted")
+                   if view == "stats" else None,
+                   segs("rapm_view", RAPM_VIEWS, view, "Show:") if names else None,
                    segs("rapm_span", [(k, "One season" if past and k == "season" else label) for k, label in spans], span,
                         "Years:") if len(spans) > 1 else None,
                    segs("rapm_min", [(n, f"{n:,} {unit}") for n in choices], least, "At least:"),
+                   count_note(n, data, past["now"]) if ever else None,
                    class_="card-head col"),
-            ui.div(ui.tags.table(head, ui.tags.tbody(*rows), class_="rank-table",
-                                 data_m="Min|RAPM|Impact" if model else "Offense|Defense|RAPM"), class_="table-scroll")
-            if data else ui.div("No players have played that much yet.", class_="empty-note"),
+            ui.div(ui.tags.table(head, ui.tags.tbody(*rows), class_="rank-table" + (" box-table" if view == "stats" else ""),
+                                 data_m="PTS|REB|RAPM" if view == "stats" else "Min|RAPM|Impact" if model else "Offense|Defense|RAPM"), class_="table-scroll")
+            if data else ui.div("No players match." if n else "No players have played that much yet.", class_="empty-note"),
             class_="card")
 
     # ---- 3 Point
@@ -1214,6 +1318,7 @@ def server(input, output, session):
 
     def threes_page():
         past = past_players()
+        ever = bool(past) and past["season"] == team_seasons.ALL
         d = {"players": past["threes"]} if past else threes()
         col, desc = threes_sort()
         least = threes_min()
@@ -1226,11 +1331,15 @@ def server(input, output, session):
         place = {}
         for i, v in enumerate(vals, 1):
             place.setdefault(v, i)
+        n, data = len(data), find_players(data)
+        shown = data[:ALL_ROWS] if ever else data
 
         def th(k, label, tip="Sort", cls=""):
             arrow = (" \u25BC" if desc else " \u25B2") if k == col else ""
             return ui.tags.th(label + arrow, class_="sortable" + (" sorted" if k == col else "") + cls, title=tip,
                               onclick=f"Shiny.setInputValue('threes_sort', '{k}', {{priority: 'event'}})")
+
+        when = "that season" if past else "this season"
 
         def pct(v):
             return f"{v * 100:.1f}"
@@ -1239,10 +1348,11 @@ def server(input, output, session):
             return "-" if r.get("skill") is None else f"{r['skill'] * 100:+.1f}"
         rows = [ui.tags.tr(
             ui.tags.td(str(place[key(r)]), class_="rank"),
-            ui.tags.td(ui.div(headshot(r["id"]), ui.div(r["name"], ui.span(abbr(r), class_="m-only")), class_="aw-player"),
+            ui.tags.td(ui.div(headshot(r["id"]), ui.div(r["name"], under_name(r)), class_="aw-player"),
                        class_="strong"),
             ui.tags.td(ui.div(badge({"abbr": abbr(r), "id": r["team_id"]}, "sm"), ui.span(abbr(r)),
                               class_="side-head")),
+            season_cell(r, past["now"]) if ever else None,
             ui.tags.td(str(r["games"]), class_="num"),
             ui.tags.td(f"{r['fg3m']}-{r['fg3a']}", class_="num"),
             ui.tags.td(pct(r["pct"]), class_="num stat first"),
@@ -1251,11 +1361,11 @@ def server(input, output, session):
             ui.tags.td(f"{r['above']:+.1f}", class_="num stat"),
             ui.tags.td(pct(r["now"]), class_="num stat first"),
             ui.tags.td(talent(r), class_="num stat strong"),
-        ) for r in data]
+        ) for r in shown]
         head = ui.tags.thead(ui.tags.tr(
-            ui.tags.th("#"), th("name", "Player"), th("team", "Team"), th("games", "G", "Games played"),
-            th("fg3a", "3PM-3PA", "Made and attempted threes this season (sorts by attempts)"),
-            th("pct", "3P%", "His 3P% this season", " stat first"),
+            ui.tags.th("#"), th("name", "Player"), th("team", "Team"), th("season", "Season") if ever else None, th("games", "G", "Games played"),
+            th("fg3a", "3PM-3PA", f"Made and attempted threes {when} (sorts by attempts)"),
+            th("pct", "3P%", f"His 3P% {when}", " stat first"),
             th("xpct", "Expected", "Shot quality + talent, going into each game", " stat"),
             th("diff", "Diff", "3P% minus expected 3P%, in percentage points", " stat"),
             th("above", "Makes vs exp.", "Threes made minus expected makes", " stat"),
@@ -1265,7 +1375,7 @@ def server(input, output, session):
             th("skill", "3P talent", TALENT_TIP, " stat")))
         view = threes_view()
         if view == "detail":
-            head, rows = threes_detail(data, place, key, th, abbr)
+            head, rows = threes_detail(shown, place, key, th, abbr, past)
         views = segs("threes_view", (("expected", "Vs. expected"), ("detail", "Shot detail")), view, "Show:")
         filt = segs("threes_min", [(n, f"{n} 3PA") for n in THREES_MIN], least, "At least:")
         return ui.div(
@@ -1273,21 +1383,25 @@ def server(input, output, session):
                         "or the dribble, with that much time left) + 3P talent (how much he beats it). Talent counts "
                         "recent threes most, and a small sample is pulled toward what his volume, free throws, "
                         "mid-range shooting and NBA experience suggest.", class_="muted"),
-                   ui.p(f"{past['season']} vs. his seasons before it, from play-by-play since 1996-97. Heaves (35+ ft) excluded. "
+                   ui.p("Each season is measured against what NBA shooters had been making in the few seasons before it, so it compares across years without being "
+                        "standardized. Players take far more threes now, though, which makes a big total easier to reach.", class_="muted") if ever else None,
+                   ui.p(f"{'Each season' if ever else past['season']} vs. his seasons before it, from play-by-play since 1996-97. Heaves (35+ ft) excluded. "
                         "Pull-ups are only reliable from 2021-22 on." if past else
                         "This season vs. his past seasons, from play-by-play since 2019-20. Heaves (35+ ft) "
                         "excluded.", class_="muted small") if view == "detail" else None,
                    ui.p("The first season on record, so talent here knows nothing about a player's earlier years.",
                         class_="muted small") if past and past["season"] == "1996-97" else None,
                    views, filt,
+                   count_note(n, data, past["now"]) if ever else None,
                    class_="card-head col"),
             ui.div(ui.tags.table(head, ui.tags.tbody(*rows), class_="rank-table" + (" grp-table" if view == "detail" else ""),
                                  data_m="3P%|Shot quality|3P talent" if view == "detail" else "3P%|Expected|Makes vs exp."), class_="table-scroll"),
             class_="card")
 
-    def threes_detail(data, place, key, th, abbr):
+    def threes_detail(data, place, key, th, abbr, past):
         """3 Point, shot-detail view: this season's average distance, corner and pull-up shares and
         shot quality, each against his past seasons."""
+        ever = bool(past) and past["season"] == team_seasons.ALL
         def val(r, k, fmt):
             v = r.get(k)
             if v is None:
@@ -1305,15 +1419,16 @@ def server(input, output, session):
                   ("Pull-up", "pullup", "pct", "Share of his threes that were pull-ups, step-backs or on the run")]
         heads = []
         for name, k, _, tip in groups:
-            heads += [th(k, "This season", tip, " stat first grp"),
+            heads += [th(k, "That season" if past else "This season", tip, " stat first grp"),
                       th(f"past_{k}", "Before", f"{tip}, past seasons", " stat"),
                       ui.tags.th("Change", class_="stat")]
         rows = [ui.tags.tr(
             ui.tags.td(str(place[key(r)]), class_="rank"),
-            ui.tags.td(ui.div(headshot(r["id"]), ui.div(r["name"], ui.span(abbr(r), class_="m-only")), class_="aw-player"),
+            ui.tags.td(ui.div(headshot(r["id"]), ui.div(r["name"], under_name(r)), class_="aw-player"),
                        class_="strong"),
             ui.tags.td(ui.div(badge({"abbr": abbr(r), "id": r["team_id"]}, "sm"), ui.span(abbr(r)),
                               class_="side-head")),
+            season_cell(r, past["now"]) if ever else None,
             ui.tags.td(f"{r['fg3m']}-{r['fg3a']}", class_="num"),
             ui.tags.td(f"{r['pct'] * 100:.1f}", class_="num stat first"),
             ui.tags.td("-" if r.get("quality") is None else f"{r['quality'] * 100:.1f}", class_="num stat strong"),
@@ -1324,11 +1439,11 @@ def server(input, output, session):
                 ui.tags.td(chg(r, k, fmt), class_="num stat"))],
         ) for r in data]
         head = ui.tags.thead(
-            ui.tags.tr(ui.tags.th("", colspan="7", class_="grp-blank"),
+            ui.tags.tr(ui.tags.th("", colspan="8" if ever else "7", class_="grp-blank"),
                        *[ui.tags.th(name, colspan="3", class_="grp-head") for name, *_ in groups], class_="grp-row"),
-            ui.tags.tr(ui.tags.th("#"), th("name", "Player"), th("team", "Team"),
-                       th("fg3a", "3PM-3PA", "Made and attempted threes this season (sorts by attempts)"),
-                       th("pct", "3P%", "His 3P% this season", " stat first"),
+            ui.tags.tr(ui.tags.th("#"), th("name", "Player"), th("team", "Team"), th("season", "Season") if ever else None,
+                       th("fg3a", "3PM-3PA", f"Made and attempted threes {'that' if past else 'this'} season (sorts by attempts)"),
+                       th("pct", "3P%", f"His 3P% {'that' if past else 'this'} season", " stat first"),
                        th("quality", "Shot quality", "What an average NBA shooter makes on his mix of threes (distance, corner, pull-up, time left)", " stat"),
                        th("skill", "3P talent", TALENT_TIP, " stat"),
                        *heads))

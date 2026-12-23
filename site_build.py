@@ -23,9 +23,10 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 import requests
 
+import nba_player_history
 import nba_rapm
 import nba_talent
-from config import CURRENT_SEASON, RAW, REQUEST_SLEEP, ROOT, season_start
+from config import CURRENT_SEASON, RAW, REQUEST_SLEEP, ROOT, season_start, season_str
 from features import REPLACEMENT, SYNTHETIC_PREFIX, current_state, load_priors, load_shots, to_game_rows
 
 SITE = ROOT / "site_data"
@@ -176,6 +177,22 @@ def rapm_spans(rows):
                     "adj": round(float(t.rapm - t.box_off - t.box_def), 2)}
 
 
+def box_scores(rows):
+    """Add each player's regular-season box-score totals to rows, as r["stats"]: this season, and the three his "three" RAPM covers."""
+    H, start = nba_player_history, season_start(CURRENT_SEASON)
+    now = H.totals(pd.read_csv(RAW / "player_logs" / f"{CURRENT_SEASON}_base.csv", dtype={"GAME_ID": str}).rename(columns=str.lower))
+    try:
+        H.add_box()      # past seasons without box scores
+        before = [H.season_totals(season_str(y)) for y in (start - 2, start - 1)]
+    except requests.RequestException as e:
+        print(f"  past box scores: files not available ({type(e).__name__})")
+        before = None
+    for r in rows:
+        r["stats"] = {"season": H.combined(r["id"], [now])}
+        if before is not None:
+            r["stats"]["three"] = H.combined(r["id"], [*before, now])
+
+
 def write_rapm(cs, p, names, through):
     """app/data/rapm.json: every player's RAPM (the value the model uses), the box-score value it
     starts from, and his impact: points a game over a replacement player in his minutes, which is
@@ -187,8 +204,9 @@ def write_rapm(cs, p, names, through):
              "adj": round(float(r.value - r.box), 2),
              "impact": round(float((r.value - REPLACEMENT) * r.mpg / 48), 2)} for r in cs.itertuples()]
     rapm_spans(rows)
+    box_scores(rows)
     out = ROOT / "app" / "data" / "rapm.json"
-    out.write_text(json.dumps({"season": CURRENT_SEASON, "through": str(through), "players": rows},
+    out.write_text(json.dumps({"season": CURRENT_SEASON, "through": str(through), "stats": nba_player_history.STATS, "players": rows},
                               separators=(",", ":")), encoding="utf-8")
 
 

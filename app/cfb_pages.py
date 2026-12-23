@@ -14,6 +14,7 @@ import numpy as np
 from shiny import reactive, render, ui
 
 import cfb_sim
+import team_seasons
 from nfl_pages import badge, colors, cover_chart, dist_svg, donut_svg, epa, ordinal, spread_text, vegas_text
 
 DATA = Path(__file__).parent / "data" / "cfb"
@@ -398,7 +399,13 @@ def register(input, output, session):
                         "play out, so they don't change from run to run. Injuries and opt-outs aren't included.", class_="muted"), class_="card"))
 
     # ---------------------------------------------------------------- team rankings
+    past_picker, past_open, past_page = team_seasons.register(
+        input, output, "cfb", DATA, badge, meta,
+        [("all", "All Division I", lambda r: True), *((k, k, lambda r, k=k: r["level"] == k) for k in ("FBS", "FCS"))])
+
     def rankings_page():
+        if past_open():
+            return past_page(str(meta()["season"]))
         col, desc = rank_sort()
         rows = [r for r in ranked() if level() == "all" or r["level"] == level()]
         confs = sorted({r["conf"] for r in rows if r["conf"]})
@@ -444,7 +451,7 @@ def register(input, output, session):
                        th("d_run", "Rush", "EPA per run prevented, opponent-adjusted (higher is better)", " stat"),
                        th("qb_pts", "Quarterback", "Latest starter and his share of the net rating, with his recruiting stars and year in college", " stat first")))
         return ui.div(
-            ui.div(ui.h1("Team Rankings"),
+            ui.div(ui.div(ui.h1("Team Rankings"), past_picker(str(meta()["season"])), class_="rank-title"),
                    filters("cfb_level", LEVELS, level(), "cfb_conf", confs, conf()),
                    ui.p(f"All {len(ranked())} Division I teams on one scale, ranked by {MODEL}'s net rating: how many points it expects a team to beat an "
                         "average FBS team by on a neutral field. Net = offense + defense + quarterback + the Vegas gap (not shown). SOS is the "

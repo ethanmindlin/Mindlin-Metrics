@@ -1,4 +1,4 @@
-"""Past seasons for the NBA Player Rankings page: RAPM and 3-point shooting, 1996-97 on.
+"""Past seasons for the NBA Player Rankings page: box scores, RAPM and 3-point shooting, 1996-97 on.
 
     python nba_player_history.py        # finished seasons with no file yet (run by season.py)
     python nba_player_history.py all    # rebuild every one
@@ -14,6 +14,9 @@ rest, average miss over 1996-97, 1998-99, ... 2012-13: no ratings 12.7, plus-min
 only knows games already played. 1996-97 has nothing before it, so its shot quality is fit on itself and talent starts from
 zero. Two changes for older seasons: a player's 3PA rate is measured against his league's (NBA teams shot a third as many
 threes in 2000), and pull-ups are blank before 2021-22, when scorers started labeling them on misses too.
+
+Box scores: regular-season totals from the official game logs, over the same season or three as the RAPM. site_build.py runs
+add_box() too, which fills in any file without them (game logs only, 16 MB for every season).
 """
 import json
 import sys
@@ -31,6 +34,47 @@ FIRST = 1996
 OUT = ROOT / "app" / "data" / "players"
 KEEP = ["game_id", "person_id", "team_id", "home_team_id", "date", "season", "made", "x_legacy", "y_legacy", "seconds_remaining",
         "seconds_into_possession", "possession_start_type", "is_ato", "is_pullup", "is_step_back"]
+
+
+# box-score totals in the files, and their columns in the game logs
+TOTALS = {"mins": "min", "pts": "pts", "orb": "oreb", "drb": "dreb", "ast": "ast", "stl": "stl", "blk": "blk", "tov": "tov", "fgm": "fgm",
+          "fga": "fga", "tpm": "fg3m", "tpa": "fg3a", "ftm": "ftm", "fta": "fta"}
+STATS = ["g", *TOTALS]
+
+
+def totals(logs):
+    """{player id: STATS} over the regular-season games in a season's game logs."""
+    p = logs[logs.game_id.str[2] == "2"].drop_duplicates(["game_id", "player_id"])
+    g = p.groupby("player_id")
+    t = g[list(TOTALS.values())].sum()
+    return {int(i): [int(n), *(round(float(v)) for v in row)] for i, n, row in zip(t.index, g.size(), t.to_numpy())}
+
+
+@lru_cache(4)
+def season_totals(season):
+    """The same for a finished season."""
+    return totals(sdv_pull.read("player_logs", season))
+
+
+def combined(player, seasons):
+    """One player's STATS over several seasons' totals, or None if he has no regular-season game in them."""
+    have = [t[player] for t in seasons if player in t]
+    return [sum(v) for v in zip(*have)] if have else None
+
+
+def add_box():
+    """Adds box scores to the finished seasons' files that have none."""
+    for f in sorted(OUT.glob("*.json")):
+        d = json.loads(f.read_text(encoding="utf-8"))
+        if "stats" in d:
+            continue
+        start = season_start(d["season"])
+        seasons = [season_totals(season_str(y)) for y in range(max(FIRST, start - 2), start + 1)]
+        # a row: id, name, team id, team, RAPM over one season and three, then the box scores that go with each
+        d["rapm"] = [[*r[:6], combined(r[0], seasons[-1:]) if r[4] else None, combined(r[0], seasons) if r[5] else None] for r in d["rapm"]]
+        out = {"season": d.pop("season"), "span": d.pop("span"), "stats": STATS, **d}
+        f.write_text(json.dumps(out, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
+        print(f"{out['season']}: box scores for {sum(bool(r[6]) for r in d['rapm'])} of {len(d['rapm'])} players", flush=True)
 
 
 def box(season):
@@ -133,12 +177,12 @@ def write(start, shooting):
 def main():
     now = season_start(CURRENT_SEASON)
     todo = [y for y in range(FIRST, now) if "all" in sys.argv or not (OUT / f"{season_str(y)}.json").exists()]
-    if not todo:
-        return
-    shooting = threes(now - 1)
-    nba_rapm.load, nba_rapm.box_totals = lru_cache(4)(nba_rapm.load), lru_cache(4)(nba_rapm.box_totals)   # each is used three times
-    for y in todo:
-        write(y, shooting[y])
+    if todo:
+        shooting = threes(now - 1)
+        nba_rapm.load, nba_rapm.box_totals = lru_cache(4)(nba_rapm.load), lru_cache(4)(nba_rapm.box_totals)   # each is used three times
+        for y in todo:
+            write(y, shooting[y])
+    add_box()
 
 
 if __name__ == "__main__":

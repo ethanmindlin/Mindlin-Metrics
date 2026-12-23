@@ -73,7 +73,7 @@
     let group = '';
     [...tr.cells].forEach((cell, i) => {
       if (i < 2 || !cell.classList.contains('m-hide')) return;
-      if (tr.cells[1].querySelector('.m-only') && ['Team', 'Record'].includes(cols[i].label)) return;   // under his name already
+      if (tr.cells[1].querySelector('.m-only') && ['Team', 'Record', 'Season'].includes(cols[i].label)) return;   // under his name already
       if (cols[i].group !== group) {
         group = cols[i].group;
         const h = document.createElement('div');

@@ -102,7 +102,8 @@ Volatility (used since Dec 2026 for win and cover odds, `site_model.py`): games 
 click a game to toggle players in or out and see the chance of covering every spread from
 +30 to -30; past games also mark the final result), **Team Rankings** (predicted margin against
 a league-average team on a neutral court with today's injuries and healthy, sortable team ratings, four factors and shot mix, and
-the rotation players out with the points each adds back when he returns), **Game Simulator** (any two teams, home, away or
+the rotation players out with the points each adds back when he returns; past seasons and All Time from `team_history.py`), **Player Rankings** (box scores,
+RAPM and 3-point shooting, by season since 1996-97 and All Time), **Game Simulator** (any two teams, home, away or
 neutral, back-to-backs and players out, with the spread broken down by input and a team stat
 comparison), **Historical Comparison** (any team since 1996-97 and its nearest neighbors by play
 style and success, with every stat standardized within its own season, playoff runs marked and each team's roster a click away; built by `history.py`), **Award Leaders** (MVP, DPOY, ROTY,
@@ -122,6 +123,14 @@ The Vegas line is shown next to it but is not blended in.
 | Today | Out / Doubtful on the latest official injury report, plus long absences not yet back | latest line |
 | Future | Out / Doubtful on each team's most recent injury report until the game's own report is out, plus long absences | once one is posted |
 
+**Past seasons and All Time.** `team_history.py` rates every team with one regression per season on game margins (home court and
+opponents accounted for): the NBA since 1993-94, college basketball since 2001-02, the NFL since 1999 and college football since 2001. Each sport's daily update
+adds finished seasons by itself; `python team_history.py nba all` rebuilds them. The page is `app/team_seasons.py`. All Time standardizes a rating
+only where the spread between teams (or players) shifts over the years. NBA and college basketball team ratings are divided by the standard deviation averaged over nearby
+seasons (up to three on each side), so a season with several great teams doesn't mark them all down; college RAPM by its own season's, which has thousands of players. In college
+football and the NFL the spread varies no more than if teams were dealt to seasons at random, so ratings are compared in points; NBA RAPM's spread hardly changes (2.8 to 3.1), and the
+NFL player score is already measured within its season.
+
 My line is the rvor+x+s model fit on past seasons only. A long absence is a player who has not
 played for his team in its last 15 games (e.g. injured since October); he stays listed, out by
 default, until the report lists him Available or Probable or drops him after listing him. Team bias is the recency-weighted
@@ -139,6 +148,7 @@ change in roster edge.
 | Daily: possessions with lineups (player values) | `nba_rapm.py`: SportsDataverse release files on GitHub, cached in `data/raw/possessions/` | GitHub Actions `daily.yml`, and the PC when it runs | used by `site_build.py`, which also writes `app/data/rapm.json` (Player Rankings, RAPM) |
 | Daily: 3-point talent, and box scores for offense/defense RAPM | `nba_talent.py`, `nba_rapm.py`: SportsDataverse play-by-play, cached in `data/raw/possessions/` | GitHub Actions `daily.yml`, and the PC when it runs | used by `site_build.py` for `app/data/threes.json` and `rapm.json` |
 | Daily: clutch ratings (Team Rankings, Clutch) | `nba_clutch.py`: play-by-play from cdn.nba.com, cached in `data/raw/cdn_pbp/` | GitHub Actions `daily.yml`, and the PC when it runs | `app/data/clutch.json` |
+| Daily: box scores for Player Rankings, and past seasons for Team Rankings | `nba_player_history.py` (from `site_build.py`), `team_history.py nba`: SportsDataverse game logs, ESPN's scores before 1996-97 | GitHub Actions `daily.yml`, and the PC when it runs | `app/data/players/`, `app/data/team_seasons.json`, `team_season.json` |
 | Every 30 min: Vegas lines, injury report, scores, predictions | `site_live.py` | GitHub Actions `live.yml` | `site_data/lines.csv`, `site_data/injuries.csv`, `app/data/` |
 
 To refit by hand, run "season-update" from the repo's Actions tab: `check` refits and prints the difference
@@ -177,7 +187,7 @@ uv pip install --python .venv\Scripts\python.exe -r nfl\requirements.txt
 GitHub Actions (`.github/workflows/nfl.yml`) runs the update at about 7:20 a.m. and 6:20 p.m. ET, so
 the PC doesn't need to be on: the pull (finished seasons come from the Actions cache), then
 `nfl.features` (ratings and the injury report for upcoming games), then `nfl.site` (LAMAR's
-predictions -> `app/data/nfl`), then `nfl.awards build` (this season's award ladders), `nfl.history` (Historical Comparison) and `nfl.player_rankings` (Player Rankings), then `.github/commit_data.sh` pushes the data to main so the site
+predictions -> `app/data/nfl`), then `nfl.awards build` (this season's award ladders), `nfl.history` (Historical Comparison) and `nfl.player_rankings` (Player Rankings), `team_history.py nfl` (past seasons of Team Rankings), then `.github/commit_data.sh` pushes the data to main so the site
 republishes. Run it by hand from the repo's Actions tab ("nfl-update", Run workflow). On the PC,
 `python -m nfl.daily` does the same chain, with `nfl.publish` pushing from its own worktree (`.site-publish`).
 Each run re-pulls the current season. nflverse rebuilds play-by-play and stats overnight, and the
@@ -223,17 +233,18 @@ nflverse data is licensed CC-BY 4.0.
 
 The CBB tab's model is also called SHAQ (the NBA method, rebuilt on college games): a linear regression on net rating, roster strength
 (multi-season RAPM with recruiting and class-year priors), home court, strength of schedule, momentum, injuries and Vegas bias.
-Pages: Game Slate, Team Rankings, Player Rankings (RAPM by season since 2010-11, 1 year or multiyear: `cbb/rapm.py`), Game Simulator and
+Pages: Game Slate, Team Rankings, Player Rankings (box scores and RAPM by season since 2010-11 and All Time, 1 year or multiyear: `cbb/rapm.py`), Game Simulator and
 About. Method, tests and limits are in `cbb/MODEL_PLAN.md`. Injury news the list misses goes in `cbb/injury_notes.csv`.
 
 ```powershell
 uv pip install --python .venv\Scripts\python.exe -r cbb\requirements.txt
 .venv\Scripts\python -m cbb.pull        # 400 MB the first time, cached in data/cbb
 .venv\Scripts\python -m cbb.site        # backtest, ratings, injuries -> app/data/cbb
+.venv\Scripts\python team_history.py cbb  # past seasons of Team Rankings
 .venv\Scripts\python -m cbb.live        # only the lines, scores and injuries
 ```
 
-`.github/workflows/cbb.yml` runs the first two every morning from November to April, and `cbb-live.yml` the last one every 30 minutes
+`.github/workflows/cbb.yml` runs the first three every morning from November to April, and `cbb-live.yml` the last one every 30 minutes
 on game days. Data: SportsDataverse (stats.ncaa.org, ESPN; CC BY 4.0), Wikipedia (CC BY-SA 4.0), ESPN's scoreboard and Covers' injury list.
 The Game Simulator uses the same code as the updaters, `app/cbb_model.py`.
 
@@ -247,6 +258,7 @@ Method, tests and limits are in `cfb/MODEL_PLAN.md`. Data: SportsDataverse (Coll
 uv pip install --python .venv\Scripts\python.exe -r cfb\requirements.txt
 .venv\Scripts\python -m cfb.pull        # about 20 seconds for every season
 .venv\Scripts\python -m cfb.site        # ratings and models -> app/data/cfb
+.venv\Scripts\python team_history.py cfb  # past seasons of Team Rankings
 ```
 
 `.github/workflows/cfb.yml` does this every morning from August to January. `cfb-season.yml` (Feb 5) reruns the backtests

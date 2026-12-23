@@ -4,6 +4,9 @@ from functools import lru_cache
 
 from shiny import reactive, render, ui
 
+from team_seasons import ALL, ENOUGH
+
+ROWS = 200           # most players shown in All Time
 POSITIONS = [("QB", "QB"), ("RB", "RB"), ("WR", "WR"), ("TE", "TE"), ("EDGE", "Edge"), ("DT", "Interior DL"), ("LB", "LB"),
              ("CB", "CB"), ("S", "Safety"), ("K", "Kicker")]
 SHARES = [(0.2, "20%"), (0.35, "35%"), (0.5, "50%"), (0.7, "70%")]
@@ -107,10 +110,27 @@ def _load(path, mtime):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+@lru_cache(1)
+def everyone(files):
+    """All Time: every season's players in one list per position. The last season joins once it's most of the way through."""
+    out = {"season": ALL, "charted": 1.0, "now": None, "positions": {p: [] for p, _ in POSITIONS}}
+    for i, (path, mtime) in enumerate(files):
+        d = _load.__wrapped__(path, mtime)
+        if i == len(files) - 1 and d["week"] < ENOUGH["nfl"] + 1:
+            continue
+        if i == len(files) - 1 and d["week"] < 18:
+            out["now"] = d["season"]
+        for p, rows in d["positions"].items():
+            out["positions"][p] += [{**r, "season": d["season"]} for r in rows]
+    return out
+
+
 def register(input, output, folder, tm, badge, headshot):
     position, least, order = reactive.value("QB"), reactive.value(0.35), reactive.value(("score", True))
 
     def load(season):
+        if season == ALL:
+            return everyone(tuple((p, p.stat().st_mtime) for p in sorted(folder.glob("*.json"))))
         path = folder / f"{season}.json"
         return _load(path, path.stat().st_mtime)
 
@@ -147,7 +167,9 @@ def register(input, output, folder, tm, badge, headshot):
             chosen = input.nfl_pl_season() if "nfl_pl_season" in input else None
         return ui.TagList(
             ui.div(ui.div(ui.h1("Player Rankings"),
-                          ui.input_select("nfl_pl_season", "Season", have, selected=chosen if chosen in have else have[0]),
+                          ui.div(ui.input_text("nfl_pl_find", "Find a player or team", placeholder="Name"),
+                                 ui.input_select("nfl_pl_season", "Season", {have[0]: have[0], ALL: "All time", **{s: s for s in have[1:]}},
+                                                 selected=chosen if chosen in have or chosen == ALL else have[0]), class_="rapm-pick"),
                           class_="card-head aw-head"),
                    ui.output_ui("nfl_pl_picks"), class_="card aw-intro"),
             ui.output_ui("nfl_pl_body"))
@@ -164,16 +186,18 @@ def register(input, output, folder, tm, badge, headshot):
     def _body():
         d = load(input.nfl_pl_season())
         pos, (col, desc) = position(), order()
-        everyone = d["positions"][pos]
+        players, ever = d["positions"][pos], d["season"] == ALL
         kicker = pos == "K"
-        rows = [r for r in everyone if (r["reg"] if kicker else r["share"] >= least())]
+        rows = [r for r in players if (r["reg"] if kicker else r["share"] >= least())]
         if not rows:
             return ui.div(ui.p("Nobody has played that much yet.", class_="muted"), class_="card")
         cols = list(rows[0]["s"])
-        value = (lambda r: r["name"]) if col == "name" else (lambda r: r["score"]) if col == "score" or col not in cols else (
+        value = (lambda r: r["name"]) if col == "name" else (lambda r: r["season"]) if col == "season" and ever else (lambda r: r["score"]) if col == "score" or col not in cols else (
             lambda r: r["s"][col][0])
         known = sorted((r for r in rows if value(r) is not None), key=value, reverse=desc)
         rows = known + [r for r in rows if value(r) is None]
+        n, words = len(rows), (input.nfl_pl_find() or "").lower().split()
+        rows = [r for r in rows if all(w in f"{r['name']} {r['team']} {tm(r['team'])['full']} {r.get('season', '')}".lower() for w in words)]
         best = sorted((value(r) for r in known), reverse=col not in LOW_FIRST and col != "name")
         place = {}
         for i, v in enumerate(best, 1):
@@ -189,15 +213,16 @@ def register(input, output, folder, tm, badge, headshot):
             return ui.tags.td(text(v, STATS[k][1]), ui.div(nth(p), class_="zsub") if p is not None and v is not None else None,
                               class_="num", style=shade(p) if v is not None else None)
         body = []
-        for r in rows:
+        for r in rows[:ROWS] if ever else rows:
             pic = ui.tags.img(src=headshot + r["pic"], class_="headshot", alt="", loading="lazy",
                               onerror="this.style.visibility='hidden'") if r["pic"] else ui.div(class_="headshot")
             who = ui.div(pic, ui.div(ui.div(r["name"], class_="pname"),
-                                     ui.div(badge(tm(r["team"]), "xs"), r["team"], class_="aw-team muted")), class_="aw-player")
+                                     ui.div(badge(tm(r["team"]), "xs"), r["team"], ui.span(f"\u00B7 {r['season']}", class_="m-only") if ever else None, class_="aw-team muted")), class_="aw-player")
             body.append(ui.tags.tr(ui.tags.td(str(place.get(value(r), "-")), class_="rank"), ui.tags.td(who),
+                                   ui.tags.td(f"{r['season']}" + ("*" if r["season"] == d["now"] else ""), class_="num") if ever else None,
                                    ui.tags.td(f"{r['score']:.0f}", class_="num strong", style=shade(r["score"])),
                                    *[cell(k, r["s"][k]) for k in cols]))
-        head = ui.tags.tr(ui.tags.th("#", class_="rank"), th("name", "Player", "Sort by name", ""),
+        head = ui.tags.tr(ui.tags.th("#", class_="rank"), th("name", "Player", "Sort by name", ""), th("season", "Season", "Sort by season") if ever else None,
                           th("score", "Score", "Overall score, 0 to 100"), *[th(k, *STATS[k][::2]) for k in cols])
         label = dict(POSITIONS)[pos]
         pool = "kickers with a try every other game or so" if kicker else f"{label} regulars (35% of snaps)"
@@ -221,8 +246,15 @@ def register(input, output, folder, tm, badge, headshot):
                                "year to year." if pos in ("LB", "CB", "S") else "Double teams, and run defense beyond tackles for loss."))]
         if pos in ("QB", "RB", "WR", "TE"):
             notes.append(("Dashes. ", "Next Gen Stats only lists players with enough volume; a missing stat counts as average in the score."))
+        count = None
+        if ever:
+            count = ui.div(
+                ui.p("The score is already measured against the average regular at the position that season, so it compares across years as it is. The percentiles under the stats are that season's too.",
+                     class_="muted"),
+                ui.p(f"{n:,} player-seasons since {min(r['season'] for r in players)}" + (f"; {len(rows):,} match the search" if words else "")
+                     + (f"; showing the first {ROWS}." if len(rows) > ROWS else ".") + (f" * {d['now']} is still going." if d["now"] else ""), class_="muted small"), class_="card-head col")
         return ui.TagList(
-            ui.div(ui.div(ui.tags.table(ui.tags.thead(head), ui.tags.tbody(*body), class_="aw-table pl-table",
+            ui.div(count, ui.div(ui.tags.table(ui.tags.thead(head), ui.tags.tbody(*body), class_="aw-table pl-table",
                                         data_m="Score|" + PHONE[pos]), class_="aw-scroll"), class_="card"),
             ui.div(ui.div(ui.h2("How it works"), class_="card-head col"),
                    *[ui.p(ui.span(a, class_="strong"), b) for a, b in notes],

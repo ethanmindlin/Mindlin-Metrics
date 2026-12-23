@@ -6,7 +6,8 @@
     4. nfl.awards    this season's award ladders
     5. nfl.history   team styles for the Historical Comparison page
     6. nfl.player_rankings   positional rankings
-    7. nfl.publish   commit app/data/nfl and push it to GitHub main (republishes the site)
+    7. team_history  finished seasons for Team Rankings
+    8. nfl.publish   commit app/data/nfl and push it to GitHub main (republishes the site)
 
 Each step runs in its own process; the chain stops at the first failure. The model backtests
 (nfl.models, nfl.simulate) are not rerun here: they are slow and the site refits LAMAR itself.
@@ -24,7 +25,7 @@ from datetime import datetime
 
 from nfl.config import ROOT
 
-STEPS = [["nfl.pull"], ["nfl.features"], ["nfl.site"], ["nfl.awards", "build"], ["nfl.history"], ["nfl.player_rankings"],
+STEPS = [["nfl.pull"], ["nfl.features"], ["nfl.site"], ["nfl.awards", "build"], ["nfl.history"], ["nfl.player_rankings"], ["team_history", "nfl"],
          ["nfl.publish"]]
 NO_WINDOW = 0x08000000   # Windows: don't open a console for the child processes
 

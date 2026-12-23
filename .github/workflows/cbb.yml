@@ -40,5 +40,7 @@ jobs:
         run: python -m cbb.pull
       - name: Build the site data
         run: python -m cbb.site
+      - name: Add finished seasons to Team Rankings
+        run: python team_history.py cbb
       - name: Commit changed data
-        run: bash .github/commit_data.sh "CBB update" "python -m cbb.site" "cbb/recruits.csv"
+        run: bash .github/commit_data.sh "CBB update" "python -m cbb.site && python team_history.py cbb" "cbb/recruits.csv"

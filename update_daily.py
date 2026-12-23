@@ -50,6 +50,7 @@ def main():
         run(PY, "history.py", "build")
         run(PY, "awards.py", "build")
         run(PY, "nba_clutch.py")
+        run(PY, "team_history.py", "nba")
         run("git", "add", "site_data", "app/data")
         if run("git", "diff", "--cached", "--quiet", "--", "site_data", "app/data", check=False) == 0:
             print("no data changes")

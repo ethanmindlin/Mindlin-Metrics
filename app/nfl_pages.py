@@ -15,6 +15,7 @@ from shiny import reactive, render, ui
 
 import history_view
 import nfl_players
+import team_seasons
 
 DATA = Path(__file__).parent / "data" / "nfl"
 MODEL = "LAMAR"
@@ -820,7 +821,14 @@ def register(input, output, session):
                                   onclick=f"Shiny.setInputValue('nfl_rank_view', '{key}', {{priority: 'event'}})")
                         for key, label in RANK_VIEWS], class_="segs rank-views")
 
+    past_picker, past_open, past_page = team_seasons.register(input, output, "nfl", DATA, lambda r, size: badge(tm(r["id"]), size), meta)
+
+    def rank_title():
+        return ui.div(ui.h1("Team Rankings"), past_picker(str(meta()["season"])), class_="rank-title")
+
     def rankings_page():
+        if past_open():
+            return past_page(str(meta()["season"]))
         if rank_view() == "clutch":
             return clutch_page()
         col, desc = rank_sort()
@@ -878,7 +886,7 @@ def register(input, output, session):
                        th("missing", "Injured", "Starters who miss the next game, and the points each adds back to the rating "
                                                 "when he returns. Sort by points missing.")))
         return ui.div(
-            ui.div(ui.h1("Team Rankings"), view_switch(),
+            ui.div(rank_title(), view_switch(),
                    ui.p(f"Ranked by how many points {MODEL} expects a team to beat an average healthy team by on a neutral "
                         "field. Rating is with today's injuries, Healthy with every injured starter back. The number by an "
                         "injured player is his addback: the points his team's rating gains when he returns. It's small for "
@@ -974,7 +982,7 @@ def register(input, output, session):
         by_name = {"team": lambda r: r["full"], "qb": lambda r: r["qb"]}
         return ui.TagList(
             ui.div(
-                ui.div(ui.h1("Team Rankings"), view_switch(),
+                ui.div(rank_title(), view_switch(),
                        ui.p(f"Clutch plays come in the last {win['secs'] // 60} minutes of the 4th quarter, or "
                             f"overtime, with the offense within {win['pts']} points (two scores). Total is the team's EPA "
                             "per play on those plays minus the EPA per play it allows on them. The change is EPA "

@@ -10,7 +10,7 @@ A linear regression of the home margin, for every game between two Division I me
 | `prep.py` | Matches NCAA and ESPN teams and games, follows players across seasons and transfers, builds lineup stints |
 | `players.py`, `chain.py` | Team ratings and player values as known before each game, 2010-11 to now |
 | `models.py` | The regression, Vegas bias, volatility and walk-forward backtest (`results/cbb/backtest.csv`) |
-| `rapm.py` | The Player Rankings page: RAPM for every season, one season or up to three |
+| `rapm.py` | The Player Rankings page: box scores and RAPM for every season, one season or up to three |
 | `site.py`, `live.py` | Data for the pages: daily, and every 30 minutes for lines, scores and injuries |
 | `app/cbb_model.py` | The prediction itself, shared by the updaters and the Game Simulator |
 

@@ -48,5 +48,7 @@ jobs:
         run: python -m nfl.history
       - name: Build the player rankings
         run: python -m nfl.player_rankings
+      - name: Add finished seasons to Team Rankings
+        run: python team_history.py nfl
       - name: Commit changed data
-        run: bash .github/commit_data.sh "NFL data update" "python -m nfl.site && python -m nfl.awards build && python -m nfl.history && python -m nfl.player_rankings"
+        run: bash .github/commit_data.sh "NFL data update" "python -m nfl.site && python -m nfl.awards build && python -m nfl.history && python -m nfl.player_rankings && python team_history.py nfl"

@@ -105,10 +105,10 @@ def scrimmage(p):
                           w=pl.when(pl.col("wp_before").is_between(0.1, 0.9)).then(1.0).otherwise(GARBAGE_W)))
 
 
-def team_game_stats():
+def team_game_stats(files=None):
     """(game_id, off team id) -> weighted pass and run EPA per play and success rate; games with 40+ plays a side."""
     out = []
-    for f in sorted((RAW / "pbp").glob("*.parquet")):
+    for f in files or sorted((RAW / "pbp").glob("*.parquet")):
         p = scrimmage(pl.read_parquet(f))
         w = pl.col("w")
 

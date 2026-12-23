@@ -83,6 +83,7 @@ def refit(current):
     run("awards.py", "build")
     run("nba_clutch.py")
     run("nba_player_history.py")    # the finished season joins Player Rankings
+    run("team_history.py", "nba")   # and Team Rankings
 
 
 def committed(path):

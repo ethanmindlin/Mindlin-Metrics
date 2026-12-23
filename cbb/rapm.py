@@ -28,6 +28,8 @@ PENALTY = 3000.0         # possessions pulling each side of a player toward his 
 TEAM_K = 200.0           # possessions pulling a team's offense and defense toward average
 # conferences ESPN's schedules leave unnamed in 2010-11 to 2012-13
 UNNAMED = {6: "Big South", 20: "OVC", 25: "Southland"}
+# box-score totals in the file. Games count every opponent, so the averages match the official ones; RAPM uses only games between Division I teams
+TOTALS = ["mins", "pts", "orb", "drb", "ast", "stl", "blk", "tov", "fgm", "fga", "tpm", "tpa", "ftm", "fta"]
 LEAST = {"one": 150, "multi": 300}     # possessions on offense to be in the file
 
 
@@ -147,6 +149,21 @@ def test(years=(2014, 2018, 2022, 2026), pens=(1000, 2000, 3000, 5000, 8000, 150
     return pl.DataFrame(rows)
 
 
+def box_totals(y):
+    """{pid: [games, then TOTALS]} for one season."""
+    ro = pl.read_parquet(PROCESSED / "players.parquet").filter(pl.col("season") == y)
+    pid = dict(zip(zip(ro["team"], ro["player"]), ro["pid"]))
+    b = pl.read_parquet(RAW / f"player_box_{y}.parquet", columns=["contest_id", "team", "player", *TOTALS]).unique(["contest_id", "team", "player"])
+    b = b.with_columns(pl.col(TOTALS).fill_nan(0).fill_null(0)).filter(pl.sum_horizontal(TOTALS) > 0)
+    b = b.group_by("team", "player").agg(pl.len().alias("g"), pl.col(TOTALS).sum())
+    out = {}
+    for t, n, *v in b.iter_rows():
+        if (t, n) in pid:
+            p = pid[t, n]
+            out[p] = [a + c for a, c in zip(out[p], v)] if p in out else v
+    return out
+
+
 def build(y):
     """Writes one season's leaderboard."""
     from cbb.site import names, r
@@ -163,6 +180,11 @@ def build(y):
         return {} if d is None else {p: [g, round(n), *(round(v, 2) for v in (o, e, o + e, bo + be))] for p, g, n, o, e, bo, be in
                                      d.filter(pl.col("poss") >= least).select("pid", "games", "poss", "off", "def", "box_off", "box_def").iter_rows()}
     a, b = table(one, LEAST["one"]), table(multi, LEAST["multi"])
+    boxes = [box_totals(k) for k in range(max(FIRST, y - BACK), y + 1)]
+
+    def stats(p, seasons):
+        have = [b[p] for b in seasons if p in b]
+        return [round(sum(v)) for v in zip(*have)] if have else None
     info, conf = names(y)
     conf = {**UNNAMED, **conf}
     rows, used = [], set()
@@ -171,20 +193,21 @@ def build(y):
         if p in who and (p in a or p in b):
             t = int(s.teams[int(box_t[i, 0])])
             used.add(t)
-            rows.append([p, who[p][0], t, (who[p][1] or "").replace("---", ""), who[p][2] or "", a.get(p), b.get(p)])
+            rows.append([p, who[p][0], t, (who[p][1] or "").replace("---", ""), who[p][2] or "", a.get(p), b.get(p), stats(p, boxes[-1:]) if p in a else None, stats(p, boxes) if p in b else None])
     rows.sort(key=lambda x: -((x[5] or x[6])[4]))
     teams = {str(t): [info[t][k] for k in ("name", "abbr", "color", "color2", "logo")] + [conf.get(info[t]["conf_id"]) or "Independent"] for t in sorted(used) if t in info}
     OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / f"{y}.json").write_text(json.dumps({"season": y, "years": len(ds), "span": ["games", "poss", "off", "def", "rapm", "box"], "teams": teams, "players": rows},
+    (OUT / f"{y}.json").write_text(json.dumps({"season": y, "years": len(ds), "span": ["games", "poss", "off", "def", "rapm", "box"], "stats": ["g", *TOTALS], "teams": teams, "players": rows},
                                               separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
     print(f"RAPM {y}: {len(a)} players with one season, {len(b)} with up to {BACK + 1}; {len(teams)} teams")
 
 
 def main(now=None):
-    """This season, and any finished season whose file is missing."""
+    """This season, and any finished season whose file is missing or has no box scores."""
     now = now or current_season()
     for y in range(FIRST, now + 1):
-        if y == now or not (OUT / f"{y}.json").exists():
+        f = OUT / f"{y}.json"
+        if y == now or not f.exists() or "stats" not in json.loads(f.read_text(encoding="utf-8")):
             build(y)
 
 
