@@ -13,7 +13,9 @@ from pathlib import Path
 
 from shiny import App, reactive, render, ui
 
+import history_view
 import nfl_pages
+from history_view import fmt_stat
 
 HERE = Path(__file__).parent
 DATA = HERE / "data"
@@ -438,106 +440,6 @@ def simulate(home, away, neutral, b2b_h, b2b_a, out_h, out_a, coef, nl):
         ("Late-season standings", "", "", standings),
     ]
     return sum(r[3] for r in rows), rows
-
-
-# --------------------------------------------------------------------- historical comparison
-HIST_MODES = {"overall": "Overall", "style": "Play style", "success": "Success", "custom": "Custom stats"}
-
-
-def fmt_stat(v, fmt):
-    if v is None:
-        return "-"
-    if fmt == "pct":
-        return f"{v * 100:.1f}%" if v < 1.5 else f"{v:.1f}%"
-    if fmt == "height":
-        ft, inch = divmod(v, 12)
-        return f"{int(ft)}' {inch:.1f}\""
-    if fmt == "+1":
-        return f"{v:+.1f}"
-    return f"{v:.1f}"
-
-
-def hist_distance(a, b, mode, style, custom):
-    """Gap between two team-seasons in season standard deviations: the root-mean-square difference
-    of their standardized stats. Overall gives play style and success equal weight."""
-    def rms(keys):
-        return math.sqrt(sum((a["z"][k] - b["z"][k]) ** 2 for k in keys) / len(keys)) if keys else 0.0
-    if mode == "style":
-        return rms(style)
-    if mode == "success":
-        return rms(["net"])
-    if mode == "custom":
-        return rms(custom)
-    return math.sqrt((rms(style) ** 2 + rms(["net"]) ** 2) / 2)
-
-
-def hist_map_svg(h, sel, near, xkey):
-    """Every team-season by one chosen stat (x) and net rating (y), both standardized within the
-    season; the selected team as its logo, its closest matches in blue. Clicking a dot selects it."""
-    W, H, L, R, T, B = 760, 440, 46, 16, 16, 52
-    teams = h["teams"]
-    meta_ = {st["key"]: st for st in h["stats"]}[xkey]
-    sdist = {t["key"]: t["z"][xkey] for t in teams}
-    xlo = max(-4, math.floor(min(sdist.values())))
-    xhi = min(4, math.ceil(max(sdist.values())))
-    ylo, yhi = -3.5, 3.5
-    pw, ph = W - L - R, H - T - B
-    def px(v):
-        return L + (max(xlo, min(xhi, v)) - xlo) / (xhi - xlo) * pw
-    def py(v):
-        return T + ph * (1 - (max(ylo, min(yhi, v)) - ylo) / (yhi - ylo))
-    def tip(t):
-        return (f'{t["season"]} {t["name"]}, {t["w"]}-{t["l"]}, net rating {t["raw"]["net"]:+.1f}, '
-                f'{meta_["label"].lower()} {fmt_stat(t["raw"][xkey], meta_["fmt"])}')
-    parts = [f'<svg viewBox="0 0 {W} {H}" class="chart hmap" role="img" aria-label="Map of every team-season '
-             'by play style and success" onclick="const k=event.target.dataset.k;'
-             'if(k)Shiny.setInputValue(\'hist_pick\',k,{priority:\'event\'})">']
-    for v in range(-3, 4):
-        parts.append(f'<line x1="{L}" x2="{W - R}" y1="{py(v):.1f}" y2="{py(v):.1f}" class="grid{" zero" if v == 0 else ""}"/>'
-                     f'<text x="{L - 6}" y="{py(v) + 4:.1f}" class="axis" text-anchor="end">{v:+d}</text>'
-                     .replace(">+0<", ">0<"))
-    for v in range(xlo, xhi + 1):
-        parts.append(f'<line x1="{px(v):.1f}" x2="{px(v):.1f}" y1="{T}" y2="{H - B}" class="grid{" zero" if v == 0 else ""}"/>'
-                     f'<text x="{px(v):.1f}" y="{H - B + 16}" class="axis" text-anchor="middle">{v:+d}</text>'
-                     .replace(">+0<", ">0<"))
-    near_keys = {t["key"] for t, _ in near}
-    for t in teams:
-        if t["key"] in near_keys or t["key"] == sel["key"]:
-            continue
-        parts.append(f'<circle cx="{px(sdist[t["key"]]):.1f}" cy="{py(t["y"]):.1f}" r="3" class="hd" '
-                     f'data-k="{t["key"]}"><title>{tip(t)}</title></circle>')
-    sx, sy = px(sdist[sel["key"]]), py(sel["y"])
-    taken = [(sx - 17, sy - 17, sx + 17, sy + 17)]   # the logo, the blue dots, then each placed label
-    taken += [(px(sdist[t["key"]]) - 6, py(t["y"]) - 6, px(sdist[t["key"]]) + 6, py(t["y"]) + 6) for t, _ in near]
-    labels = []
-    for i, (t, d) in enumerate(near):
-        x, y = px(sdist[t["key"]]), py(t["y"])
-        parts.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="5.5" class="hd near" data-k="{t["key"]}">'
-                     f'<title>#{i + 1}: {tip(t)}, distance {d:.2f}</title></circle>')
-        if i >= 6:
-            continue
-        txt = f'{t["abbr"]} {t["season"][2:4]}-{t["season"][5:]}'
-        w, hgt = 7.4 * len(txt) + 4, 13
-        for bx, by, anchor in ((x + 8, y - 6, "start"), (x - 8 - w, y - 6, "end"), (x - w / 2, y - 22, "middle"),
-                               (x - w / 2, y + 9, "middle")):
-            box = (bx, by, bx + w, by + hgt)
-            if L <= bx and bx + w <= W - R and all(box[2] < o[0] or box[0] > o[2] or box[3] < o[1] or box[1] > o[3]
-                                                     for o in taken):
-                taken.append(box)
-                tx = {"start": bx, "end": bx + w, "middle": bx + w / 2}[anchor]
-                labels.append(f'<text x="{tx:.1f}" y="{by + 10:.1f}" class="hd-lbl" text-anchor="{anchor}">{txt}</text>')
-                break
-    parts += labels
-    x, y = sx, sy
-    parts.append(f'<image href="{LOGO_URL.format(id=sel["team_id"])}" x="{x - 15:.1f}" y="{y - 15:.1f}" '
-                 f'width="30" height="30"><title>{tip(sel)}</title></image>')
-    parts.append(f'<text x="{L}" y="{H - 8}" class="axis-title">\u2190 lower</text>'
-                 f'<text x="{W - R}" y="{H - 8}" class="axis-title" text-anchor="end">higher \u2192</text>'
-                 f'<text x="{L + pw / 2:.1f}" y="{H - 8}" class="axis-title" text-anchor="middle">'
-                 f'{meta_["label"]} vs. its season (SD)</text>'
-                 f'<text x="14" y="{T + ph / 2:.1f}" class="axis-title" text-anchor="middle" '
-                 f'transform="rotate(-90 14 {T + ph / 2:.1f})">Success: net rating vs. its season (SD)</text></svg>')
-    return ui.HTML("".join(parts))
 
 
 # Award Leaders: (key, title, stat columns). A column is (row key, label, format, tooltip).
@@ -1601,190 +1503,21 @@ def server(input, output, session):
         return ui.TagList(*cards)
 
     # ---------------------------------------------------------------- historical comparison
-    hist_key = reactive.value(None)
-    hist_open = reactive.value(None)
-    hist_sort = reactive.value("distance")   # "distance" or a stat key: closest in that stat first
+    def top_team():
+        return min(rankings(), key=lambda r: r["rank"])["id"]
 
-    @reactive.effect
-    @reactive.event(input.hist_sort)
-    def _hist_sort():
-        hist_sort.set(input.hist_sort())
+    def history_players(t):
+        players = hist_rosters().get(t["key"], [])
+        if not players:
+            return None
+        return ("Player", "GP", "MIN", "PTS", "REB", "AST"), [
+            (n, gp, f"{mp:.1f}", f"{pt:.1f}", f"{rb:.1f}", f"{a_:.1f}") for n, gp, mp, pt, rb, a_ in players]
 
-    @reactive.effect
-    @reactive.event(input.hist_expand)
-    def _hist_expand():
-        k = input.hist_expand()
-        hist_open.set(None if hist_open() == k else k)
-
-    def hist_sel():
-        h = hist()
-        k = hist_key()
-        if k not in h["by_key"]:
-            top = min(rankings(), key=lambda r: r["rank"])
-            k = f'{h["current_season"]}|{top["id"]}'
-            if k not in h["by_key"]:
-                k = h["teams"][-1]["key"]
-        return h["by_key"][k]
-
-    def season_teams(season):
-        return {str(t["team_id"]): t["name"] for t in sorted(hist()["teams"], key=lambda t: t["name"])
-                if t["season"] == season}
-
-    def history_page():
-        h = hist()
-        with reactive.isolate():   # picking a team updates the inputs, not the whole page (keeps the x-axis)
-            sel = hist_sel()
-        cur = h["current_season"]
-        seasons = {s_: (f"{s_} (so far)" if s_ == cur else s_) for s_ in h["seasons"]}
-        stats = {st["key"]: st["label"] for st in h["stats"]}
-        style = [st["key"] for st in h["stats"] if st["group"] == "style"]
-        return ui.TagList(
-            ui.div(
-                ui.div(ui.h1("Historical Comparison"), class_="card-head col"),
-                ui.div(
-                    ui.input_select("hist_season", "Season", seasons, selected=sel["season"]),
-                    ui.input_select("hist_team", "Team", season_teams(sel["season"]), selected=str(sel["team_id"])),
-                    ui.input_radio_buttons("hist_mode", "Compare by", HIST_MODES, selected="overall", inline=True),
-                    class_="sim-pick hist-pick"),
-                ui.panel_conditional(
-                    "input.hist_mode === 'custom'",
-                    ui.input_checkbox_group("hist_stats", "Stats to compare", stats, selected=style, inline=True)),
-                class_="card"),
-            ui.div(
-                ui.div(ui.h2("Every team since 1996-97"),
-                       ui.input_select("hist_x", "X-axis", {st["key"]: st["label"] for st in h["stats"]
-                                                            if st["key"] != "net"}, selected="three"),
-                       class_="card-head hist-map-head"),
-                ui.output_ui("hist_map"),
-                class_="card"),
-            ui.div(ui.output_ui("hist_table"), class_="card"),
-        )
-
-    @reactive.effect
-    @reactive.event(input.hist_season)
-    def _hist_season():
-        season = input.hist_season()
-        teams = season_teams(season)
-        prev = hist_key() or f"|{hist_sel()['team_id']}"
-        tid = prev.split("|")[1]
-        if tid not in teams:
-            tid = next(iter(teams))
-        hist_key.set(f"{season}|{tid}")
-        ui.update_select("hist_team", choices=teams, selected=tid)
-
-    @reactive.effect
-    @reactive.event(input.hist_team)
-    def _hist_team():
-        k = f"{input.hist_season()}|{input.hist_team()}"
-        if k in hist()["by_key"]:
-            hist_key.set(k)
-
-    @reactive.effect
-    @reactive.event(input.hist_pick)
-    def _hist_pick():
-        k = input.hist_pick()
-        if k not in hist()["by_key"]:
-            return
-        hist_key.set(k)
-        season, tid = k.split("|")
-        ui.update_select("hist_season", selected=season)
-        ui.update_select("hist_team", choices=season_teams(season), selected=tid)
-
-    def hist_neighbors(n=15):
-        h = hist()
-        sel = hist_sel()
-        style = [st["key"] for st in h["stats"] if st["group"] == "style"]
-        mode = (input.hist_mode() if "hist_mode" in input else None) or "overall"
-        custom = list(input.hist_stats() or []) if "hist_stats" in input else style
-        if mode == "custom" and not custom:
-            custom = style
-        ranked = sorted(((t, hist_distance(sel, t, mode, style, custom)) for t in h["teams"] if t["key"] != sel["key"]),
-                        key=lambda td: td[1])
-        if mode == "overall":
-            cols = style + ["net"]
-        elif mode == "style":
-            cols = style
-        elif mode == "success":
-            cols = ["net", "win_pct", "ortg", "drtg"]
-        else:
-            cols = custom
-        return sel, ranked[:n], mode, cols
-
-    @render.ui
-    def hist_map():
-        h = hist()
-        sel, near, mode, _ = hist_neighbors(10)
-        xkey = (input.hist_x() if "hist_x" in input else None) or "three"
-        return ui.TagList(
-            ui.div(ui.span(ui.span(class_="sw hd-key-near"), f"10 most similar ({HIST_MODES[mode].lower()})",
-                           class_="key"),
-                   ui.span(ui.span(class_="sw hd-key"), "Other teams (click to select)", class_="key"),
-                   class_="legend"),
-            hist_map_svg(h, sel, near, xkey),
-            ui.p("Both axes are standardized within each season, so teams are placed by where they stood in "
-                 "their league, not by raw numbers that drift by era.", class_="muted"))
-
-    @render.ui
-    def hist_table():
-        h = hist()
-        sel, near, mode, cols = hist_neighbors(15)
-        sort = hist_sort() if hist_sort() in cols else "distance"
-        if sort != "distance":
-            near = sorted(near, key=lambda td: (abs(td[0]["z"][sort] - sel["z"][sort]), td[1]))
-        meta_ = {st["key"]: st for st in h["stats"]}
-        ros = hist_rosters()
-        opened = hist_open()
-        def roster_row(t):
-            players = ros.get(t["key"], [])
-            body = [ui.tags.tr(ui.tags.td(n, class_="pname"), ui.tags.td(gp), ui.tags.td(f"{mp:.1f}"),
-                               ui.tags.td(f"{pt:.1f}"), ui.tags.td(f"{rb:.1f}"), ui.tags.td(f"{a_:.1f}"))
-                    for n, gp, mp, pt, rb, a_ in players]
-            mini = ui.tags.table(ui.tags.thead(ui.tags.tr(*[ui.tags.th(x) for x in
-                                                            ("Player", "GP", "MIN", "PTS", "REB", "AST")])),
-                                 ui.tags.tbody(*body), class_="roster-mini") if body else ui.p("No roster data.",
-                                                                                               class_="muted")
-            return ui.tags.tr(ui.tags.td(mini, colspan=str(4 + len(cols))), class_="roster-row")
-        def row(t, rank, d, cls=None):
-            mark = "*" * t.get("stars", 0)
-            star = (ui.span(mark, class_="po-star", title={1: "Reached the conference finals",
-                                                           2: "Reached the NBA Finals",
-                                                           3: "Won the NBA Finals"}[len(mark)])
-                    if mark else None)
-            caret = "\u25be" if opened == t["key"] else "\u25b8"
-            cells = [ui.tags.td(rank, class_="num rank"),
-                     ui.tags.td(ui.div(ui.span(caret, class_="caret"), badge({"id": t["team_id"], "abbr": t["abbr"]}, "sm"),
-                                       ui.div(ui.div(t["name"], star, class_="strong"),
-                                              ui.div(t["season"] + (" (so far)" if t["season"] == h["current_season"] else ""),
-                                                     class_="muted")),
-                                       class_="th-team")),
-                     ui.tags.td(f'{t["w"]}-{t["l"]}', class_="num"),
-                     ui.tags.td("-" if d is None else f"{d:.2f}", class_="num strong")]
-            for k in cols:
-                z = t["z"][k]
-                cells.append(ui.tags.td(fmt_stat(t["raw"][k], meta_[k]["fmt"]),
-                                        ui.div(f"{z:+.1f} SD", class_="zsub"), class_="num",
-                                        title=f"{z:+.2f} standard deviations from the {t['season']} average"))
-            tr = ui.tags.tr(*cells, class_=" ".join(c for c in (cls, "clickable") if c),
-                            onclick=f"Shiny.setInputValue('hist_expand', '{t['key']}', {{priority: 'event'}})",
-                            title="Show roster")
-            return [tr, roster_row(t)] if opened == t["key"] else [tr]
-        def sort_th(key, label, tip):
-            on = sort == key
-            return ui.tags.th(label, ui.span(" \u25b2" if on else "", class_="sort-arrow"),
-                              class_="sortable" + (" sorted" if on else ""), title=tip,
-                              onclick=f"Shiny.setInputValue('hist_sort', '{key}', {{priority: 'event'}})")
-        head = ui.tags.tr(ui.tags.th("#"), ui.tags.th("Team"), ui.tags.th("Record"),
-                          sort_th("distance", "Distance", "Sort by overall distance (average gap per stat, in "
-                                                          "season standard deviations)"),
-                          *[sort_th(k, meta_[k]["label"], f"{meta_[k]['desc']} Click to sort by the closest "
-                                                          "to the selected team in this stat.") for k in cols])
-        return ui.TagList(
-            ui.div(ui.h2(f"Most similar to the {sel['season']} {sel['name']}"), class_="card-head col"),
-            ui.div(ui.tags.table(ui.tags.thead(head),
-                                 ui.tags.tbody(*row(sel, "", None, "sel-row"),
-                                               *[r for i, (t, d) in enumerate(near) for r in row(t, i + 1, d)]),
-                                 class_="hist-table"),
-                   class_="table-scroll"))
+    history_page = history_view.register(input, output, "hist", hist, top_team, history_players, {
+        "since": "1996-97", "x": "three", "success_cols": ["net", "win_pct", "ortg", "drtg"], "net": "net rating",
+        "logo": lambda t: LOGO_URL.format(id=t["team_id"]), "badge": lambda t: badge({"id": t["team_id"], "abbr": t["abbr"]}, "sm"),
+        "short": lambda t: f'{t["abbr"]} {t["season"][2:4]}-{t["season"][5:]}',
+        "stars": {1: "Reached the conference finals", 2: "Reached the NBA Finals", 3: "Won the NBA Finals"}})
 
     # ---------------------------------------------------------------- game simulator
     sim_reset = reactive.value(0)

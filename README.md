@@ -170,7 +170,7 @@ uv pip install --python .venv\Scripts\python.exe -r nfl\requirements.txt
 GitHub Actions (`.github/workflows/nfl.yml`) runs the update at about 7:20 a.m. and 6:20 p.m. ET, so
 the PC doesn't need to be on: the pull (finished seasons come from the Actions cache), then
 `nfl.features` (ratings and the injury report for upcoming games), then `nfl.site` (LAMAR's
-predictions -> `app/data/nfl`), then `nfl.awards build` (this season's award ladders), then `.github/commit_data.sh` pushes the data to main so the site
+predictions -> `app/data/nfl`), then `nfl.awards build` (this season's award ladders) and `nfl.history` (Historical Comparison), then `.github/commit_data.sh` pushes the data to main so the site
 republishes. Run it by hand from the repo's Actions tab ("nfl-update", Run workflow). On the PC,
 `python -m nfl.daily` does the same chain, with `nfl.publish` pushing from its own worktree (`.site-publish`).
 Each run re-pulls the current season. nflverse rebuilds play-by-play and stats overnight, and the
@@ -198,5 +198,10 @@ over that season's candidates, on position dummies, EPA per play, box-score stat
 `nfl/award_data.py` (player-seasons since 1999, cached in `data/nfl/raw/award_stats/`). It is fit to the AP winners in
 `site_data/nfl_award_winners.csv`; each past season is predicted by a model that never saw it. The February
 refit reads the new winners and All-Pro defenders (`site_data/nfl_all_pros.csv`, an input for DPOY) from Wikipedia; if it can't, it says so and they need adding to those files by hand.
+
+`nfl/history.py` is the NFL Historical Comparison page: every team since 2006 (the first season with throw distance) by run,
+short-pass and deep-pass share, fourth-down go-for-it rate, pace, blitz rate (from 2016), offense/defense lean and net EPA per
+play, each standardized within its season. Finished seasons are kept in `site_data/nfl_history_seasons.csv`; when a new season
+starts, the last one is added on its own. `app/history_view.py` is the page itself, shared with the NBA tab.
 
 nflverse data is licensed CC-BY 4.0.

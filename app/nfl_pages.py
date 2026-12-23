@@ -1,4 +1,4 @@
-"""The NFL tab: Game Slate, Team Rankings, Award Leaders, Game Simulator and About, in the NBA tab's style.
+"""The NFL tab: Game Slate, Team Rankings, Award Leaders, Game Simulator, Historical Comparison and About, in the NBA tab's style.
 
 Reads app/data/nfl/*.json, written by nfl/site.py (awards: nfl/awards.py). LAMAR's margin is a regression; its win
 probability blends a logistic regression with a drive-by-drive simulation whose margins are
@@ -13,9 +13,12 @@ from pathlib import Path
 
 from shiny import reactive, render, ui
 
+import history_view
+
 DATA = Path(__file__).parent / "data" / "nfl"
 MODEL = "LAMAR"
-PAGES = [("games", "Game Slate"), ("rankings", "Team Rankings"), ("awards", "Award Leaders"), ("sim", "Game Simulator"), ("about", "About")]
+PAGES = [("games", "Game Slate"), ("rankings", "Team Rankings"), ("awards", "Award Leaders"), ("sim", "Game Simulator"),
+         ("history", "Historical Comparison"), ("about", "About")]
 RANK_VIEWS = [("ratings", "Power ratings"), ("clutch", "Clutch")]
 ROUND_NAMES = {"WC": "Wild Card", "DIV": "Divisional", "CON": "Conference", "SB": "Super Bowl"}
 REST = {"7": "Normal week (7 days)", "4": "Short week (Thursday, 4 days)", "6": "Monday night last week (6 days)",
@@ -494,7 +497,8 @@ def register(input, output, session):
                         for key, label in PAGES], class_="tabs")
 
     def page():
-        return {"games": games_page, "rankings": rankings_page, "awards": awards_page, "sim": sim_page, "about": about_page}[current_page()]()
+        return {"games": games_page, "rankings": rankings_page, "awards": awards_page, "sim": sim_page, "history": history_page,
+                "about": about_page}[current_page()]()
 
     def updated():
         t = datetime.fromisoformat(meta()["updated_at"])
@@ -968,6 +972,35 @@ def register(input, output, session):
                 sort_table("qb", c["qbs"], qcols, [("", 2), (f"Career, decayed {c['decay']}", 4), ("This season", 2)], by_name,
                            "|".join(f"Career, decayed {c['decay']}/{k}" for k in ("Clutch", "Other", "Change"))),
                 class_="card"))
+
+    # ---------------------------------------------------------------- historical comparison
+    history_file, history_rosters = reader("history.json", 600), reader("history_players.json", 600)
+
+    @reactive.calc
+    def history():
+        h = history_file()
+        return {**h, "by_key": {t["key"]: t for t in h["teams"]}}
+
+    def history_players(t):
+        rows = history_rosters().get(t["key"])
+        return (("Player", "POS", "G", "Season"), rows) if rows else None
+
+    history_view_page = history_view.register(
+        input, output, "nfl_hist", history, lambda: max(teams().values(), key=lambda t: t["net"])["abbr"], history_players, {
+            "since": "2006", "x": "run", "success_cols": ["net", "off", "def", "win_pct", "diff"], "net": "net EPA per play",
+            "logo": lambda t: tm(t["team_id"]).get("logo") or "", "badge": lambda t: badge(tm(t["team_id"]), "sm"),
+            "short": lambda t: f"{t['abbr']} {t['season']}",
+            "stars": {1: "Reached the conference championship", 2: "Reached the Super Bowl", 3: "Won the Super Bowl"},
+            "note": " Blitz rate is recorded from 2016; teams before that are compared on the other stats."})
+
+    def history_page():
+        used = [st for st in history()["stats"] if st["group"] in ("style", "success")]
+        return ui.TagList(history_view_page(), ui.div(
+            ui.div(ui.h2("What's compared"), class_="card-head col"),
+            ui.p("Distance is the typical gap between two teams across these stats, in standard deviations from each "
+                 "team's own season. Overall counts play style and success equally. Regular season only; stars mark playoff "
+                 "runs (* conference championship, ** Super Bowl, *** won it)."),
+            *[ui.p(ui.span(f"{st['label']}. ", class_="strong"), st["desc"]) for st in used], class_="card about"))
 
     # ---------------------------------------------------------------- game simulator
     def sim_page():
