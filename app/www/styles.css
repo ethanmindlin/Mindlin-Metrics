@@ -340,6 +340,12 @@ table.hist-table .sort-arrow { font-size: 9px; }
 .rank-table th.stat, .rank-table td.stat { text-align: right; white-space: nowrap; }
 .rank-table th.stat.first, .rank-table td.stat.first { padding-left: 18px; }
 .rank-table .out-list { gap: 2px 12px; }
+/* NFL player rankings: name stays put while the stats scroll */
+.pl-table th, .pl-table td { padding-left: 6px; padding-right: 6px; }
+.pl-table .aw-player { min-width: 170px; }
+@media (min-width: 601px) {
+  .pl-table th:nth-child(2), .pl-table td:nth-child(2) { position: sticky; left: 0; background: #fff; z-index: 1; }
+}
 /* award leaders */
 .aw-head { align-items: flex-end; }
 .aw-head .form-group { margin: 0; min-width: 170px; }

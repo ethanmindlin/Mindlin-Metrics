@@ -1,4 +1,4 @@
-"""The NFL tab: Game Slate, Team Rankings, Award Leaders, Game Simulator, Historical Comparison and About, in the NBA tab's style.
+"""The NFL tab: Game Slate, Team Rankings, Player Rankings, Award Leaders, Game Simulator, Historical Comparison and About, in the NBA tab's style.
 
 Reads app/data/nfl/*.json, written by nfl/site.py (awards: nfl/awards.py). LAMAR's margin is a regression; its win
 probability blends a logistic regression with a drive-by-drive simulation whose margins are
@@ -14,11 +14,12 @@ from pathlib import Path
 from shiny import reactive, render, ui
 
 import history_view
+import nfl_players
 
 DATA = Path(__file__).parent / "data" / "nfl"
 MODEL = "LAMAR"
-PAGES = [("games", "Game Slate"), ("rankings", "Team Rankings"), ("awards", "Award Leaders"), ("sim", "Game Simulator"),
-         ("history", "Historical Comparison"), ("about", "About")]
+PAGES = [("games", "Game Slate"), ("rankings", "Team Rankings"), ("players", "Player Rankings"),
+         ("awards", "Award Leaders"), ("sim", "Game Simulator"), ("history", "Historical Comparison"), ("about", "About")]
 RANK_VIEWS = [("ratings", "Power ratings"), ("clutch", "Clutch")]
 ROUND_NAMES = {"WC": "Wild Card", "DIV": "Divisional", "CON": "Conference", "SB": "Super Bowl"}
 REST = {"7": "Normal week (7 days)", "4": "Short week (Thursday, 4 days)", "6": "Monday night last week (6 days)",
@@ -497,7 +498,7 @@ def register(input, output, session):
                         for key, label in PAGES], class_="tabs")
 
     def page():
-        return {"games": games_page, "rankings": rankings_page, "awards": awards_page, "sim": sim_page, "history": history_page,
+        return {"games": games_page, "rankings": rankings_page, "players": players_page, "awards": awards_page, "sim": sim_page, "history": history_page,
                 "about": about_page}[current_page()]()
 
     def updated():
@@ -506,6 +507,9 @@ def register(input, output, session):
 
     def tm(abbr):
         return teams()[abbr]
+
+    # ---------------------------------------------------------------- player rankings (nfl_players.py)
+    players_page = nfl_players.register(input, output, DATA / "players", tm, badge, HEADSHOT)
 
     # ---------------------------------------------------------------- award leaders
     @reactive.effect

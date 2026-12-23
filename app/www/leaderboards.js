@@ -82,7 +82,7 @@
         grid.append(h);
       }
       const item = document.createElement('div'), k = document.createElement('div'), v = document.createElement('div');
-      if (cell.querySelector('.out-list, .qb-name') || cell.textContent.length > 14) item.className = 'm-wide';
+      if (cell.querySelector('.out-list, .qb-name') || (!cell.querySelector('.zsub') && cell.textContent.length > 14)) item.className = 'm-wide';
       k.className = 'm-k';
       k.textContent = cols[i].label;
       v.className = 'm-v';

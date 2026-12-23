@@ -170,7 +170,7 @@ uv pip install --python .venv\Scripts\python.exe -r nfl\requirements.txt
 GitHub Actions (`.github/workflows/nfl.yml`) runs the update at about 7:20 a.m. and 6:20 p.m. ET, so
 the PC doesn't need to be on: the pull (finished seasons come from the Actions cache), then
 `nfl.features` (ratings and the injury report for upcoming games), then `nfl.site` (LAMAR's
-predictions -> `app/data/nfl`), then `nfl.awards build` (this season's award ladders) and `nfl.history` (Historical Comparison), then `.github/commit_data.sh` pushes the data to main so the site
+predictions -> `app/data/nfl`), then `nfl.awards build` (this season's award ladders) `nfl.history` (Historical Comparison) and `nfl.player_rankings` (Player Rankings), then `.github/commit_data.sh` pushes the data to main so the site
 republishes. Run it by hand from the repo's Actions tab ("nfl-update", Run workflow). On the PC,
 `python -m nfl.daily` does the same chain, with `nfl.publish` pushing from its own worktree (`.site-publish`).
 Each run re-pulls the current season. nflverse rebuilds play-by-play and stats overnight, and the
@@ -203,5 +203,11 @@ refit reads the new winners and All-Pro defenders (`site_data/nfl_all_pros.csv`,
 short-pass and deep-pass share, fourth-down go-for-it rate, pace, blitz rate (from 2016), offense/defense lean and net EPA per
 play, each standardized within its season. Finished seasons are kept in `site_data/nfl_history_seasons.csv`; when a new season
 starts, the last one is added on its own. `app/history_view.py` is the page itself, shared with the NBA tab.
+
+`nfl/player_rankings.py` is the NFL Player Rankings page: every position but the offensive line since 2018, from play-by-play,
+Next Gen Stats, PFR charting and snap counts, a file per season in `app/data/nfl/players/`. Pass-rush, route and coverage snaps
+aren't published in-season, so rates use a player's snaps times the game's dropback share (against 2025's participation data, the
+pressure and yardage rates correlate at 0.95 or better). Each stat in the score is shrunk by its own reliability;
+`python -m nfl.player_rankings reliability` measures it, and `all` rebuilds past seasons. The page is `app/nfl_players.py`.
 
 nflverse data is licensed CC-BY 4.0.
