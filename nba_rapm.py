@@ -35,7 +35,7 @@ FILES = {"possessions": "nba_stats_possessions/nba_possessions_{}.parquet",
          "pbp": "nba_stats_pbp/nba_play_by_play_{}.parquet"}   # box scores for leaders(), and nba_talent.py
 LINEUPS = ("possessions", "schedule")
 OUT = RAW / "possessions"
-FIRST = 2014          # 2014-15 is the first season with lineups
+FIRST = 2014          # first season the models use; the files go back to 1996-97 (nba_player_history.py)
 SEASONS_BACK = 3
 CARRY = 0.8           # weight of a season relative to the one after it
 PENALTY = 2000.0      # ridge penalty, in possessions of evidence, pulling a player to his box-score value
@@ -189,7 +189,7 @@ def box_totals(start):
     return b.reset_index()
 
 
-def leaders(start, back=0):
+def leaders(start, back=0, first=FIRST):
     """Offense, defense and total RAPM by player over this season and the `back` seasons before it (each
     counting CARRY as much as the next). Points per 100 possessions against the average player; on defense,
     higher is better. Columns: poss, games, off, def, rapm, and box_off/box_def, where each side starts.
@@ -197,7 +197,7 @@ def leaders(start, back=0):
     from scipy.linalg import solve
     from scipy.sparse import csr_matrix, diags
     st, poss, box = [], 0, 0
-    for s in range(max(FIRST, start - back), start + 1):
+    for s in range(max(first, start - back), start + 1):
         d, b = load(s), box_totals(s)
         if d is None or b is None:
             return None
