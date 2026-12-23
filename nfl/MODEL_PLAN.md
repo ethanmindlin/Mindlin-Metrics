@@ -209,6 +209,12 @@ Each game is simulated drive by drive, about 20,000 times.
 Counting each win as 1 to 10 points bigger in the EPA ratings changed RMSE by less than 0.004 either way (12.690 overall). Adding a
 separate margin-of-victory rating, with or without a bonus, or a wins-only rating was slightly worse (12.695 to 12.703).
 
+## Game weights, garbage time, volatility: tested, not used (Dec 2026)
+
+- Garbage time (plays outside 10-90% win probability count 0.25): other cutoffs and weights moved RMSE by at most 0.01, none reliably (best t = 1.4).
+- Weighting games by spread, opponent quality, playoffs (1.5x) or the last regular-season week (0 or 0.5): no reliable gain.
+- A game-by-game standard deviation from pass rate, plays, scoring, past misses and mismatch: no gain in win log loss (.6136 -> .6141).
+
 ## Open questions
 
 - Tier cutoffs for WR/TE/RB and the defensive groups (proposed above; to check against the data).

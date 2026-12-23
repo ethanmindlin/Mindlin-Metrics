@@ -91,6 +91,11 @@ with older seasons down-weighted (0.6-1.0 per year). The headline metric is out-
 
 Tested and left out: a win bonus (counting each win as 1 to 15 points bigger in the team ratings). It raised error at every size
 (13.395 -> 13.399 at 3 points, 13.405 at 10).
+Also left out (first-stage RMSE, 2018-19 to 2021-22 / since; current 13.244 / 13.467): free-throw luck on top of 3-point luck (13.246 / 13.470);
+less weight on garbage time in team ratings (13.244 to 13.251 / 13.467 to 13.484; RAPM already counts it 0.3), on lopsided or low-stakes games,
+or on weak opponents (none better in both halves). Dropping the 3-point luck adjustment is worse (13.267 / 13.488), so it stays.
+Volatility: games between teams that shoot more threes than the league do miss by more (top fifth 14.1 points, bottom 13.3), but a
+game-by-game standard deviation (12.4 to 14.3) barely changed the odds' accuracy (margin log score t = 1.4, win log loss unchanged).
 
 ## Website (Shiny for Python, hosted on Posit Connect Cloud)
 
