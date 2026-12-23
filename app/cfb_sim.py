@@ -7,6 +7,7 @@ drives with the same ending. Overtime is college's: a possession each from the 2
 then alternating two-point plays, so no game ends tied. cfb/simulate.py fits the models and writes app/data/cfb/sim.json.
 """
 import json
+import math
 
 import numpy as np
 
@@ -174,3 +175,80 @@ def tilt(margins, target):
             break
         lam += np.clip((target - mean) / var, -0.05, 0.05)
     return w
+
+
+# ---------------------------------------------------------------- the margin
+
+def margin(x, level_adj, conf, bias_diff, coefs):
+    """BURROW's margin, logistic win probability and the points each part adds, from a game's stage-1 inputs x."""
+    c1, c2, cl = coefs["stage1"], coefs["stage2"], coefs["logit"]
+    base = sum(c1[f] * x[f] for f in c1) + level_adj
+    x = {**x, "level_adj": level_adj, "conf_base": conf * base, "bias_diff": bias_diff}
+    final = c2["base"] * base + c2["conf_base"] * x["conf_base"] + c2["bias_diff"] * bias_diff
+    z = sum(cl[f] * x[f] for f in cl)
+    b = c2["base"]
+    rows = [("Team ratings", b * (c1["score_diff"] * x["score_diff"] + c1["gap_diff"] * x["gap_diff"])), ("Success rate", b * c1["succ_diff"] * x["succ_diff"]),
+            ("Earlier Vegas lines", b * c1["mkt_diff"] * x["mkt_diff"]),
+            ("Quarterback", b * (c1["qb_diff"] * x["qb_diff"] + c1["qb_change_diff"] * x["qb_change_diff"])),
+            ("FBS against FCS", b * level_adj), ("Rest", b * c1["rest_diff"] * x["rest_diff"]), ("Home field", b * c1["home"] * x["home"]),
+            ("Conference game", c2["conf_base"] * x["conf_base"]), ("Vegas gap", c2["bias_diff"] * bias_diff)]
+    return final, 1 / (1 + math.exp(-z)), rows
+
+
+def burrow(home, away, qh, qa, neutral, rest_h, rest_a, meta):
+    """The same for two teams (teams.json) as they are now, with the given quarterbacks; also whether it is a conference game."""
+    c = meta["coefs"]
+    sd = home["score"] - away["score"]
+    x = {"score_diff": sd, "gap_diff": math.copysign(max(0.0, abs(sd) - 25), sd),
+         "succ_diff": c["slope_succ"] * (home["succ"] - away["succ"]) - sd if home["has_plays"] and away["has_plays"] else 0.0,
+         "mkt_diff": home["mkt"] - away["mkt"] - sd if home["has_lines"] and away["has_lines"] else 0.0,
+         "qb_diff": qh["talent"] - qa["talent"] if qh and qa else 0.0,
+         "qb_change_diff": (qh["talent"] - qh["level"]) - (qa["talent"] - qa["level"]) if qh and qa else 0.0,
+         "rest_diff": min(rest_h, 14) - min(rest_a, 14), "home": 0 if neutral else 1}
+    lev = 0.0 if home["level"] == away["level"] else c["level_gap"] * (1 if home["level"] == "FBS" else -1)
+    conf = home["conf"] == away["conf"] and home["conf"] is not None and "Independent" not in home["conf"]
+    return *margin(x, lev, int(conf), home["bias"] - away["bias"], c), conf
+
+
+def side(team, opp, qb):
+    """A team's numbers when it has the ball, as the drive models take them."""
+    op, orun, dp, drun = team["off_pass"], team["off_run"], opp["def_pass"], opp["def_run"]
+    return {"off_pass": op, "off_run": orun, "opp_def_pass": dp, "opp_def_run": drun, "edge": 0.5 * (op + dp) + 0.5 * (orun + drun),
+            "qb": qb["talent"] - qb["level"] if qb else 0.0, "aggr": team["aggr"], "rz_off": team["rz_off"], "rz_def": opp["rz_def"], "pace": team["pace"]}
+
+
+# ---------------------------------------------------------------- the 12-team playoff
+
+FIRST_ROUND = [(8, 9), (5, 12), (7, 10), (6, 11)]      # seeds, host first
+BYES = [1, 4, 2, 3]                                    # each plays the winner of the first-round game in the same place
+ROUNDS = ["first", "quarter", "semi", "final"]         # winners then pair off in order; the bracket is never reseeded
+
+
+def bracket_odds(p, results=None):
+    """Exact chance of each seed reaching each round: {seed: [quarterfinal, semifinal, final, title]}. p(a, b, first) is seed a's
+    chance against seed b; results: {(round, place): winning seed} for games already played."""
+    results = results or {}
+    slots, out = [], {s: [1.0, 0, 0, 0] if s in BYES else [0.0] * 4 for s in range(1, 13)}
+
+    def meet(rnd, place, A, B):
+        won = results.get((rnd, place))
+        if won:
+            return {won: 1.0}
+        w = {}
+        for a, pa in A.items():
+            for b, pb in B.items():
+                q = p(a, b, rnd == 0)
+                w[a] = w.get(a, 0.0) + pa * pb * q
+                w[b] = w.get(b, 0.0) + pa * pb * (1 - q)
+        return w
+    for i, (a, b) in enumerate(FIRST_ROUND):
+        slots.append(meet(0, i, {a: 1.0}, {b: 1.0}))
+        for s, v in slots[-1].items():
+            out[s][0] = v
+    slots = [meet(1, i, {BYES[i]: 1.0}, slots[i]) for i in range(4)]
+    for rnd in (1, 2, 3):
+        for d in slots:
+            for s, v in d.items():
+                out[s][rnd] = v
+        slots = [meet(rnd + 1, i // 2, slots[i], slots[i + 1]) for i in range(0, len(slots) - 1, 2)]
+    return out

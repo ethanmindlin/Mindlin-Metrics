@@ -226,7 +226,7 @@ def dist_svg(home, away, pm, spread, vegas=None, result=None, model=MODEL):
     return ui.HTML("".join(parts))
 
 
-def cover_chart(home, pm, spread, vegas=None):
+def cover_chart(home, pm, spread, vegas=None, model=MODEL):
     """Probability the home team covers each line from +30 to -30 (the NBA tab's chart and cursor)."""
     W, H, L, R, T, B = 640, 282, 48, 16, 36, 36
     xs = [x / 2 for x in range(60, -61, -1)]
@@ -253,7 +253,7 @@ def cover_chart(home, pm, spread, vegas=None):
     marks = []   # one label row each above the plot, so they never overlap
     fair = -spread
     if -30 <= fair <= 30:
-        marks.append((fair, "fair", "mark", f"{MODEL} {fair:+.1f}"))
+        marks.append((fair, "fair", "mark", f"{model} {fair:+.1f}"))
     if vegas is not None and -30 <= -vegas <= 30:
         pv = sum(p for m, p in pm.items() if m - vegas > 0)
         marks.append((-vegas, "vegas", "mark vegas-t", f"Vegas {-vegas:+g}: {pv:.0%}"))

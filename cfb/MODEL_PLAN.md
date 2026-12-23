@@ -15,6 +15,12 @@ plus drive-by-drive Monte Carlo for the win probability) on all of Division I.
 Every season is predicted by a model fit on earlier ones. Settings were tuned on 2019-2022; 2023 on is the holdout
 (`results/cfb/`).
 
+## Playoff
+
+`cfb/site.py` reads the field from the schedule (the committee's rankings are the seeds) and simulates every possible matchup;
+`bracket_odds` in `app/cfb_sim.py` combines them exactly. It covers the 12-team bracket only: a field of another size, such as the
+24 teams reported for 2027-28, shows "no bracket yet" until `FIRST_ROUND` and `BYES` are changed.
+
 ## What was tested
 
 | Idea | Result |

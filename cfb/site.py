@@ -2,6 +2,9 @@
 
     meta.json    update time, season, BURROW's fitted coefficients and the logit/simulation blend weight
     teams.json   every Division I team: record, results, current ratings, strength of schedule and QBs
+    games.json   every Division I game this season: spread, win probability, lines, scores, by game week
+    games/<week>.json  each game's margin distribution and the parts of its spread
+    playoff.json  the 12-team field, results so far, and every possible matchup's win probability and sample scores
     sim.json     the drive models, which the site's Game Simulator runs live (app/cfb_sim.py)
     about.json   backtest, this season's record, the QB aging curve, simulation calibration
 
@@ -11,8 +14,11 @@ Usage:
     python -m cfb.site
 """
 import json
+import multiprocessing
+import os
 import re
 from collections import defaultdict
+from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -23,8 +29,12 @@ from cfb import features as F
 from cfb import models as M
 from cfb import simulate as S
 from cfb.config import RAW, RESULTS, ROOT
+from cfb.simulate import C
 
 OUT = ROOT / "app" / "data" / "cfb"
+SIMS_GAME = 4000
+DIST = 45                 # margins past this are pooled at the ends
+N_SCORES = 60             # sample scores kept per playoff matchup and winner
 STARS = [("5 stars", 98.0), ("4 stars", 92.0), ("3 stars", 85.0), ("Unrated", None)]
 
 
@@ -116,6 +126,155 @@ def team_rows(g, extra, coefs, bias, rates_now, season):
     return {str(t): v for t, v in rows.items()}
 
 
+# ---------------------------------------------------------------- game slate and playoff
+
+def play_task(a):
+    """Simulate a chunk of games: (key, sides, margin) -> win probability, total, margin distribution, or sample scores."""
+    model, jobs, n, scores = a
+    m, out = C.Model(model), {}
+    for key, seed, sd, final, p_logit, w_logit in jobs:
+        rng = np.random.default_rng(seed)          # the same game gives the same numbers every day
+        h, w = C.simulate(m, sd, n, rng)
+        mg = h - w
+        wt = C.tilt(mg, final)
+        p_sim = float(wt[mg > 0].sum())
+        r1 = {"p_sim": p_sim, "p_win": w_logit * p_logit + (1 - w_logit) * p_sim}
+        if scores:
+            for name, won in (("home", mg > 0), ("away", mg < 0)):
+                i = rng.choice(np.flatnonzero(won), N_SCORES, p=wt[won] / wt[won].sum())
+                r1[name] = np.column_stack([h[i], w[i]]).astype(int).tolist()
+        else:
+            r1["sim_total"] = float((h + w) @ wt)
+            r1["dist"] = np.bincount((np.clip(mg, -DIST, DIST) + DIST).astype(int), wt, 2 * DIST + 1).tolist()
+        out[key] = r1
+    return out
+
+
+def play_all(model, jobs, scores=False):
+    for k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "POLARS_MAX_THREADS"):
+        os.environ[k] = "1"
+    n = max(1, min(4, os.cpu_count() or 2))
+    size = max(1, len(jobs) // (3 * n) + 1)
+    out = {}
+    with ProcessPoolExecutor(n, mp_context=multiprocessing.get_context("spawn")) as ex:
+        for part in ex.map(play_task, [(model, jobs[i:i + size], SIMS_GAME, scores) for i in range(0, len(jobs), size)]):
+            out.update(part)
+    return out
+
+
+def week_names(sg):
+    """Game week -> its label: the schedule's week number, week 0 for the early start, then the bowls and the playoff's end."""
+    out = {}
+    regular = sg.filter(~pl.col("season_type").eq("postseason"))
+    weeks = {s: int(d["week"].mode().min()) for (s,), d in regular.group_by("slot")}
+    first = [s for s in sorted(weeks) if weeks[s] == 1]
+    for (s,), d in sg.group_by("slot"):
+        if s in weeks:
+            out[s] = "Week 0" if len(first) > 1 and s == first[0] else f"Week {weeks[s]}"
+        else:
+            day = d["gameday"].min()
+            out[s] = "Playoff" if day.month == 1 and day.day > 5 else "Bowls"
+    return out
+
+
+def game_rows(wf, season, teams, extra, coefs, rates, model, w_logit):
+    """The slate. A finished game shows its prediction from before kickoff; an upcoming one uses the teams' ratings as of now."""
+    raw = pl.read_parquet(RAW / "schedules" / f"{season}.parquet").select(pl.col("game_id").cast(pl.Int64), "home_rank", "away_rank", "start_time_tbd")
+    sg = wf.filter(pl.col("season") == season).join(raw, on="game_id", how="left").sort("when", "game_id")
+    names, prof, won = week_names(sg), extra["prof"], defaultdict(lambda: [0, 0])
+    rows, details, jobs = [], {}, []
+    for x in sg.iter_rows(named=True):
+        t = [teams.get(str(x[f"{s}_id"])) for s in ("home", "away")]
+        if not all(t):
+            continue
+        final = x["result"] is not None
+        if final:
+            spread, p_logit, parts = C.margin({f: x[f] or 0.0 for f in M.CORE}, x["level_adj"], x["conf"], x["bias_diff"], coefs)
+            sd = S.sides(x, rates)
+            qb = [prof[x[f"{s}_qb"]]["name"] if x[f"{s}_qb"] in prof else None for s in ("home", "away")]
+        else:
+            q = [v["qbs"][0] if v["qbs"] else None for v in t]
+            spread, p_logit, parts, _ = C.burrow(*t, *q, x["neutral"], x["home_rest"], x["away_rest"], {"coefs": coefs})
+            sd = [C.side(t[0], t[1], q[0]), C.side(t[1], t[0], q[1])]
+            qb = [v["name"] if v else None for v in q]
+        gid = x["game_id"]
+        both = []
+        for i, s in enumerate(("home", "away")):
+            tid = x[f"{s}_id"]
+            if final:
+                won[tid][int((x["result"] > 0) != (i == 0))] += 1
+            both.append({"id": tid, "score": x[f"{s}_points"] if final else None, "rank": x[f"{s}_rank"], "record": f"{won[tid][0]}-{won[tid][1]}", "qb": qb[i]})
+        rows.append({"id": gid, "slot": x["slot"], "date": str(x["gameday"]), "time": None if x["start_time_tbd"] else x["gametime"], "final": final,
+                     "home": both[0], "away": both[1], "neutral": x["neutral"], "venue": x["venue"], "note": x["notes"], "spread": r(spread, 2),
+                     "vegas": r(x["vegas_home_margin"], 2), "total_line": r(x["total_line"], 1), "p_logit": r(p_logit, 4)})
+        details[gid] = [[a, r(b, 2)] for a, b in parts]
+        jobs.append((gid, gid, sd, spread, p_logit, w_logit))
+    sims = play_all(model, jobs)
+    for g in rows:
+        v = sims[g["id"]]
+        g.update(p_win=r(v["p_win"], 4), p_sim=r(v["p_sim"], 4), sim_total=r(v["sim_total"], 1))
+        details[g["id"]] = {"factors": details[g["id"]], "dist": {"lo": -DIST, "p": [r(p, 4) for p in v["dist"]]}}
+    weeks = []
+    for s in sorted(names):
+        gs = [g for g in rows if g["slot"] == s]
+        if gs:
+            weeks.append({"slot": s, "label": names[s], "from": min(g["date"] for g in gs), "to": max(g["date"] for g in gs)})
+    return {"weeks": weeks, "games": rows}, {w["slot"]: {str(g["id"]): details[g["id"]] for g in rows if g["slot"] == w["slot"]} for w in weeks}
+
+
+CFP_ROUNDS = ["First Round", "Quarterfinal", "Semifinal", "National Championship"]
+
+
+def playoff_data(games, season, teams, coefs, model, w_logit):
+    """The College Football Playoff once its 12 teams are set, or None. The schedule's rankings are the committee's seeds."""
+    seeds, played = {}, []
+    for g in games:
+        note = g["note"] or ""
+        rnd = next((i for i, n in enumerate(CFP_ROUNDS) if note.startswith("College Football Playoff") and n in note), None)
+        if rnd is None:
+            continue
+        for s in ("home", "away"):
+            if g[s]["rank"]:
+                seeds[g[s]["rank"]] = g[s]["id"]
+        played.append((rnd, g))
+    if sorted(seeds) != list(range(1, 13)):
+        return None
+    at = {t: s for s, t in seeds.items()}
+    place = {}                                          # (round, seed) -> the game's place in the round
+    for i, (a, b) in enumerate(C.FIRST_ROUND):
+        for s in (a, b):
+            place[0, s] = i
+        for s in (a, b, C.BYES[i]):
+            place[1, s], place[2, s], place[3, s] = i, i // 2, 0
+    listed = []
+    for rnd, g in played:
+        h, a = at[g["home"]["id"]], at[g["away"]["id"]]
+        if place.get((rnd, h)) != place.get((rnd, a)):
+            print(f"playoff game {g['id']} ({h} v {a}) doesn't fit the 12-team bracket: no playoff page")
+            return None
+        bowl = re.search(r" at the (.+)$", g["note"])
+        listed.append({"round": rnd, "place": place[rnd, h], "home": h, "away": a, "date": g["date"], "bowl": bowl.group(1) if bowl else None, "game": g["id"],
+                       "score": [g["home"]["score"], g["away"]["score"]] if g["final"] else None, "p": g["p_win"]})
+    T = {s: teams[str(t)] for s, t in seeds.items()}
+    q = {s: t["qbs"][0] if t["qbs"] else None for s, t in T.items()}
+    jobs = []
+    for a in range(1, 13):
+        for b in range(a + 1, 13):
+            sd = [C.side(T[a], T[b], q[a]), C.side(T[b], T[a], q[b])]
+            for first in (False, True):
+                if first and (a, b) not in C.FIRST_ROUND:
+                    continue
+                spread, p_logit, _, _ = C.burrow(T[a], T[b], q[a], q[b], not first, 14, 14, {"coefs": coefs})
+                jobs.append((f"{a}|{b}" + ("|first" if first else ""), season * 1000 + a * 20 + b, sd, spread, p_logit, w_logit))
+    sims = play_all(model, jobs, scores=True)
+    pairs = {k: {"p": r(v["p_win"], 4), "home": v["home"], "away": v["away"]} for k, v in sims.items()}
+    for g in listed:                                    # a scheduled matchup shows the slate's number
+        if g["score"] is None and g["round"] > 0:
+            lo, hi = sorted((g["home"], g["away"]))
+            pairs[f"{lo}|{hi}"]["p"] = r(g["p"] if g["home"] == lo else 1 - g["p"], 4)
+    return {"season": season, "seeds": {str(s): int(t) for s, t in sorted(seeds.items())}, "games": listed, "pairs": pairs}
+
+
 def about_data(wf, season, extra, sim):
     bt = pl.read_csv(RESULTS / "backtest_by_season.csv", schema_overrides={"season": pl.String})
     pick = {n: {x["level"]: x for x in bt.filter(pl.col("season") == lab).iter_rows(named=True)}
@@ -158,13 +317,24 @@ def main():
     _, bias = M.bias_walk(wf, M.SETTINGS["bias_decay"], M.SETTINGS["bias_shrink"])
     sim = pl.read_csv(RESULTS / "sim_backtest.csv")
     print("fitting drive models", flush=True)
-    _, dcov, _, rates_now = S.prepare()
+    _, dcov, rates, rates_now = S.prepare()
+    model, w_logit = S.fit(dcov, season), S.blend_weight(sim, season)
     teams = team_rows(g, extra, coefs, bias, rates_now, season)
     now = datetime.now(ZoneInfo("America/New_York"))
     write("teams.json", teams)
-    write("sim.json", compact(S.fit(dcov, season)))
+    write("sim.json", compact(model))
+    print("simulating the slate", flush=True)
+    slate, details = game_rows(wf, season, teams, extra, coefs, rates, model, w_logit)
+    write("games.json", slate)
+    (OUT / "games").mkdir(exist_ok=True)
+    for f in (OUT / "games").glob("*.json"):            # last season's weeks
+        if f.stem not in {str(s) for s in details}:
+            f.unlink()
+    for s, d in details.items():
+        write(f"games/{s}.json", d)
+    write("playoff.json", playoff_data(slate["games"], season, teams, coefs, model, w_logit))
     write("about.json", about_data(wf, season, extra, sim), 1)
-    write("meta.json", {"updated_at": now.isoformat(timespec="seconds"), "season": season, "coefs": coefs, "w_logit": S.blend_weight(sim, season)}, 1)
+    write("meta.json", {"updated_at": now.isoformat(timespec="seconds"), "season": season, "coefs": coefs, "w_logit": w_logit}, 1)
     print(f"wrote {OUT}: {len(teams)} teams")
 
 
