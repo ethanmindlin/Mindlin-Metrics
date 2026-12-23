@@ -1,6 +1,6 @@
-"""BURROW's drive-by-drive simulator (numpy only: the site runs it live for whichever two teams are picked).
+"""LAMAR's drive-by-drive simulator (numpy only: the site runs it live for whichever two teams are picked).
 
-The method is LAMAR's (nfl/simulate.py) on college drives. A drive starts where the last one left the ball and ends in one of
+The method is the NFL model's (nfl/simulate.py) on college drives. A drive starts where the last one left the ball and ends in one of
 nine ways by a multinomial logistic regression on the offense's and defense's ratings, field position, score and clock;
 drives that reach the 20 end by a second one. Lengths, kick distances and the next drive's start come from real
 drives with the same ending. Overtime is college's: a possession each from the 25, two-point tries from the second one,
@@ -180,7 +180,7 @@ def tilt(margins, target):
 # ---------------------------------------------------------------- the margin
 
 def margin(x, level_adj, conf, bias_diff, coefs):
-    """BURROW's margin, logistic win probability and the points each part adds, from a game's stage-1 inputs x."""
+    """LAMAR's margin, logistic win probability and the points each part adds, from a game's stage-1 inputs x."""
     c1, c2, cl = coefs["stage1"], coefs["stage2"], coefs["logit"]
     base = sum(c1[f] * x[f] for f in c1) + level_adj
     x = {**x, "level_adj": level_adj, "conf_base": conf * base, "bias_diff": bias_diff}
@@ -195,7 +195,7 @@ def margin(x, level_adj, conf, bias_diff, coefs):
     return final, 1 / (1 + math.exp(-z)), rows
 
 
-def burrow(home, away, qh, qa, neutral, rest_h, rest_a, meta):
+def lamar(home, away, qh, qa, neutral, rest_h, rest_a, meta):
     """The same for two teams (teams.json) as they are now, with the given quarterbacks; also whether it is a conference game."""
     c = meta["coefs"]
     sd = home["score"] - away["score"]

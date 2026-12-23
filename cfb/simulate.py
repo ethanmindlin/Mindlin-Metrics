@@ -1,4 +1,4 @@
-"""Fits BURROW's drive-by-drive Monte Carlo and backtests it (the method of nfl/simulate.py; the simulator itself is
+"""Fits LAMAR's drive-by-drive Monte Carlo and backtests it (the method of nfl/simulate.py; the simulator itself is
 app/cfb_sim.py, which the site also runs).
 
 Walk-forward: the drive models for season s are fit on drives from FIT_FROM..s-1. The simulated margins are tilted until their

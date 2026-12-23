@@ -1,4 +1,4 @@
-"""BURROW's regression models and their walk-forward backtest (the method of nfl/models.py).
+"""LAMAR's regression models and their walk-forward backtest (the method of nfl/models.py).
 
 Stage 1 (base margin): ridge regression of the home margin (blended with past closing spreads, margin_w) on the pre-game
 features (cfb/features.py), with no intercept, so a neutral-site game between equal teams predicts 0. One model for

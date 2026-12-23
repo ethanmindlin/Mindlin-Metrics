@@ -1,6 +1,6 @@
-"""Build BURROW's pre-game features: one row per Division I game -> data/cfb/processed/games.parquet.
+"""Build LAMAR's pre-game features: one row per Division I game -> data/cfb/processed/games.parquet.
 
-BURROW = Blue-chip Updated Ratings, Regression and Opponent Weighting. Design: cfb/MODEL_PLAN.md.
+LAMAR = Logistic And Monte-carlo Adjusted Ratings, the NFL model's method on college games. Design: cfb/MODEL_PLAN.md.
 Every feature uses only games played before the week of the game it describes.
 
 Feature groups (home minus away where it says _diff):

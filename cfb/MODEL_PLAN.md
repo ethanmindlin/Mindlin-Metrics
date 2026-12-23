@@ -1,6 +1,6 @@
-# BURROW: college football model
+# LAMAR: college football model
 
-Blue-chip Updated Ratings, Regression and Opponent Weighting. LAMAR's method (regression for the margin, logistic regression
+Logistic And Monte-carlo Adjusted Ratings: the NFL model's method (regression for the margin, logistic regression
 plus drive-by-drive Monte Carlo for the win probability) on all of Division I.
 
 | Step | File | What it does |

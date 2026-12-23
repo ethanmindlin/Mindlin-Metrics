@@ -214,7 +214,7 @@ nflverse data is licensed CC-BY 4.0.
 
 ## College football (`cfb/`)
 
-BURROW, the CFB tab's model: every Division I team (FBS and FCS) on one scale, a margin regression and a drive-by-drive simulation.
+The CFB tab's model is also called LAMAR (the NFL method, fit to college games): every Division I team (FBS and FCS) on one scale, a margin regression and a drive-by-drive simulation.
 Pages: Game Slate, Team Rankings, Game Simulator, Playoff (each team's chance of reaching each round, and a bracket to simulate) and About.
 Method, tests and limits are in `cfb/MODEL_PLAN.md`. Data: SportsDataverse (CollegeFootballData, ESPN, 247Sports; CC BY 4.0), cached in `data/cfb/`.
 

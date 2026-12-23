@@ -1,4 +1,4 @@
-# After the championship games: rerun BURROW's backtests (margins, then the drive simulation) through the finished season,
+# After the championship games: rerun LAMAR's backtests (margins, then the drive simulation) through the finished season,
 # so the site's accuracy numbers and the simulation's weight include it.
 name: cfb-season
 

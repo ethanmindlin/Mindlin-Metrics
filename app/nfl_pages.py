@@ -1212,6 +1212,10 @@ def register(input, output, session):
                 ui.div(ui.h1(f"About {MODEL}"), class_="card-head col"),
                 ui.p(f"{MODEL} predicts each NFL game's final margin, home points minus away points, and the chance "
                      "each team wins. Every input is known before kickoff."),
+                ui.p(ui.span("The name. ", class_="strong"),
+                     f"{MODEL} stands for Logistic And Monte-carlo Adjusted Ratings: opponent-adjusted team ratings, turned into "
+                     "win probabilities by a logistic regression and a Monte Carlo simulation (playing the game out "
+                     "thousands of times)."),
                 ui.p(ui.span("The margin. ", class_="strong"),
                      f"A ridge regression on games from {first} to {last} with the inputs below, each measured as home "
                      "team minus away team. It is fit to a blend of each past game's final margin (25%) and closing "

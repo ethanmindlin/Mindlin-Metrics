@@ -1,6 +1,6 @@
 """The CFB tab: Game Slate, Team Rankings, Game Simulator, Playoff and About, in the NFL tab's style.
 
-Reads app/data/cfb/*.json, written by cfb/site.py. BURROW's margin is a regression; its win probability blends a logistic
+Reads app/data/cfb/*.json, written by cfb/site.py. LAMAR's margin is a regression; its win probability blends a logistic
 regression with a drive-by-drive simulation. 266 teams make about 70,000 pairings, too many to simulate ahead of time,
 so the Game Simulator plays the picked game here (cfb_sim.py, a fraction of a second).
 """
@@ -17,7 +17,7 @@ import cfb_sim
 from nfl_pages import badge, colors, cover_chart, dist_svg, donut_svg, epa, ordinal, spread_text, vegas_text
 
 DATA = Path(__file__).parent / "data" / "cfb"
-MODEL = "BURROW"
+MODEL = "LAMAR"
 PAGES = [("games", "Game Slate"), ("rankings", "Team Rankings"), ("sim", "Game Simulator"), ("playoff", "Playoff"), ("about", "About")]
 SLATE_LEVELS = [("top25", "Top 25"), ("FBS", "FBS"), ("FCS", "FCS"), ("all", "All")]
 REACH = ["Quarterfinal", "Semifinal", "Final", "Title"]
@@ -519,7 +519,7 @@ def register(input, output, session):
         home, away = two
         m = meta()
         qh, qa = quarterback(home, input.cfb_qb_home()), quarterback(away, input.cfb_qb_away())
-        final, p_logit, rows, conf_game = cfb_sim.burrow(home, away, qh, qa, input.cfb_neutral(), int(input.cfb_rest_home()), int(input.cfb_rest_away()), m)
+        final, p_logit, rows, conf_game = cfb_sim.lamar(home, away, qh, qa, input.cfb_neutral(), int(input.cfb_rest_home()), int(input.cfb_rest_away()), m)
         margins, totals = play(m["updated_at"], tuple(sorted(cfb_sim.side(home, away, qh).items())), tuple(sorted(cfb_sim.side(away, home, qa).items())))
         w = cfb_sim.tilt(margins, final)
         vals, inv = np.unique(margins.astype(int), return_inverse=True)
@@ -643,8 +643,10 @@ def register(input, output, session):
         return ui.TagList(
             ui.div(
                 ui.div(ui.h1(f"About {MODEL}"), class_="card-head col"),
-                ui.p(f"{MODEL} (Blue-chip Updated Ratings, Regression and Opponent Weighting) predicts games between any two Division I teams, FBS or FCS. "
-                     "Every input is known before kickoff."),
+                ui.p(f"{MODEL} predicts games between any two Division I teams, FBS or FCS. Every input is known before kickoff."),
+                ui.p(ui.span("The name. ", class_="strong"), f"{MODEL} stands for Logistic And Monte-carlo Adjusted Ratings: opponent-adjusted team ratings, turned into win "
+                     "probabilities by a logistic regression and a Monte Carlo simulation (playing the game out thousands of times). It is the NFL tab's "
+                     "method, fit separately to college games."),
                 ui.p(ui.span("Ratings and schedule. ", class_="strong"), "One rating per team, solved from every Division I result at once, so each margin is judged "
                      "against the opponent and strength of schedule is built in. Early in the season it leans on last year's rating pulled toward "
                      "roster talent, returning production and whether the coach is new; games then take over. The gap between FBS and FCS has been widening "

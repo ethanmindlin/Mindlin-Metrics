@@ -1,4 +1,4 @@
-# Every morning from late August to January: pull the college football data, rebuild BURROW's ratings, push app/data/cfb.
+# Every morning from late August to January: pull the college football data, rebuild LAMAR's ratings, push app/data/cfb.
 # Finished seasons come from the cache; the current one is pulled again (its files are rebuilt overnight).
 name: cfb-update
 

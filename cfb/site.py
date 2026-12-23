@@ -1,6 +1,6 @@
 """Builds the college football pages' data: app/data/cfb/*.json.
 
-    meta.json    update time, season, BURROW's fitted coefficients and the logit/simulation blend weight
+    meta.json    update time, season, LAMAR's fitted coefficients and the logit/simulation blend weight
     teams.json   every Division I team: record, results, current ratings, strength of schedule and QBs
     games.json   every Division I game this season: spread, win probability, lines, scores, by game week
     games/<week>.json  each game's margin distribution and the parts of its spread
@@ -194,7 +194,7 @@ def game_rows(wf, season, teams, extra, coefs, rates, model, w_logit):
             qb = [prof[x[f"{s}_qb"]]["name"] if x[f"{s}_qb"] in prof else None for s in ("home", "away")]
         else:
             q = [v["qbs"][0] if v["qbs"] else None for v in t]
-            spread, p_logit, parts, _ = C.burrow(*t, *q, x["neutral"], x["home_rest"], x["away_rest"], {"coefs": coefs})
+            spread, p_logit, parts, _ = C.lamar(*t, *q, x["neutral"], x["home_rest"], x["away_rest"], {"coefs": coefs})
             sd = [C.side(t[0], t[1], q[0]), C.side(t[1], t[0], q[1])]
             qb = [v["name"] if v else None for v in q]
         gid = x["game_id"]
@@ -264,7 +264,7 @@ def playoff_data(games, season, teams, coefs, model, w_logit):
             for first in (False, True):
                 if first and (a, b) not in C.FIRST_ROUND:
                     continue
-                spread, p_logit, _, _ = C.burrow(T[a], T[b], q[a], q[b], not first, 14, 14, {"coefs": coefs})
+                spread, p_logit, _, _ = C.lamar(T[a], T[b], q[a], q[b], not first, 14, 14, {"coefs": coefs})
                 jobs.append((f"{a}|{b}" + ("|first" if first else ""), season * 1000 + a * 20 + b, sd, spread, p_logit, w_logit))
     sims = play_all(model, jobs, scores=True)
     pairs = {k: {"p": r(v["p_win"], 4), "home": v["home"], "away": v["away"]} for k, v in sims.items()}
