@@ -1,4 +1,4 @@
-"""NBA clutch ratings for the Clutch view of the Power Rankings -> app/data/clutch.json.
+"""NBA clutch ratings for the Clutch view of the Team Rankings -> app/data/clutch.json.
 
 Clutch time is the NBA's definition: the last 5 minutes of the 4th quarter or overtime with the score
 within 5 points. Each play counts by the score before it. From the play-by-play behind nba.com's

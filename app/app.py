@@ -24,8 +24,8 @@ DATA = HERE / "data"
 SPORTS = ["NBA", "CBB", "WNBA", "NFL", "CFB"]
 LIVE_SPORTS = {"NBA", "NFL"}
 MODEL = "Grayson Alpha"   # the NBA model's name
-ROTATION_MPG = 12   # injured players shown on Power Rankings: rotation players only
-# Power Rankings stat groups: (key in history.json raw, column label, tooltip, format)
+ROTATION_MPG = 12   # injured players shown on Team Rankings: rotation players only
+# Team Rankings stat groups: (key in history.json raw, column label, tooltip, format)
 RANK_GROUPS = {
     # ortg/drtg/net here are the season's ratings with 3-point luck taken out (rankings.json season_x)
     "ratings": ("Ratings", [
@@ -59,9 +59,7 @@ THREES_MIN = [25, 50, 100, 200]          # minimum-attempt choices in the 3 Poin
 TALENT_TIP = ("Points of 3P% above what an average NBA shooter would make on the same shots. Recent threes count "
               "most; small samples lean on his volume, free throws and mid-range shooting")
 CLUTCH_ASC = {"team", "drtg_clutch", "drtg_other", "drtg_change"}   # same, for the clutch table
-PAGES = [("games", "Games Today"), ("rankings", "Power Rankings"), ("players", "Player Rankings"),
-         ("sim", "Game Simulator"),
-         ("history", "Historical Comparison"), ("awards", "Award Leaders"), ("about", "About")]
+PAGES = nfl_pages.PAGES     # the same tabs in the same order on both sports
 TEAM_COLORS = {
     "ATL": "#C8102E", "BOS": "#007A33", "BKN": "#000000", "CHA": "#1D1160", "CHI": "#CE1141",
     "CLE": "#860038", "DAL": "#00538C", "DEN": "#0E2240", "DET": "#C8102E", "GSW": "#1D428A",
@@ -716,7 +714,7 @@ def server(input, output, session):
                 rows.append(ui.div(ui.output_ui("detail"), class_="detail"))
         body = rows or [ui.div("No games on this date.", class_="empty-note")]
         return ui.TagList(
-            ui.div(ui.h1("NBA Scoreboard"),
+            ui.div(ui.h1("NBA Slate"),
                    ui.div(
                        ui.tags.a("‹", class_="arrow", onclick="Shiny.setInputValue('shift', {by: -1}, {priority: 'event'})"),
                        *strip,
@@ -898,7 +896,7 @@ def server(input, output, session):
                        th("minutes", "Min", "Minutes of clutch time played"), *heads))
         win = c["window"]
         return ui.div(
-            ui.div(ui.h1("Power Rankings"),
+            ui.div(ui.h1("Team Rankings"),
                    ui.p(f"Clutch time is the NBA's definition: the last {win['secs'] // 60} minutes of the 4th "
                         f"quarter or overtime with the score within {win['pts']} points. Each column compares a "
                         "team's clutch time with the rest of its games this season; the change is clutch minus "
@@ -980,7 +978,7 @@ def server(input, output, session):
                               onclick=f"Shiny.setInputValue('rank_sort', '{key}', {{priority: 'event'}})")
         seg = group_switch(group)
         return ui.div(
-            ui.div(ui.h1("Power Rankings"),
+            ui.div(ui.h1("Team Rankings"),
                    ui.p(f"Ranked by {MODEL}'s predicted margin against a league-average team on a neutral "
                         "court. Click a column heading to sort.", class_="muted"),
                    ui.p("Ratings are this season's with 3-point luck taken out on both ends: made threes are "

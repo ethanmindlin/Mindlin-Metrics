@@ -91,9 +91,9 @@ with older seasons down-weighted (0.6-1.0 per year). The headline metric is out-
 
 ## Website (Shiny for Python, hosted on Posit Connect Cloud)
 
-`app/` is the site: **Games Today** (scoreboard by date, predicted spread, win probability;
+`app/` is the site: **Game Slate** (scoreboard by date, predicted spread, win probability;
 click a game to toggle players in or out and see the chance of covering every spread from
-+30 to -30; past games also mark the final result), **Power Rankings** (predicted margin against
++30 to -30; past games also mark the final result), **Team Rankings** (predicted margin against
 a league-average team on a neutral court, sortable team ratings, four factors and shot mix, and the
 rotation players out), **Game Simulator** (any two teams, home, away or
 neutral, back-to-backs and players out, with the spread broken down by input and a team stat
@@ -131,7 +131,7 @@ change in roster edge.
 | Daily: shot detail for every three (expected 3P%) | `nba_threes.py`: play-by-play from cdn.nba.com, cached in `data/raw/cdn_threes/` (from 2019-20 on) | GitHub Actions `daily.yml`, and the PC when it runs | used by `site_build.py` |
 | Daily: possessions with lineups (player values) | `nba_rapm.py`: SportsDataverse release files on GitHub, cached in `data/raw/possessions/` | GitHub Actions `daily.yml`, and the PC when it runs | used by `site_build.py`, which also writes `app/data/rapm.json` (Player Rankings, RAPM) |
 | Daily: 3-point talent, and box scores for offense/defense RAPM | `nba_talent.py`, `nba_rapm.py`: SportsDataverse play-by-play, cached in `data/raw/possessions/` | GitHub Actions `daily.yml`, and the PC when it runs | used by `site_build.py` for `app/data/threes.json` and `rapm.json` |
-| Daily: clutch ratings (Power Rankings, Clutch) | `nba_clutch.py`: play-by-play from cdn.nba.com, cached in `data/raw/cdn_pbp/` | GitHub Actions `daily.yml`, and the PC when it runs | `app/data/clutch.json` |
+| Daily: clutch ratings (Team Rankings, Clutch) | `nba_clutch.py`: play-by-play from cdn.nba.com, cached in `data/raw/cdn_pbp/` | GitHub Actions `daily.yml`, and the PC when it runs | `app/data/clutch.json` |
 | Every 30 min: Vegas lines, injury report, scores, predictions | `site_live.py` | GitHub Actions `live.yml` | `site_data/lines.csv`, `site_data/injuries.csv`, `app/data/` |
 
 To refit by hand, run "season-update" from the repo's Actions tab: `check` refits and prints the difference
