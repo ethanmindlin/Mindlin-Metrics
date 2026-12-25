@@ -381,6 +381,23 @@
    "qb_clutch_dropbacks": 299.9
   },
   {
+   "team": "HOU",
+   "off_plays": 135,
+   "off_clutch": -0.054,
+   "off_other": 0.02,
+   "off_change": -0.074,
+   "def_plays": 104,
+   "def_clutch": 0.038,
+   "def_other": -0.028,
+   "def_change": 0.066,
+   "net": -0.14,
+   "total": -0.093,
+   "close_record": "3-8",
+   "qb": "C.J. Stroud",
+   "qb_change": -0.107,
+   "qb_clutch_dropbacks": 208.7
+  },
+  {
    "team": "TB",
    "off_plays": 102,
    "off_clutch": -0.067,
@@ -430,23 +447,6 @@
    "qb": "Justin Herbert",
    "qb_change": -0.068,
    "qb_clutch_dropbacks": 266.8
-  },
-  {
-   "team": "HOU",
-   "off_plays": 126,
-   "off_clutch": -0.095,
-   "off_other": 0.033,
-   "off_change": -0.127,
-   "def_plays": 95,
-   "def_clutch": 0.063,
-   "def_other": -0.014,
-   "def_change": 0.076,
-   "net": -0.204,
-   "total": -0.157,
-   "close_record": "2-8",
-   "qb": "C.J. Stroud",
-   "qb_change": -0.137,
-   "qb_clutch_dropbacks": 202.7
   },
   {
    "team": "MIA",
@@ -518,17 +518,17 @@
   },
   {
    "team": "PHI",
-   "off_plays": 88,
-   "off_clutch": -0.187,
-   "off_other": -0.072,
-   "off_change": -0.116,
-   "def_plays": 110,
-   "def_clutch": 0.265,
-   "def_other": 0.059,
-   "def_change": 0.206,
-   "net": -0.321,
-   "total": -0.452,
-   "close_record": "4-5",
+   "off_plays": 97,
+   "off_clutch": -0.19,
+   "off_other": -0.083,
+   "off_change": -0.107,
+   "def_plays": 119,
+   "def_clutch": 0.283,
+   "def_other": 0.045,
+   "def_change": 0.238,
+   "net": -0.345,
+   "total": -0.473,
+   "close_record": "4-6",
    "qb": "Joe Milton III",
    "qb_change": -0.077,
    "qb_clutch_dropbacks": 37.3
@@ -940,13 +940,13 @@
   {
    "qb": "C.J. Stroud",
    "team": "HOU",
-   "dropbacks": 571,
-   "clutch_dropbacks": 202.7,
-   "clutch": -0.064,
-   "other": 0.073,
-   "change": -0.137,
-   "season_clutch_dropbacks": 89,
-   "season_change": -0.262
+   "dropbacks": 603,
+   "clutch_dropbacks": 208.7,
+   "clutch": -0.04,
+   "other": 0.067,
+   "change": -0.107,
+   "season_clutch_dropbacks": 95,
+   "season_change": -0.184
   },
   {
    "qb": "Jacoby Brissett",
@@ -1037,6 +1037,17 @@
    "season_change": -0.276
   },
   {
+   "qb": "Tanner McKee",
+   "team": "PHI",
+   "dropbacks": 173,
+   "clutch_dropbacks": 38.4,
+   "clutch": -0.383,
+   "other": -0.047,
+   "change": -0.336,
+   "season_clutch_dropbacks": 25,
+   "season_change": -0.35
+  },
+  {
    "qb": "Fernando Mendoza",
    "team": "LV",
    "dropbacks": 187,
@@ -1046,17 +1057,6 @@
    "change": -0.423,
    "season_clutch_dropbacks": 32,
    "season_change": -0.423
-  },
-  {
-   "qb": "Tanner McKee",
-   "team": "PHI",
-   "dropbacks": 143,
-   "clutch_dropbacks": 30.4,
-   "clutch": -0.443,
-   "other": 0.003,
-   "change": -0.446,
-   "season_clutch_dropbacks": 17,
-   "season_change": -0.557
   }
  ]
 }
