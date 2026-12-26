@@ -35,7 +35,7 @@
    "def_change": -0.129,
    "net": 0.336,
    "total": 0.318,
-   "close_record": "8-0",
+   "close_record": "8-1",
    "qb": "Bo Nix",
    "qb_change": 0.125,
    "qb_clutch_dropbacks": 162.2
@@ -103,7 +103,7 @@
    "def_change": -0.064,
    "net": 0.113,
    "total": 0.184,
-   "close_record": "6-2",
+   "close_record": "7-2",
    "qb": "Caleb Williams",
    "qb_change": 0.112,
    "qb_clutch_dropbacks": 187.3
@@ -137,7 +137,7 @@
    "def_change": 0.041,
    "net": 0.069,
    "total": 0.167,
-   "close_record": "7-2",
+   "close_record": "8-2",
    "qb": "Josh Allen",
    "qb_change": 0.108,
    "qb_clutch_dropbacks": 259.8
@@ -545,7 +545,7 @@
    "def_change": 0.104,
    "net": -0.629,
    "total": -0.527,
-   "close_record": "3-2",
+   "close_record": "3-3",
    "qb": "Jordan Love",
    "qb_change": -0.19,
    "qb_clutch_dropbacks": 170.7
@@ -751,17 +751,6 @@
    "season_change": 0.07
   },
   {
-   "qb": "Patrick Mahomes",
-   "team": "KC",
-   "dropbacks": 511,
-   "clutch_dropbacks": 279.2,
-   "clutch": 0.178,
-   "other": 0.165,
-   "change": 0.013,
-   "season_clutch_dropbacks": 50,
-   "season_change": -0.136
-  },
-  {
    "qb": "Baker Mayfield",
    "team": "TB",
    "dropbacks": 386,
@@ -771,6 +760,17 @@
    "change": 0.013,
    "season_clutch_dropbacks": 46,
    "season_change": 0.141
+  },
+  {
+   "qb": "Patrick Mahomes",
+   "team": "KC",
+   "dropbacks": 511,
+   "clutch_dropbacks": 279.2,
+   "clutch": 0.178,
+   "other": 0.165,
+   "change": 0.013,
+   "season_clutch_dropbacks": 50,
+   "season_change": -0.136
   },
   {
    "qb": "Deshaun Watson",
