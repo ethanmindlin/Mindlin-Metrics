@@ -24,23 +24,6 @@
    "qb_clutch_dropbacks": 262.0
   },
   {
-   "team": "DEN",
-   "off_plays": 79,
-   "off_clutch": 0.19,
-   "off_other": -0.016,
-   "off_change": 0.207,
-   "def_plays": 118,
-   "def_clutch": -0.128,
-   "def_other": 0.001,
-   "def_change": -0.129,
-   "net": 0.336,
-   "total": 0.318,
-   "close_record": "8-1",
-   "qb": "Bo Nix",
-   "qb_change": 0.125,
-   "qb_clutch_dropbacks": 162.2
-  },
-  {
    "team": "PIT",
    "off_plays": 99,
    "off_clutch": 0.023,
@@ -56,6 +39,23 @@
    "qb": "Will Howard",
    "qb_change": null,
    "qb_clutch_dropbacks": null
+  },
+  {
+   "team": "BUF",
+   "off_plays": 115,
+   "off_clutch": 0.267,
+   "off_other": 0.109,
+   "off_change": 0.158,
+   "def_plays": 90,
+   "def_clutch": -0.002,
+   "def_other": 0.021,
+   "def_change": -0.024,
+   "net": 0.181,
+   "total": 0.269,
+   "close_record": "8-2",
+   "qb": "Josh Allen",
+   "qb_change": 0.132,
+   "qb_clutch_dropbacks": 265.8
   },
   {
    "team": "NYG",
@@ -92,21 +92,21 @@
    "qb_clutch_dropbacks": 198.7
   },
   {
-   "team": "CHI",
-   "off_plays": 92,
-   "off_clutch": 0.097,
-   "off_other": 0.047,
-   "off_change": 0.049,
-   "def_plays": 63,
-   "def_clutch": -0.087,
-   "def_other": -0.024,
-   "def_change": -0.064,
-   "net": 0.113,
-   "total": 0.184,
-   "close_record": "7-2",
-   "qb": "Caleb Williams",
-   "qb_change": 0.112,
-   "qb_clutch_dropbacks": 187.3
+   "team": "DEN",
+   "off_plays": 90,
+   "off_clutch": 0.115,
+   "off_other": -0.008,
+   "off_change": 0.123,
+   "def_plays": 126,
+   "def_clutch": -0.066,
+   "def_other": 0.004,
+   "def_change": -0.07,
+   "net": 0.194,
+   "total": 0.181,
+   "close_record": "8-1",
+   "qb": "Bo Nix",
+   "qb_change": 0.09,
+   "qb_clutch_dropbacks": 170.2
   },
   {
    "team": "NE",
@@ -124,23 +124,6 @@
    "qb": "Tommy DeVito",
    "qb_change": 0.131,
    "qb_clutch_dropbacks": 30.1
-  },
-  {
-   "team": "BUF",
-   "off_plays": 107,
-   "off_clutch": 0.223,
-   "off_other": 0.114,
-   "off_change": 0.109,
-   "def_plays": 79,
-   "def_clutch": 0.056,
-   "def_other": 0.016,
-   "def_change": 0.041,
-   "net": 0.069,
-   "total": 0.167,
-   "close_record": "8-2",
-   "qb": "Josh Allen",
-   "qb_change": 0.108,
-   "qb_clutch_dropbacks": 259.8
   },
   {
    "team": "ARI",
@@ -178,20 +161,37 @@
   },
   {
    "team": "LA",
-   "off_plays": 105,
-   "off_clutch": 0.107,
-   "off_other": 0.06,
-   "off_change": 0.047,
-   "def_plays": 79,
-   "def_clutch": -0.033,
-   "def_other": -0.052,
-   "def_change": 0.019,
-   "net": 0.028,
-   "total": 0.139,
-   "close_record": "3-4",
+   "off_plays": 115,
+   "off_clutch": 0.105,
+   "off_other": 0.049,
+   "off_change": 0.057,
+   "def_plays": 87,
+   "def_clutch": -0.032,
+   "def_other": -0.045,
+   "def_change": 0.013,
+   "net": 0.044,
+   "total": 0.138,
+   "close_record": "3-5",
    "qb": "Matthew Stafford",
-   "qb_change": 0.046,
-   "qb_clutch_dropbacks": 331.3
+   "qb_change": 0.045,
+   "qb_clutch_dropbacks": 340.3
+  },
+  {
+   "team": "CHI",
+   "off_plays": 97,
+   "off_clutch": 0.083,
+   "off_other": 0.044,
+   "off_change": 0.039,
+   "def_plays": 73,
+   "def_clutch": -0.047,
+   "def_other": -0.023,
+   "def_change": -0.024,
+   "net": 0.063,
+   "total": 0.13,
+   "close_record": "7-2",
+   "qb": "Caleb Williams",
+   "qb_change": 0.115,
+   "qb_clutch_dropbacks": 189.3
   },
   {
    "team": "CIN",
@@ -226,23 +226,6 @@
    "qb": "Cam Ward",
    "qb_change": 0.261,
    "qb_clutch_dropbacks": 115.6
-  },
-  {
-   "team": "SEA",
-   "off_plays": 72,
-   "off_clutch": -0.121,
-   "off_other": 0.039,
-   "off_change": -0.161,
-   "def_plays": 78,
-   "def_clutch": -0.156,
-   "def_other": -0.067,
-   "def_change": -0.089,
-   "net": -0.071,
-   "total": 0.034,
-   "close_record": "4-4",
-   "qb": "Sam Darnold",
-   "qb_change": -0.056,
-   "qb_clutch_dropbacks": 178.2
   },
   {
    "team": "WAS",
@@ -294,6 +277,23 @@
    "qb": "Shedeur Sanders",
    "qb_change": 0.287,
    "qb_clutch_dropbacks": 56.4
+  },
+  {
+   "team": "SEA",
+   "off_plays": 80,
+   "off_clutch": -0.112,
+   "off_other": 0.04,
+   "off_change": -0.152,
+   "def_plays": 88,
+   "def_clutch": -0.127,
+   "def_other": -0.071,
+   "def_change": -0.057,
+   "net": -0.095,
+   "total": 0.015,
+   "close_record": "5-4",
+   "qb": "Sam Darnold",
+   "qb_change": -0.045,
+   "qb_clutch_dropbacks": 181.2
   },
   {
    "team": "LV",
@@ -517,6 +517,23 @@
    "qb_clutch_dropbacks": 225.1
   },
   {
+   "team": "GB",
+   "off_plays": 68,
+   "off_clutch": -0.351,
+   "off_other": 0.074,
+   "off_change": -0.425,
+   "def_plays": 90,
+   "def_clutch": 0.066,
+   "def_other": -0.022,
+   "def_change": 0.088,
+   "net": -0.513,
+   "total": -0.417,
+   "close_record": "3-3",
+   "qb": "Jordan Love",
+   "qb_change": -0.177,
+   "qb_clutch_dropbacks": 180.7
+  },
+  {
    "team": "PHI",
    "off_plays": 97,
    "off_clutch": -0.19,
@@ -532,23 +549,6 @@
    "qb": "Joe Milton III",
    "qb_change": -0.077,
    "qb_clutch_dropbacks": 37.3
-  },
-  {
-   "team": "GB",
-   "off_plays": 58,
-   "off_clutch": -0.448,
-   "off_other": 0.078,
-   "off_change": -0.526,
-   "def_plays": 85,
-   "def_clutch": 0.08,
-   "def_other": -0.024,
-   "def_change": 0.104,
-   "net": -0.629,
-   "total": -0.527,
-   "close_record": "3-3",
-   "qb": "Jordan Love",
-   "qb_change": -0.19,
-   "qb_clutch_dropbacks": 170.7
   }
  ],
  "qbs": [
@@ -619,6 +619,17 @@
    "season_change": 0.185
   },
   {
+   "qb": "Josh Allen",
+   "team": "BUF",
+   "dropbacks": 526,
+   "clutch_dropbacks": 265.8,
+   "clutch": 0.288,
+   "other": 0.156,
+   "change": 0.132,
+   "season_clutch_dropbacks": 55,
+   "season_change": 0.463
+  },
+  {
    "qb": "Tommy DeVito",
    "team": "NE",
    "dropbacks": 176,
@@ -630,26 +641,15 @@
    "season_change": 0.103
   },
   {
-   "qb": "Bo Nix",
-   "team": "DEN",
-   "dropbacks": 498,
-   "clutch_dropbacks": 162.2,
-   "clutch": 0.172,
-   "other": 0.047,
-   "change": 0.125,
-   "season_clutch_dropbacks": 40,
-   "season_change": 0.412
-  },
-  {
    "qb": "Caleb Williams",
    "team": "CHI",
-   "dropbacks": 411,
-   "clutch_dropbacks": 187.3,
-   "clutch": 0.17,
-   "other": 0.058,
-   "change": 0.112,
-   "season_clutch_dropbacks": 39,
-   "season_change": 0.055
+   "dropbacks": 443,
+   "clutch_dropbacks": 189.3,
+   "clutch": 0.168,
+   "other": 0.053,
+   "change": 0.115,
+   "season_clutch_dropbacks": 41,
+   "season_change": 0.065
   },
   {
    "qb": "Tyler Huntley",
@@ -663,17 +663,6 @@
    "season_change": 0.55
   },
   {
-   "qb": "Josh Allen",
-   "team": "BUF",
-   "dropbacks": 480,
-   "clutch_dropbacks": 259.8,
-   "clutch": 0.265,
-   "other": 0.157,
-   "change": 0.108,
-   "season_clutch_dropbacks": 49,
-   "season_change": 0.375
-  },
-  {
    "qb": "Geno Smith",
    "team": "NYJ",
    "dropbacks": 445,
@@ -683,6 +672,17 @@
    "change": 0.094,
    "season_clutch_dropbacks": 44,
    "season_change": -0.115
+  },
+  {
+   "qb": "Bo Nix",
+   "team": "DEN",
+   "dropbacks": 544,
+   "clutch_dropbacks": 170.2,
+   "clutch": 0.14,
+   "other": 0.05,
+   "change": 0.09,
+   "season_clutch_dropbacks": 48,
+   "season_change": 0.248
   },
   {
    "qb": "Bryce Young",
@@ -742,13 +742,13 @@
   {
    "qb": "Matthew Stafford",
    "team": "LA",
-   "dropbacks": 505,
-   "clutch_dropbacks": 331.3,
-   "clutch": 0.147,
-   "other": 0.101,
-   "change": 0.046,
-   "season_clutch_dropbacks": 59,
-   "season_change": 0.07
+   "dropbacks": 545,
+   "clutch_dropbacks": 340.3,
+   "clutch": 0.143,
+   "other": 0.098,
+   "change": 0.045,
+   "season_clutch_dropbacks": 68,
+   "season_change": 0.068
   },
   {
    "qb": "Baker Mayfield",
@@ -817,6 +817,17 @@
    "season_change": 0.136
   },
   {
+   "qb": "Sam Darnold",
+   "team": "SEA",
+   "dropbacks": 363,
+   "clutch_dropbacks": 181.2,
+   "clutch": -0.006,
+   "other": 0.04,
+   "change": -0.045,
+   "season_clutch_dropbacks": 42,
+   "season_change": -0.18
+  },
+  {
    "qb": "Dak Prescott",
    "team": "DAL",
    "dropbacks": 553,
@@ -859,17 +870,6 @@
    "change": -0.054,
    "season_clutch_dropbacks": 27,
    "season_change": -0.008
-  },
-  {
-   "qb": "Sam Darnold",
-   "team": "SEA",
-   "dropbacks": 338,
-   "clutch_dropbacks": 178.2,
-   "clutch": -0.016,
-   "other": 0.04,
-   "change": -0.056,
-   "season_clutch_dropbacks": 39,
-   "season_change": -0.24
   },
   {
    "qb": "Justin Herbert",
@@ -984,13 +984,13 @@
   {
    "qb": "Jordan Love",
    "team": "GB",
-   "dropbacks": 529,
-   "clutch_dropbacks": 170.7,
-   "clutch": -0.029,
+   "dropbacks": 567,
+   "clutch_dropbacks": 180.7,
+   "clutch": -0.016,
    "other": 0.161,
-   "change": -0.19,
-   "season_clutch_dropbacks": 34,
-   "season_change": -0.783
+   "change": -0.177,
+   "season_clutch_dropbacks": 44,
+   "season_change": -0.598
   },
   {
    "qb": "Malik Willis",
