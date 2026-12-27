@@ -311,6 +311,9 @@ table.hist-table tr.sel-row td { background: #eef5fd; }
 table.hist-table tr.clickable { cursor: pointer; }
 table.hist-table tr.clickable:hover td { background: #f6f8fb; }
 table.hist-table tr.sel-row.clickable:hover td { background: #e3eefb; }
+.sw.near1, table.hist-table tr.clickable td.near1, table.hist-table tr.clickable:hover td.near1 { background: #a9dfbf; }
+.sw.near2, table.hist-table tr.clickable td.near2, table.hist-table tr.clickable:hover td.near2 { background: #e3f5ea; }
+table.hist-table td.near1 .zsub { color: var(--ink); }
 table.hist-table .caret { color: var(--muted); font-size: 11px; width: 10px; }
 .po-star { color: #b7791f; margin-left: 3px; letter-spacing: 1px; }
 table.hist-table tr.roster-row > td { background: #fafbfc; padding: 4px 8px 10px 52px; }
