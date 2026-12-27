@@ -236,7 +236,7 @@ nflverse data is licensed CC-BY 4.0.
 
 The CBB tab's model is also called SHAQ (the NBA method, rebuilt on college games): a linear regression on net rating, roster strength
 (multi-season RAPM with recruiting and class-year priors), home court, strength of schedule, momentum, injuries and Vegas bias.
-Pages: Game Slate, Team Rankings, Player Rankings (box scores and RAPM by season since 2010-11 and All Time, and the value SHAQ predicts with: `cbb/rapm.py`), Comparisons (with the game simulator) and Historical Comps (teams and players: `cbb/comp.py`, with ESPN's headshots since about 2018-19) and
+Pages: Game Slate, Team Rankings, Player Rankings (box scores and RAPM by season since 2010-11 and All Time, and the value SHAQ predicts with: `cbb/rapm.py`), Comparisons (with the game simulator) and Historical Comps (teams and players, with NBA comps for college players: `cbb/comp.py`, with ESPN's headshots since about 2018-19) and
 About. Method, tests and limits are in `cbb/MODEL_PLAN.md`. Injury news the list misses goes in `cbb/injury_notes.csv`.
 
 ```powershell

@@ -29,6 +29,7 @@ SLATE = [("top25", "Top 25"), ("power", "Power conferences"), ("all", "All")]
 POWER = {"ACC", "Big 12", "Big East", "Big Ten", "SEC"}
 PARTS = ["Home court", "Net rating", "Roster strength", "Strength of schedule", "Momentum", "Injuries", "Vegas bias"]
 STARS = {1: "Reached the Final Four", 2: "Lost the national championship game", 3: "Won the national championship"}
+NBA_HEADSHOT = "https://cdn.nba.com/headshots/nba/latest/260x190/{}.png"
 HEADSHOT = "https://a.espncdn.com/combiner/i?img=/i/headshots/mens-college-basketball/players/full/{}.png&w=260&h=190"
 RAPM_SPANS = [("one", "This season"), ("model", "Model value")]
 RAPM_MIN = [150, 300, 600, 1000, 1500]   # possessions this season
@@ -823,7 +824,10 @@ def register(input, output, session):
         return team_view() if hist() else ui.div(ui.div("The team comparison appears after the next morning update.", class_="empty-note"), class_="card")
 
     history_players = player_history_view.register(input, output, "cbb_comp", comp_league, {
-        "since": "2010-11", "level": ("Power 6 only", power6), "teams": lambda L, season: {i: t[0] for i, t in L.teams[season].items()}, "photo": comp_face,
+        "since": "2010-11", "level": ("Power 6 only", power6),
+        "other": {"name": "NBA", "mine": "College", "since": "1996-97", "league": lambda: PC.league(DATA.parent / "comp", PC.NBA),
+                  "photo": lambda L, i: ui.tags.img(src=NBA_HEADSHOT.format(int(L.c["id"][i])), class_="headshot", alt="", loading="lazy", onerror="this.style.visibility='hidden'")},
+        "teams": lambda L, season: {i: t[0] for i, t in L.teams[season].items()}, "photo": comp_face,
         "face": lambda L, i: HEADSHOT.format(comp_photo(L, i)) if comp_photo(L, i) else comp_team(L, i)["logo"] or "", "headshots": lambda L, i: bool(comp_photo(L, i)),
         "impact": "Impact is the points a game a player adds over an average Division I player: RAPM x minutes / 40, at 70 possessions a game. RAPM here covers that "
                   "season and up to two before it, so it differs a little from Model value on Player Rankings."})
