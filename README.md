@@ -106,7 +106,7 @@ the rotation players out with the points each adds back when he returns; past se
 RAPM and 3-point shooting, by season since 1996-97 and All Time), **Game Simulator** (any two teams, home, away or
 neutral, back-to-backs and players out, with the spread broken down by input and a team stat
 comparison), **Historical Comparison** (any team since 1996-97 and its nearest neighbors by play
-style and success, with every stat standardized within its own season, playoff runs marked and each team's roster a click away; built by `history.py`), **Award Leaders** (MVP, DPOY, ROTY,
+style and success, with every stat standardized against the season before, its own and the one after, playoff runs marked and each team's roster a click away; built by `history.py`), **Award Leaders** (MVP, DPOY, ROTY,
 6MOY and MIP ladders: projected ballot share and chance to win from a ballot model fit to every award vote
 since 1996-97, live with the 65-game cut, and past seasons predicted out of sample with the real winner
 highlighted; built by `awards.py`) and
@@ -218,7 +218,7 @@ refit reads the new winners and All-Pro defenders (`site_data/nfl_all_pros.csv`,
 
 `nfl/history.py` is the NFL Historical Comparison page: every team since 2006 (the first season with throw distance) by run,
 short-pass and deep-pass share, fourth-down go-for-it rate, pace, blitz rate (from 2016), offense/defense lean and net EPA per
-play, each standardized within its season. Finished seasons are kept in `site_data/nfl_history_seasons.csv`; when a new season
+play, each standardized against the season before, its own and the one after. Finished seasons are kept in `site_data/nfl_history_seasons.csv`; when a new season
 starts, the last one is added on its own. `app/history_view.py` is the page itself, shared with the NBA tab.
 
 `nfl/player_rankings.py` is the NFL Player Rankings page: every position but the offensive line since 2018, from play-by-play,

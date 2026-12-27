@@ -1,6 +1,7 @@
 """The Historical Comparison page, shared by the NBA (app.py) and NFL (nfl_pages.py) tabs.
 
-Every stat is standardized within its season, so teams are matched by where they stood in their own league.
+Every stat is standardized against the teams of three seasons (the one before, its own and the one after), so teams are matched by
+where they stood in their era.
 """
 import math
 
@@ -25,7 +26,7 @@ def fmt_stat(v, fmt):
 
 
 def distance(a, b, mode, style, custom):
-    """Gap between two team-seasons in season standard deviations: the root-mean-square difference
+    """Gap between two team-seasons in standard deviations: the root-mean-square difference
     of their standardized stats. Overall gives play style and success equal weight."""
     def rms(keys):
         keys = [k for k in keys if a["z"][k] is not None and b["z"][k] is not None]   # stats both seasons have
@@ -40,8 +41,8 @@ def distance(a, b, mode, style, custom):
 
 
 def map_svg(h, sel, near, xkey, prefix, cfg):
-    """Every team-season by one chosen stat (x) and net rating (y), both standardized within the
-    season; the selected team as its logo, its closest matches in blue. Clicking a dot selects it."""
+    """Every team-season by one chosen stat (x) and net rating (y), both standardized (three
+    seasons); the selected team as its logo, its closest matches in blue. Clicking a dot selects it."""
     W, H, L, R, T, B = 760, 440, 46, 16, 16, 52
     teams = h["teams"]
     meta_ = {st["key"]: st for st in h["stats"]}[xkey]
@@ -108,9 +109,9 @@ def map_svg(h, sel, near, xkey, prefix, cfg):
     parts.append(f'<text x="{L}" y="{H - 8}" class="axis-title">\u2190 lower</text>'
                  f'<text x="{W - R}" y="{H - 8}" class="axis-title" text-anchor="end">higher \u2192</text>'
                  f'<text x="{L + pw / 2:.1f}" y="{H - 8}" class="axis-title" text-anchor="middle">'
-                 f'{meta_["label"]} vs. its season (SD)</text>'
+                 f'{meta_["label"]} vs. its era (SD)</text>'
                  f'<text x="14" y="{T + ph / 2:.1f}" class="axis-title" text-anchor="middle" '
-                 f'transform="rotate(-90 14 {T + ph / 2:.1f})">Success: {cfg["net"]} vs. its season (SD)</text></svg>')
+                 f'transform="rotate(-90 14 {T + ph / 2:.1f})">Success: {cfg["net"]} vs. its era (SD)</text></svg>')
     return ui.HTML("".join(parts))
 
 
@@ -236,8 +237,8 @@ def register(input, output, p, hist, top_team, players, cfg):
                    ui.span(ui.span(class_="sw hd-key"), "Other teams (click to select)", class_="key"),
                    class_="legend"),
             map_svg(hist(), sel, near, value("x", cfg["x"]), p, cfg),
-            ui.p("Both axes are standardized within each season, so teams are placed by where they stood in "
-                 "their league, not by raw numbers that drift by era." + cfg.get("note", ""), class_="muted"))
+            ui.p("Both axes are standardized against the season before, the team's own season and the season after, so teams "
+                 "are placed by where they stood in their era, not by raw numbers that drift over time." + cfg.get("note", ""), class_="muted"))
 
     @output(id=f"{p}_table")
     @render.ui
@@ -280,7 +281,7 @@ def register(input, output, p, hist, top_team, players, cfg):
                     continue
                 cells.append(ui.tags.td(fmt_stat(t["raw"][k], meta_[k]["fmt"]),
                                         ui.div(f"{z:+.1f} SD", class_="zsub"), class_="num",
-                                        title=f"{z:+.2f} standard deviations from the {t['season']} average"))
+                                        title=f"{z:+.2f} standard deviations from the average of {t['season']} and the seasons beside it"))
             tr = ui.tags.tr(*cells, class_=" ".join(c for c in (cls, "clickable") if c),
                             onclick=send("expand", t["key"]), title="Show roster")
             return [tr, players_row(t)] if opened == t["key"] else [tr]
@@ -291,7 +292,7 @@ def register(input, output, p, hist, top_team, players, cfg):
                               class_="sortable" + (" sorted" if on else ""), title=tip, onclick=send("sort", key))
         head = ui.tags.tr(ui.tags.th("#"), ui.tags.th("Team"), ui.tags.th("Record"),
                           sort_th("distance", "Distance", "Sort by overall distance (average gap per stat, in "
-                                                          "season standard deviations)"),
+                                                          "standard deviations)"),
                           *[sort_th(k, meta_[k]["label"], f"{meta_[k]['desc']} Click to sort by the closest "
                                                           "to the selected team in this stat.") for k in cols])
         return ui.TagList(
