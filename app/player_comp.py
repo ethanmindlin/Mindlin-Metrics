@@ -167,34 +167,40 @@ class League:
         """[(name, standard deviations above his position)]"""
         return [("Stretch Big" if t == len(SKILLS) else SKILLS[t][1], self.skill[i, j]) for t, j in zip(self.tag[i], self.top[i])]
 
-    def distance(self, i, mode, custom=()):
+    def distance(self, i, mode, custom=(), pool=None):
         """Every player-season's gap to player-season i in standard deviations. Play style is the root mean square of six gaps: offensive lean,
         assist rate, rebound rate, shot mix (its three shares together), 3-point talent, and primary skills (0 if both match, 1 if one does).
-        Success is Impact. Overall gives the two equal weight."""
+        Success is Impact. Overall gives the two equal weight. pool: another League to measure to, each player against his own league."""
+        pool = pool or self
+
         def gap(k):
-            return (self.z[k] - self.z[k][i]) ** 2
+            return (pool.z[k] - self.z[k][i]) ** 2
 
         def rms(parts):
             a = np.array(parts)
             return np.sqrt(np.nanmean(a, axis=0))
         if mode == "custom":
-            return rms([gap(k) for k in custom or STYLE] + [np.zeros(self.n)] * 0)
+            return rms([gap(k) for k in custom or STYLE] + [np.zeros(pool.n)] * 0)
         if mode == "success":
             return np.sqrt(gap("impact"))
-        shared = (self.has & self.has[i]).sum(1)
+        shared = (pool.has & self.has[i]).sum(1)
         style = rms([gap("lean"), gap("ast_pct"), gap("reb_pct"), np.mean([gap(k) for k in MIX], axis=0), gap("talent"), (2.0 - shared) ** 2])
         return style if mode == "style" else np.sqrt((style ** 2 + gap("impact")) / 2)
 
-    def similar(self, i, mode, n=15, custom=(), among=None):
-        """[(player-season, distance)], closest first, each player once and never himself. among: which player-seasons to look at (a mask)."""
-        ok = (np.abs(self.pos - self.pos[i]) <= 1) & (self.has & self.has[i]).any(1) & (self.person != self.person[i])
+    def similar(self, i, mode, n=15, custom=(), among=None, pool=None):
+        """[(player-season, distance)], closest first, each player once and never himself. among: which player-seasons to look at (a mask).
+        pool: another League to look in; its own numbers for the players are returned, and he can turn up in it himself."""
+        other, pool = pool is not None, pool or self
+        ok = (np.abs(pool.pos - self.pos[i]) <= 1) & (pool.has & self.has[i]).any(1)
+        if not other:
+            ok &= self.person != self.person[i]
         if among is not None:
             ok &= among
-        d = np.nan_to_num(self.distance(i, mode, custom), nan=np.inf)
+        d = np.nan_to_num(self.distance(i, mode, custom, pool), nan=np.inf)
         out, seen = [], set()
         for j in np.flatnonzero(ok)[np.argsort(d[ok], kind="stable")]:
-            if self.person[j] not in seen:
-                seen.add(self.person[j])
+            if pool.person[j] not in seen:
+                seen.add(pool.person[j])
                 out.append((int(j), float(d[j])))
                 if len(out) == n:
                     break
