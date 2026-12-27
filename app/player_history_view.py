@@ -192,7 +192,7 @@ def register(input, output, p, league, cfg):
         L, other = league(), elsewhere()
         i = selected(L)
         return L, i, other or L, L.similar(i, value("mode", "overall"), DOTS, list(value("stats", C.STYLE)),
-                                           inside() if "level" in cfg and value("level") == "only" and not other else None, other)
+                                           inside() if "level" in cfg and value("level") != "all" and not other else None, other)
 
     @output(id=f"{p}_map")
     @render.ui

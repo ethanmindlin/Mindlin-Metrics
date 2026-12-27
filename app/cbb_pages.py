@@ -808,11 +808,14 @@ def register(input, output, session):
     def look(t):
         return dict(zip(("name", "abbr", "color", "color2", "logo", "conf"), t["look"]))
 
-    def power6(season, team):
-        """In a power conference that season: the Pac-12 counts until its breakup in 2024."""
+    @reactive.calc
+    def power_teams():
+        """(season, team id) of every power-conference team: the Pac-12 counts until its breakup in 2024."""
         L = comp_league()
-        t = L.teams.get(season, {}).get(team) if L else None
-        return bool(t) and power_conf(t[5], int(season[:4]) + 1)
+        return {(season, i) for season, ts in L.teams.items() for i, t in ts.items() if power_conf(t[5], int(season[:4]) + 1)} if L else set()
+
+    def power6(season, team):
+        return (season, team) in power_teams()
 
     team_view = history_view.register(input, output, "cbb_hist", hist, top_team, lambda t: (("Player", "GP", "MIN", "PTS", "REB", "AST"), [
         (n, str(g), *(f"{v:.1f}" for v in rest)) for n, g, *rest in t["roster"]]), {
