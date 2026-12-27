@@ -55,11 +55,11 @@ RANK_ASC = {"team", "drtg", "tov_pct"}   # columns whose first click sorts low t
 LUCK_ADJ = {"ortg", "drtg", "net"}       # Ratings columns taken from rankings.json season_x
 PLAYER_VIEWS = [("rapm", "RAPM"), ("threes", "3 Point")]   # Player Rankings: what to rank by
 RAPM_ASC = {"name", "team"}               # RAPM columns whose first click sorts low to high
-RAPM_VIEWS = [("stats", "Box score"), ("detail", "RAPM breakdown")]
-RAPM_SPANS = [("season", "This season"), ("three", "3 years"), ("model", "Model value")]
-RAPM_MIN = {"season": [250, 500, 1000, 1500], "three": [1000, 2500, 5000, 7500],   # possessions
+RAPM_VIEWS = [("detail", "RAPM breakdown"), ("stats", "Box score")]
+RAPM_SPANS = [("season", "This season"), ("model", "Model value")]
+RAPM_MIN = {"season": [250, 500, 1000, 1500],                                       # possessions
             "model": [100, 250, 500, 750],                                          # minutes
-            "season-all": [1000, 2000, 3000, 4000], "three-all": [2500, 5000, 7500, 10000]}     # possessions, All Time
+            "season-all": [1000, 2000, 3000, 4000]}                                 # possessions, All Time
 ALL_ROWS = 200                            # most players shown in All Time
 _RAPM = ("rapm", "RAPM", "+.1f", "Points per 100 possessions better than an average player", " stat first strong")
 _VALUE = [("box", "Box value", "+.1f", "His value from the box score alone, where his RAPM starts", " stat"),
@@ -68,19 +68,20 @@ _IMPACT = ("impact", "Impact", "+.1f", "Points a game above a replacement-level 
            "strength (his last-10 minutes)", " stat first strong")
 _THREE = ("rapm3", "3-yr RAPM", "+.1f", "RAPM over that season and the two before it, each season back counting 80% as much", " stat")
 _OFF, _DEF = "Points per 100 possessions he adds on offense", "Points per 100 possessions he takes away on defense: higher is better"
+_SIDES = [("off", "Offense", "+.1f", _OFF, " stat first"), ("def", "Defense", "+.1f", _DEF, " stat")]
 _BOX = [("g", "G", "d", "Regular-season games played", ""), *box_stats.COLS]
 RAPM_COLS = {   # (view, model value or not): key, label, format, tooltip, cell class
-    ("stats", True): [*_BOX, _RAPM, _IMPACT],
+    ("stats", True): [*_BOX, ("off", "Off.", "+.1f", _OFF, " stat first"), ("def", "Def.", "+.1f", _DEF, " stat"), _RAPM, _IMPACT],
     ("stats", False): [*_BOX, ("off", "Off.", "+.1f", _OFF, " stat first"), ("def", "Def.", "+.1f", _DEF, " stat"), _RAPM, _THREE],
     ("detail", True): [("games", "G", "d", "Games played", ""), ("min", "Min", ",d", "Minutes this season", ""),
-                       ("mpg", "MPG (last 10)", ".1f", "Minutes a game over his last 10 games", ""), _RAPM, *_VALUE, _IMPACT],
+                       ("mpg", "MPG (last 10)", ".1f", "Minutes a game over his last 10 games", ""), *_SIDES, _RAPM, *_VALUE, _IMPACT],
     ("detail", False): [("games", "G", "d", "Games played, playoffs included", ""),
                         ("poss", "Poss", ",d", "His team's possessions on offense with him on the floor", ""),
-                        ("off", "Offense", "+.1f", _OFF, " stat first"), ("def", "Defense", "+.1f", _DEF, " stat"), _RAPM, *_VALUE, _THREE]}
+                        *_SIDES, _RAPM, *_VALUE, _THREE]}
 
 
 def rapm_cols(view, span, longer=True):
-    """The view's columns. 3-yr RAPM is only for one season (over three years it's the RAPM column itself) with others before it."""
+    """The view's columns. 3-yr RAPM is only for one season with others before it."""
     return [c for c in RAPM_COLS[view, span == "model"] if (span == "season" and longer) or c is not _THREE]
 
 
@@ -497,7 +498,7 @@ def all_players(stamps):
         d = player_season.__wrapped__(season, stamp)
         out["stats"] = d["stats"]
         out["rapm"] += [{**r, "season": season} for r in d["rapm"]
-                        if any(v["poss"] >= RAPM_MIN[f"{k}-all"][0] for k, v in r["spans"].items())]
+                        if r["spans"].get("season", {}).get("poss", 0) >= RAPM_MIN["season-all"][0]]
         out["threes"] += [{**r, "season": season} for r in d["threes"] if r["fg3a"] >= THREES_MIN[0]]
     return out
 
@@ -1165,7 +1166,7 @@ def server(input, output, session):
     # ---- RAPM
     rapm_sort = reactive.value(("impact", True))     # the page opens on Model value, by Impact
     rapm_span = reactive.value("model")
-    rapm_view = reactive.value("stats")
+    rapm_view = reactive.value("detail")
     rapm_min = reactive.value({})   # by span; missing: the highest choice at least 100 players meet
 
     @reactive.effect
@@ -1214,8 +1215,10 @@ def server(input, output, session):
         size, unit = ("min", "min") if model else ("poss", "poss")
         everyone = [r for r in everyone if model or span in r.get("spans", {})]
         amounts = [r[size] if model else r["spans"][span][size] for r in everyone]
-        longer = "three" in dict(spans)
+        longer = any("three" in r.get("spans", {}) for r in everyone)
         cols = rapm_cols(view, span, longer)
+        if model and not any("off" in r for r in everyone):      # a file from before the split was added
+            cols = [c for c in cols if c[0] not in ("off", "def")]
         col, desc = rapm_sort()
         if col not in ("name", "team", *(["season"] if ever else []), *(c[0] for c in cols)):
             col, desc = "rapm", True
@@ -1262,20 +1265,14 @@ def server(input, output, session):
                 "teams' results with him on the floor support. ")
         note = {"season": "This season only, so expect big swings from week to week. RAPM = offense + defense, and "
                           "defense is the less certain half.",
-                "three": "This season and the two before it, playoffs included, each season back counting 80% as much. "
-                         "RAPM = offense + defense. Only players on a team now.",
                 "model": f"The version {MODEL} uses for roster strength and injuries: this season and the three before "
-                         "it, with its own box-score value, offense and defense together. Not on the same scale as the "
-                         "other two views."}[span]
+                         "it, each season back counting 80% as much, with its own box-score value. RAPM = offense + defense. Not "
+                         "on the same scale as This season."}[span]
         if past:
-            note = {"season": "One season, playoffs included. RAPM = offense + defense, and defense is the less certain half.",
-                    "three": f"{past['season']} and the two seasons before it, playoffs included, each season back counting 80% as "
-                             f"much. RAPM = offense + defense. Only players who played in {past['season']}."}[span]
+            note = "One season, playoffs included. RAPM = offense + defense, and defense is the less certain half."
         if ever:
-            note = {"season": "Every season since 1996-97, playoffs included. RAPM = offense + defense, and defense is the less certain half.",
-                    "three": "Every three-season stretch since 1996-97, named by its last season, playoffs included, each season back counting 80% as "
-                             "much. RAPM = offense + defense."}[span]
-        over = "the same three seasons" if span == "three" else "that season" if ever else past["season"] if past else "this season"
+            note = "Every season since 1996-97, playoffs included. RAPM = offense + defense, and defense is the less certain half."
+        over = "that season" if ever else past["season"] if past else "this season"
         if span == "season" and longer:
             note += " 3-yr RAPM adds the two seasons before, which makes it steadier: sort by it to rank players that way."
         return ui.div(

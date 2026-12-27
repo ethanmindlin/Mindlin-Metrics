@@ -177,6 +177,23 @@ def rapm_spans(rows):
                     "adj": round(float(t.rapm - t.box_off - t.box_def), 2)}
 
 
+def model_sides(rows):
+    """Split each player's model value (r["rapm"]) into offense and defense: nba_rapm.leaders over the same seasons rates the
+    sides separately, and what its total misses of the model value (0.95 correlation) is shared evenly, so the two add up to it."""
+    try:
+        d = nba_rapm.leaders(season_start(CURRENT_SEASON), nba_rapm.SEASONS_BACK)
+    except requests.RequestException as e:
+        print(f"  RAPM model value, offense and defense: files not available ({type(e).__name__})")
+        return
+    if d is None:
+        return
+    for r in rows:
+        if r["id"] in d.index:
+            t = d.loc[r["id"]]
+            r["off"] = round(float(t.off + (r["rapm"] - t.rapm) / 2), 2)
+            r["def"] = round(r["rapm"] - r["off"], 2)
+
+
 def box_scores(rows):
     """Add each player's regular-season box-score totals to rows, as r["stats"]: this season, and the three his "three" RAPM covers."""
     H, start = nba_player_history, season_start(CURRENT_SEASON)
@@ -204,6 +221,7 @@ def write_rapm(cs, p, names, through):
              "adj": round(float(r.value - r.box), 2),
              "impact": round(float((r.value - REPLACEMENT) * r.mpg / 48), 2)} for r in cs.itertuples()]
     rapm_spans(rows)
+    model_sides(rows)
     box_scores(rows)
     out = ROOT / "app" / "data" / "rapm.json"
     out.write_text(json.dumps({"season": CURRENT_SEASON, "through": str(through), "stats": nba_player_history.STATS, "players": rows},

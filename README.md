@@ -69,7 +69,7 @@ Possessions with the ten players on the floor (the model uses 2014-15 on; they g
   floor support. Uses this season so far plus the three before it. Site line, walk-forward: RMSE 13.447 ->
   13.409 (2019-20 on), and 13.740 -> 13.701 on 2023-24 on, which the settings never saw.
 - **Player Rankings only** (not in the game model): `nba_rapm.leaders` rates offense and defense separately, for
-  this season or three seasons, and `nba_talent.py` rates 3-point talent. Their tests are in each file's
+  this season, three seasons or the model value's four, and `nba_talent.py` rates 3-point talent. Their tests are in each file's
   docstring. If the new season's `three_prior.json` is missing, the page falls back to the game model's 3P talent.
 - **inactive_diff / addback_diff**: (value - replacement) x MPG/48 for rotation players who are out,
   and for returning players scaled by the share of games they missed.
