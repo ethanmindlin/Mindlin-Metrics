@@ -106,7 +106,8 @@ the rotation players out with the points each adds back when he returns; past se
 RAPM and 3-point shooting, by season since 1996-97 and All Time), **Game Simulator** (any two teams, home, away or
 neutral, back-to-backs and players out, with the spread broken down by input and a team stat
 comparison), **Historical Comparison** (any team since 1996-97 and its nearest neighbors by play
-style and success, with every stat standardized against the season before, its own and the one after, playoff runs marked and each team's roster a click away; built by `history.py`), **Award Leaders** (MVP, DPOY, ROTY,
+style and success, with every stat standardized against the season before, its own and the one after, playoff runs marked and each team's roster a click away; built by `history.py`; or any player-season, matched by play style, Impact, position and primary skills; built by
+`nba_player_comp.py`, compared by `app/player_comp.py`), **Award Leaders** (MVP, DPOY, ROTY,
 6MOY and MIP ladders: projected ballot share and chance to win from a ballot model fit to every award vote
 since 1996-97, live with the 65-game cut, and past seasons predicted out of sample with the real winner
 highlighted; built by `awards.py`) and
@@ -149,6 +150,7 @@ change in roster edge.
 | Daily: 3-point talent, and box scores for offense/defense RAPM | `nba_talent.py`, `nba_rapm.py`: SportsDataverse play-by-play, cached in `data/raw/possessions/` | GitHub Actions `daily.yml`, and the PC when it runs | used by `site_build.py` for `app/data/threes.json` and `rapm.json` |
 | Daily: clutch ratings (Team Rankings, Clutch) | `nba_clutch.py`: play-by-play from cdn.nba.com, cached in `data/raw/cdn_pbp/` | GitHub Actions `daily.yml`, and the PC when it runs | `app/data/clutch.json` |
 | Daily: box scores for Player Rankings, and past seasons for Team Rankings | `nba_player_history.py` (from `site_build.py`), `team_history.py nba`: SportsDataverse game logs, ESPN's scores before 1996-97 | GitHub Actions `daily.yml`, and the PC when it runs | `app/data/players/`, `app/data/team_seasons.json`, `team_season.json` |
+| Daily: players for Historical Comparison | `nba_player_comp.py`: SportsDataverse shots and rosters, this season's box scores | GitHub Actions `daily.yml`, and the PC when it runs | `app/data/comp/` |
 | Every 30 min: Vegas lines, injury report, scores, predictions | `site_live.py` | GitHub Actions `live.yml` | `site_data/lines.csv`, `site_data/injuries.csv`, `app/data/` |
 
 To refit by hand, run "season-update" from the repo's Actions tab: `check` refits and prints the difference
@@ -233,7 +235,7 @@ nflverse data is licensed CC-BY 4.0.
 
 The CBB tab's model is also called SHAQ (the NBA method, rebuilt on college games): a linear regression on net rating, roster strength
 (multi-season RAPM with recruiting and class-year priors), home court, strength of schedule, momentum, injuries and Vegas bias.
-Pages: Game Slate, Team Rankings, Player Rankings (box scores and RAPM by season since 2010-11 and All Time, and the value SHAQ predicts with: `cbb/rapm.py`), Game Simulator and
+Pages: Game Slate, Team Rankings, Player Rankings (box scores and RAPM by season since 2010-11 and All Time, and the value SHAQ predicts with: `cbb/rapm.py`), Game Simulator, Historical Comparison (players: `cbb/comp.py`) and
 About. Method, tests and limits are in `cbb/MODEL_PLAN.md`. Injury news the list misses goes in `cbb/injury_notes.csv`.
 
 ```powershell

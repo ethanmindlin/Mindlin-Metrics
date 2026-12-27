@@ -533,3 +533,11 @@ table.breakdown.narrow { max-width: 420px; }
 .cfb-filters { padding-top: 14px; }
 .po-actions { padding-top: 10px; }
 @media (max-width: 600px) { .day.far, .po-long { display: none; } }
+
+/* Historical Comparison: players */
+.comp-who { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+.skills { display: flex; flex-wrap: wrap; gap: 4px; }
+.comp-who .skills { margin-top: 6px; }
+.skill { border: 1px solid var(--line); border-radius: 12px; padding: 2px 9px; font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.skill.same { background: #a9dfbf; border-color: #a9dfbf; color: var(--ink); }
+.hist-switch { margin: 14px 0; }
