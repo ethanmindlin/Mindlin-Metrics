@@ -1163,8 +1163,8 @@ def server(input, output, session):
         return r.get("abbr") or sim_teams().get(str(r["team_id"]), {}).get("abbr", "")
 
     # ---- RAPM
-    rapm_sort = reactive.value(("rapm", True))
-    rapm_span = reactive.value("season")
+    rapm_sort = reactive.value(("impact", True))     # the page opens on Model value, by Impact
+    rapm_span = reactive.value("model")
     rapm_view = reactive.value("stats")
     rapm_min = reactive.value({})   # by span; missing: the highest choice at least 100 players meet
 
@@ -1180,6 +1180,8 @@ def server(input, output, session):
     def _rapm_span():
         if input.rapm_span() in RAPM_MIN:
             rapm_span.set(input.rapm_span())
+            if input.rapm_span() == "model" and rapm_sort() == ("rapm", True):
+                rapm_sort.set(("impact", True))
             rapm_resort()
 
     @reactive.effect
