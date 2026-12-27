@@ -164,7 +164,9 @@ def versus(rows, heads, unit, note=None):
     for label, tip, a, b, za, zb, fmt, good in rows:
         ta, tb = (f"{v:+.2f} SD" if v == v else "-" for v in (za, zb)) if unit == "z" else (show(a, fmt), show(b, fmt))
         s = sign(za, zb, ta, tb) if unit == "z" else sign(a, b, ta, tb)
-        best = {">": good, "<": -good}.get(s, 0)
+        if good < 0:                            # lower is better: the sign still opens toward the better side
+            s = {">": "<", "<": ">"}.get(s, s)
+        best = {">": 1, "<": -1}.get(s, 0) if good else 0
         body.append(ui.tags.tr(ui.tags.td(ta, class_="side" + (" best" if best > 0 else ""), title=show(a, fmt) if unit == "z" else None),
                                ui.tags.td(ui.div(label), ui.div("lower is better", class_="muted small") if good < 0 else None, ui.div(s, class_="vs"), class_="mid", title=tip),
                                ui.tags.td(tb, class_="side" + (" best" if best < 0 else ""), title=show(b, fmt) if unit == "z" else None)))
