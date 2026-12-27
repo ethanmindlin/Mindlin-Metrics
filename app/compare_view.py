@@ -153,19 +153,22 @@ def sign(a, b, ta, tb):
     return "" if a != a or b != b else "=" if ta == tb else ">" if a > b else "<"
 
 
+def sides_table(heads, body):
+    """One column of stats down the middle with a side for each player or team."""
+    return ui.tags.table(ui.tags.thead(ui.tags.tr(ui.tags.th(heads[0]), ui.tags.th(""), ui.tags.th(heads[1]))), ui.tags.tbody(*body), class_="cmp-table cmp-sides")
+
+
 def versus(rows, heads, unit, note=None):
-    """A table of stat, one side, > or <, the other side. rows: (label, tooltip, raw a, raw b, z a, z b, format, 1/-1/0: which way is better)."""
+    """One side, the stat over > or <, the other side. rows: (label, tooltip, raw a, raw b, z a, z b, format, 1/-1/0: which way is better)."""
     body = []
     for label, tip, a, b, za, zb, fmt, good in rows:
         ta, tb = (f"{v:+.2f} SD" if v == v else "-" for v in (za, zb)) if unit == "z" else (show(a, fmt), show(b, fmt))
         s = sign(za, zb, ta, tb) if unit == "z" else sign(a, b, ta, tb)
         best = {">": good, "<": -good}.get(s, 0)
-        body.append(ui.tags.tr(ui.tags.td(label, ui.span(" lower is better", class_="muted small") if good < 0 else None, title=tip),
-                               ui.tags.td(ta, class_="num" + (" best" if best > 0 else ""), title=show(a, fmt) if unit == "z" else None),
-                               ui.tags.td(s, class_="vs"),
-                               ui.tags.td(tb, class_="num b" + (" best" if best < 0 else ""), title=show(b, fmt) if unit == "z" else None)))
-    return ui.TagList(ui.tags.table(ui.tags.thead(ui.tags.tr(ui.tags.th(""), ui.tags.th(heads[0], class_="num"), ui.tags.th(""), ui.tags.th(heads[1], class_="num b"))),
-                                    ui.tags.tbody(*body), class_="cmp-table"), ui.p(note, class_="muted small") if note else None)
+        body.append(ui.tags.tr(ui.tags.td(ta, class_="side" + (" best" if best > 0 else ""), title=show(a, fmt) if unit == "z" else None),
+                               ui.tags.td(ui.div(label), ui.div("lower is better", class_="muted small") if good < 0 else None, ui.div(s, class_="vs"), class_="mid", title=tip),
+                               ui.tags.td(tb, class_="side" + (" best" if best < 0 else ""), title=show(b, fmt) if unit == "z" else None)))
+    return ui.TagList(sides_table(heads, body), ui.p(note, class_="muted small") if note else None)
 
 
 def shade(gap):
@@ -180,11 +183,10 @@ def style_table(rows, heads, unit, extra=()):
         g = abs(za - zb)
         ta, tb = (f"{v:+.2f} SD" if v == v else "-" for v in (za, zb)) if unit == "z" else (show(a, fmt), show(b, fmt))
         word = "" if g != g else "Similar" if g <= .5 else "Close" if g <= 1 else "Different" if g <= 2 else "Very different"
-        body.append(ui.tags.tr(ui.tags.td(label, title=tip), ui.tags.td(ta, class_="num", title=show(a, fmt)),
-                               ui.tags.td(ui.div(word, class_="strong"), ui.div(f"{g:.1f} SD apart", class_="small") if g == g else None, class_="gap", style=f"background:{shade(g)}" if g == g else None),
-                               ui.tags.td(tb, class_="num b", title=show(b, fmt))))
-    return ui.tags.table(ui.tags.thead(ui.tags.tr(ui.tags.th(""), ui.tags.th(heads[0], class_="num"), ui.tags.th(""), ui.tags.th(heads[1], class_="num b"))),
-                         ui.tags.tbody(*body, *extra), class_="cmp-table")
+        body.append(ui.tags.tr(ui.tags.td(ta, class_="side", title=show(a, fmt)),
+                               ui.tags.td(ui.div(label), ui.div(ui.tags.b(word), f", {g:.1f} SD apart", class_="small") if g == g else None, class_="mid", title=tip, style=f"background:{shade(g)}" if g == g else None),
+                               ui.tags.td(tb, class_="side", title=show(b, fmt))))
+    return sides_table(heads, [*body, *extra])
 
 
 # ---------------------------------------------------------------- page
@@ -481,7 +483,7 @@ def register(input, output, p, hist, league, cfg):
                    ui.p("The five with the most minutes, matched from smallest to biggest, then the bench by minutes. > and < compare Impact"
                         + (". Every number is in standard deviations from the average rotation player of his era." if u == "z" else ": points a game he adds, from RAPM and minutes."), class_="muted small"), class_="card"),
             ui.div(ui.div(ui.h2("Four factors"), class_="card-head"), key,
-                   ui.div(ui.div(ui.h3("Offense"), *off), ui.div(ui.h3("Defense"), *de), class_="cmp-two"),
+                   ui.h3("Offense", class_="cmp-h3"), *off, ui.h3("Defense", class_="cmp-h3"), *de,
                    ui.p("Farther out is always better. The dashed ring is average and the edge is 3 standard deviations better, " + ("against its era." if u == "z" else f"against every team since {cfg['since']}.")
                         + " The better side of each row is bold.", class_="muted small"), class_="card"),
             ui.div(ui.div(ui.h2("Style"), class_="card-head"), style_table(style, heads, u),
@@ -515,14 +517,13 @@ def register(input, output, p, hist, league, cfg):
         era = u == "z"
         style = [(name, None, c[k][i], c[k][j], L.z_of(k, c[k][i], c["season"][i] if era else None), L.z_of(k, c[k][j], c["season"][j] if era else None), fmt) for k, name, fmt in PLAYER_STYLE]
         both = len(mine[0] & mine[1])
-        skills = ui.tags.tr(ui.tags.td("Primary skills"), ui.tags.td(", ".join(n for n, _ in L.skills(i)), class_="num wrap"),
-                            ui.tags.td(ui.div(("None shared", "One shared", "Both shared")[both], class_="strong"), class_="gap", style=f"background:{shade(2 - both)}"),
-                            ui.tags.td(", ".join(n for n, _ in L.skills(j)), class_="num b wrap"))
+        skills = ui.tags.tr(ui.tags.td(*[ui.div(n) for n, _ in L.skills(i)], class_="side words"),
+                            ui.tags.td(ui.div("Primary skills"), ui.div(("None shared", "One shared", "Both shared")[both], class_="small"), class_="mid", style=f"background:{shade(2 - both)}"),
+                            ui.tags.td(*[ui.div(n) for n, _ in L.skills(j)], class_="side words"))
         return ui.TagList(
             ui.div(ui.div(tile(i, ca, "a", mine[1]), ui.div("vs.", class_="muted cmp-vs"), tile(j, cb, "b", mine[0]), class_="cmp-odds"), class_="card"),
-            ui.div(ui.div(ui.div(ui.h2("Box score"), versus(rows(BOX), heads, u, "Per game.")),
-                          ui.div(ui.h2("Advanced"), versus(rows(ADVANCED), heads, u, "Impact is points a game he adds, from RAPM and minutes.")), class_="cmp-two"),
-                   ui.p("The better side of each row is bold.", class_="muted small"), class_="card"),
+            ui.div(ui.div(ui.h2("Box score"), class_="card-head"), versus(rows(BOX), heads, u, "Per game. The better side of each row is bold."), class_="card"),
+            ui.div(ui.div(ui.h2("Advanced"), class_="card-head"), versus(rows(ADVANCED), heads, u, "Impact is points a game he adds, from RAPM and minutes. The better side of each row is bold."), class_="card"),
             ui.div(ui.div(ui.h2("Style"), class_="card-head"), style_table(style, heads, u, [skills]),
                    ui.p("Green means they play alike and red means they don't. Gaps are in standard deviations " + ("within each player's era." if era else "over every season.")
                         + " Primary skills are the two he's furthest above others at his position in.", class_="muted small"), class_="card"))
