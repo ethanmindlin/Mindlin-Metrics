@@ -201,10 +201,9 @@ def register(input, output, p, hist, league, cfg):
                rebounds, assists)], ratings ((key, name, tooltip, format, which way is better) for offense and for defense), net (tooltip),
                badge(t, size), colors(t) -> (main, second), top_team() -> team_id, short(t), teams(league, season) -> {team id: name},
                face(season, team id, name, NBA id) -> tag, player_colors(league, i), slope and pull (win_prob), sim_teams() -> the ids the simulator knows,
-               sim(a, b) -> its cards, sim_more(a, b) -> the ones for the bottom of the page, game and replacement (Impact),
-               level (optional: (name, function(season, team id) -> whether it's in it), a switch that leaves only those teams and their players)
+               sim(a, b) -> its cards, sim_more(a, b) -> the ones for the bottom of the page, game and replacement (Impact)
     """
-    kind, unit, only = reactive.value("teams"), reactive.value("z"), reactive.value(False)
+    kind, unit = reactive.value("teams"), reactive.value("z")
     tpick, ppick = reactive.value({}), reactive.value({})
 
     def value(name, default=None):
@@ -226,37 +225,6 @@ def register(input, output, p, hist, league, cfg):
         if value("unit") in dict(UNITS):
             unit.set(value("unit"))
 
-    def allowed(season, team_id):
-        return not only() or cfg["level"][1](season, int(team_id))
-
-    @reactive.effect
-    @reactive.event(input[f"{p}_level"])
-    def _level():
-        """Switching it on replaces a pick outside the level with the best one inside it that season."""
-        if "level" not in cfg or value("level") not in ("all", "only"):
-            return
-        only.set(value("level") == "only")
-        if value("level") == "all":
-            return
-        inside = cfg["level"][1]
-        if hist():
-            keep = {side: team(side) for side in ("a", "b")}
-            for side, other in (("a", "b"), ("b", "a")):
-                t = keep[side]
-                if not inside(t["season"], t["team_id"]):
-                    keep[side] = max((x for x in hist()["teams"] if x["season"] == t["season"] and x is not keep[other] and inside(x["season"], x["team_id"])),
-                                     key=lambda x: x["raw"]["net"], default=t)
-            tpick.set({side: t["key"] for side, t in keep.items()})
-        if league():
-            L = league()
-            keep = {side: player(L, side) for side in ("a", "b")}
-            for side, other in (("a", "b"), ("b", "a")):
-                season = L.c["season"][keep[side]]
-                if not inside(season, int(L.c["team"][keep[side]])):
-                    keep[side] = max((i for i in range(L.n) if L.c["season"][i] == season and i != keep[other] and inside(season, int(L.c["team"][i]))),
-                                     key=lambda i: L.c["impact"][i], default=keep[side])
-            ppick.set({side: L.key[i] for side, i in keep.items()})
-
     # ---- choosing teams
     @reactive.calc
     def first_teams():
@@ -271,7 +239,7 @@ def register(input, output, p, hist, league, cfg):
         return h["by_key"][k if k in h["by_key"] else first_teams()[side]]
 
     def season_teams(season):
-        return {str(t["team_id"]): t["name"] for t in sorted(hist()["teams"], key=lambda t: t["name"]) if t["season"] == season and allowed(season, t["team_id"])}
+        return {str(t["team_id"]): t["name"] for t in sorted(hist()["teams"], key=lambda t: t["name"]) if t["season"] == season}
 
     def seasons(all_, now):
         return {s: s + (" (so far)" if s == now else "") for s in all_}
@@ -279,7 +247,7 @@ def register(input, output, p, hist, league, cfg):
     # ---- choosing players
     def best(L, season, team_id=None):
         c = L.c
-        return max((i for i in range(L.n) if c["season"][i] == season and team_id in (None, int(c["team"][i])) and allowed(season, c["team"][i])), key=lambda i: c["impact"][i])
+        return max((i for i in range(L.n) if c["season"][i] == season and team_id in (None, int(c["team"][i]))), key=lambda i: c["impact"][i])
 
     @reactive.calc
     def first_players():
@@ -293,7 +261,7 @@ def register(input, output, p, hist, league, cfg):
 
     def player_teams(L, season):
         names, have = cfg["teams"](L, season), {int(t) for t, s in zip(L.c["team"], L.c["season"]) if s == season}
-        return {str(t): names[t] for t in sorted(have & set(names), key=names.get) if allowed(season, t)}
+        return {str(t): names[t] for t in sorted(have & set(names), key=names.get)}
 
     def players(L, season, team_id):
         return dict(sorted(((L.key[i], L.c["name"][i]) for i in range(L.n) if L.c["season"][i] == season and str(int(L.c["team"][i])) == team_id), key=lambda x: x[1]))
@@ -324,7 +292,7 @@ def register(input, output, p, hist, league, cfg):
                 return
             have = player_teams(L, season)
             if L.c["season"][i] != season:              # the same player if he played that season, else the same team
-                j = next((j for j in range(L.n) if L.person[j] == L.person[i] and L.c["season"][j] == season and allowed(season, L.c["team"][j])), None)
+                j = next((j for j in range(L.n) if L.person[j] == L.person[i] and L.c["season"][j] == season), None)
                 i = j if j is not None else best(L, season, int(tid) if tid in have else None)
             elif tid in have:
                 i = best(L, season, int(tid))
@@ -364,7 +332,6 @@ def register(input, output, p, hist, league, cfg):
 
     def page():
         now = kind()
-        level = [segs("level", [("all", "All"), ("only", cfg["level"][0])], "only" if only() else "all", "Teams:")] if "level" in cfg else []
         if (hist() if now == "teams" else league()) is None:
             body = [ui.div(ui.div("The comparison appears after the next morning update.", class_="empty-note"), class_="card")]
         else:
@@ -372,7 +339,7 @@ def register(input, output, p, hist, league, cfg):
                 menus = pickers()
             body = [ui.div(menus, ui.output_ui(f"{p}_units"), class_="card"),
                     *([ui.output_ui(f"{p}_sim")] if now == "teams" else []), ui.output_ui(f"{p}_body"), *([ui.output_ui(f"{p}_more")] if now == "teams" else [])]
-        return ui.TagList(ui.div(ui.h1("Comparisons"), segs("kind", [("teams", "Teams"), ("players", "Players")], now, "Compare:"), *level, class_="card cmp-top"), *body)
+        return ui.TagList(ui.div(ui.h1("Comparisons"), segs("kind", [("teams", "Teams"), ("players", "Players")], now, "Compare:"), class_="card cmp-top"), *body)
 
     @reactive.calc
     def pair():

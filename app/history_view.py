@@ -127,6 +127,11 @@ def map_svg(h, sel, near, xkey, prefix, cfg):
     return ui.HTML("".join(parts))
 
 
+def level_choice(p, cfg):
+    """Whom to match: everyone, or only the teams in cfg's level."""
+    return ui.input_radio_buttons(f"{p}_level", "Compare with", {"all": "All teams", "only": cfg["level"][0]}, selected="all", inline=True) if "level" in cfg else None
+
+
 def register(input, output, p, hist, top_team, players, cfg):
     """The page's server logic; returns the page function. p: prefix of its input and output ids.
 
@@ -136,7 +141,7 @@ def register(input, output, p, hist, top_team, players, cfg):
     players(t)    (headings, rows) for the row that opens under a team, or None
     cfg           since, x (first x-axis), net (its name in text), success_cols, stars {1, 2, 3: meaning},
                   logo(t) -> image url, badge(t) -> tag, short(t) -> label on the map, note (optional, under the map), the (optional: '' if names take no "the"), dots (optional: draw only
-                  this many teams, the closest)
+                  this many teams, the closest), level (optional: (name, function(season, team id) -> whether it's in it), a choice to match only those teams)
     """
     picked, opened_, sorted_ = reactive.value(None), reactive.value(None), reactive.value("distance")
 
@@ -185,6 +190,7 @@ def register(input, output, p, hist, top_team, players, cfg):
                     ui.input_select(f"{p}_season", "Season", seasons, selected=sel["season"]),
                     ui.input_select(f"{p}_team", "Team", season_teams(sel["season"]), selected=str(sel["team_id"])),
                     ui.input_radio_buttons(f"{p}_mode", "Compare by", MODES, selected="overall", inline=True),
+                    level_choice(p, cfg),
                     class_="sim-pick hist-pick"),
                 ui.panel_conditional(
                     f"input.{p}_mode === 'custom'",
@@ -235,7 +241,9 @@ def register(input, output, p, hist, top_team, players, cfg):
         style = [st["key"] for st in h["stats"] if st["group"] == "style"]
         mode = value("mode", "overall")
         custom = list(value("stats", style))
-        ranked = sorted(((t, distance(sel, t, mode, style, custom)) for t in h["teams"] if t["key"] != sel["key"]),
+        only = "level" in cfg and value("level") == "only"
+        ranked = sorted(((t, distance(sel, t, mode, style, custom)) for t in h["teams"]
+                         if t["key"] != sel["key"] and (not only or cfg["level"][1](t["season"], t["team_id"]))),
                         key=lambda td: td[1])
         cols = {"overall": style + ["net"], "style": style, "success": cfg["success_cols"]}.get(mode, custom)
         return sel, ranked[:n], mode, cols
@@ -246,6 +254,7 @@ def register(input, output, p, hist, top_team, players, cfg):
         most = cfg.get("dots", 10)          # college has too many teams to draw them all
         sel, near, mode, _ = neighbors(max(most, 10))
         h = {**hist(), "teams": [sel, *(t for t, _ in near)]} if "dots" in cfg else hist()
+        note = cfg.get("note", "") if len(near) == most else ""       # fewer: they're all on the map
         near = near[:10]
         return ui.TagList(
             ui.div(ui.span(ui.span(class_="sw hd-key-near"), f"10 most similar ({MODES[mode].lower()})",
@@ -254,7 +263,7 @@ def register(input, output, p, hist, top_team, players, cfg):
                    class_="legend"),
             map_svg(h, sel, near, value("x", cfg["x"]), p, cfg),
             ui.p("Both axes are standardized against the season before, the team's own season and the season after, so teams "
-                 "are placed by where they stood in their era, not by raw numbers that drift over time." + cfg.get("note", ""), class_="muted"))
+                 "are placed by where they stood in their era, not by raw numbers that drift over time." + note, class_="muted"))
 
     @output(id=f"{p}_table")
     @render.ui

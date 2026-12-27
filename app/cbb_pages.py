@@ -807,17 +807,23 @@ def register(input, output, session):
     def look(t):
         return dict(zip(("name", "abbr", "color", "color2", "logo", "conf"), t["look"]))
 
+    def power6(season, team):
+        """In a power conference that season: the Pac-12 counts until its breakup in 2024."""
+        L = comp_league()
+        t = L.teams.get(season, {}).get(team) if L else None
+        return bool(t) and power_conf(t[5], int(season[:4]) + 1)
+
     team_view = history_view.register(input, output, "cbb_hist", hist, top_team, lambda t: (("Player", "GP", "MIN", "PTS", "REB", "AST"), [
         (n, str(g), *(f"{v:.1f}" for v in rest)) for n, g, *rest in t["roster"]]), {
         "since": "2010-11", "x": "three", "success_cols": ["net", "win_pct", "off", "def"], "net": "net rating", "dots": 1500, "the": "",
         "logo": lambda t: t["look"][4] or "", "badge": lambda t: badge(look(t), "sm"), "short": lambda t: f'{t["abbr"]} {t["season"][2:]}',
-        "note": " The map shows the 1,500 closest teams.", "stars": STARS})
+        "note": " The map shows the 1,500 closest teams.", "stars": STARS, "level": ("Power 6 only", power6)})
 
     def history_teams():
         return team_view() if hist() else ui.div(ui.div("The team comparison appears after the next morning update.", class_="empty-note"), class_="card")
 
     history_players = player_history_view.register(input, output, "cbb_comp", comp_league, {
-        "since": "2010-11", "teams": lambda L, season: {i: t[0] for i, t in L.teams[season].items()}, "photo": comp_face,
+        "since": "2010-11", "level": ("Power 6 only", power6), "teams": lambda L, season: {i: t[0] for i, t in L.teams[season].items()}, "photo": comp_face,
         "face": lambda L, i: HEADSHOT.format(comp_photo(L, i)) if comp_photo(L, i) else comp_team(L, i)["logo"] or "", "headshots": lambda L, i: bool(comp_photo(L, i)),
         "impact": "Impact is the points a game a player adds over an average Division I player: RAPM x minutes / 40, at 70 possessions a game. RAPM here covers that "
                   "season and up to two before it, so it differs a little from Model value on Player Rankings."})
@@ -827,12 +833,6 @@ def register(input, output, session):
     def factors():
         return {f"{d['season']}|{i}": v for d in map(extra, hist()["seasons"]) if d for i, v in d["teams"].items()}
 
-    def power6(season, team):
-        """In a power conference that season: the Pac-12 counts until its breakup in 2024."""
-        L = comp_league()
-        t = L.teams.get(season, {}).get(team) if L else None
-        return bool(t) and power_conf(t[5], int(season[:4]) + 1)
-
     compare_page = compare_view.register(input, output, "cbb_cmp", hist, comp_league, {
         "folder": DATA / "comp", "file": lambda season: f"{int(season[:4]) + 1}.json", "since": "2010-11", "factors": factors, "roster": lambda t: t["roster"],
         "ratings": [("off", "Rating", "Points scored per 100 possessions above average, adjusted for opponents", "+1", 1),
@@ -840,8 +840,7 @@ def register(input, output, session):
         "net": "Points better than an average Division I team per 100 possessions, adjusted for opponents", "stars": STARS,
         "badge": lambda t, size: badge(look(t), size), "colors": lambda t: (t["look"][2], t["look"][3]), "top_team": top_team, "short": lambda t: f'{t["abbr"]} {t["season"][2:]}',
         "teams": lambda L, season: {i: t[0] for i, t in L.teams[season].items()}, "face": lambda season, team, name, _, t: face(season, team, name, look(t) if t else team_look(season, team)),
-        "player_colors": lambda L, i: (comp_team(L, i)["color"], comp_team(L, i)["color2"]), "sim_teams": teams, "sim": sim_page, "sim_more": sim_more, "slope": 1.47, "pull": 4, "game": PC.CBB["game"], "replacement": PC.CBB["replacement"],
-        "level": ("Power 6 only", power6)})
+        "player_colors": lambda L, i: (comp_team(L, i)["color"], comp_team(L, i)["color2"]), "sim_teams": teams, "sim": sim_page, "sim_more": sim_more, "slope": 1.47, "pull": 4, "game": PC.CBB["game"], "replacement": PC.CBB["replacement"]})
 
     # ---------------------------------------------------------------- about
     def about_page():

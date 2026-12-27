@@ -185,9 +185,11 @@ class League:
         style = rms([gap("lean"), gap("ast_pct"), gap("reb_pct"), np.mean([gap(k) for k in MIX], axis=0), gap("talent"), (2.0 - shared) ** 2])
         return style if mode == "style" else np.sqrt((style ** 2 + gap("impact")) / 2)
 
-    def similar(self, i, mode, n=15, custom=()):
-        """[(player-season, distance)], closest first, each player once and never himself."""
+    def similar(self, i, mode, n=15, custom=(), among=None):
+        """[(player-season, distance)], closest first, each player once and never himself. among: which player-seasons to look at (a mask)."""
         ok = (np.abs(self.pos - self.pos[i]) <= 1) & (self.has & self.has[i]).any(1) & (self.person != self.person[i])
+        if among is not None:
+            ok &= among
         d = np.nan_to_num(self.distance(i, mode, custom), nan=np.inf)
         out, seen = [], set()
         for j in np.flatnonzero(ok)[np.argsort(d[ok], kind="stable")]:
