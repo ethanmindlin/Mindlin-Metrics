@@ -27,6 +27,7 @@ FILES = {"possessions": "ncaa_mbb_possessions/ncaa_mbb_possessions_{}.parquet",
          "player_box": "ncaa_mbb_player_box/ncaa_mbb_player_box_{}.parquet",
          "team_rosters": "ncaa_mbb_team_rosters/ncaa_mbb_team_rosters_{}.parquet",
          "schedule": "ncaa_mbb_schedule/ncaa_mbb_schedule_{}.parquet",
+         "espn_box": "espn_mens_college_basketball_player_boxscores/player_box_{}.parquet",        # for the headshots (cbb/comp.py fetches it)
          "sched": "espn_mens_college_basketball_schedules/mbb_schedule_{}.parquet"}
 PBP = "espn_mens_college_basketball_pbp/play_by_play_{}.parquet"
 WIKI = "https://en.wikipedia.org/w/index.php"
@@ -134,7 +135,7 @@ def recruits(y):
 def main():
     RAW.mkdir(parents=True, exist_ok=True)
     now = current_season()
-    jobs = [(n, y, y == now) for y in range(FIRST, now + 1) for n in FILES] + [("lines", y, y == now) for y in range(2013, now + 1)]
+    jobs = [(n, y, y == now) for y in range(FIRST, now + 1) for n in FILES if n != "espn_box"] + [("lines", y, y == now) for y in range(2013, now + 1)]
     with ThreadPoolExecutor(6) as ex:
         list(ex.map(fetch, [j for j in jobs if j[1] < now]))
         list(ex.map(fetch, [j for j in jobs if j[1] == now]))

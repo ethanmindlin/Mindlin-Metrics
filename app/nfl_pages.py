@@ -1,4 +1,4 @@
-"""The NFL tab: Game Slate, Team Rankings, Player Rankings, Award Leaders, Game Simulator, Historical Comparison and About, in the NBA tab's style.
+"""The NFL tab: Game Slate, Team Rankings, Player Rankings, Award Leaders, Game Simulator, Historical Comps and About, in the NBA tab's style.
 
 Reads app/data/nfl/*.json, written by nfl/site.py (awards: nfl/awards.py). LAMAR's margin is a regression; its win
 probability blends a logistic regression with a drive-by-drive simulation whose margins are
@@ -20,7 +20,7 @@ import team_seasons
 DATA = Path(__file__).parent / "data" / "nfl"
 MODEL = "LAMAR"
 PAGES = [("games", "Game Slate"), ("rankings", "Team Rankings"), ("players", "Player Rankings"),
-         ("awards", "Award Leaders"), ("sim", "Game Simulator"), ("history", "Historical Comparison"), ("about", "About")]
+         ("awards", "Award Leaders"), ("sim", "Game Simulator"), ("history", "Historical Comps"), ("about", "About")]
 RANK_VIEWS = [("ratings", "Power ratings"), ("clutch", "Clutch")]
 ROUND_NAMES = {"WC": "Wild Card", "DIV": "Divisional", "CON": "Conference", "SB": "Super Bowl"}
 REST = {"7": "Normal week (7 days)", "4": "Short week (Thursday, 4 days)", "6": "Monday night last week (6 days)",

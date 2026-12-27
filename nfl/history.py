@@ -1,4 +1,4 @@
-"""Team-season style and success stats for the NFL Historical Comparison page, 2006 on.
+"""Team-season style and success stats for the NFL Historical Comps page, 2006 on.
 
     python -m nfl.history      every update -> app/data/nfl/history.json and history_players.json
 

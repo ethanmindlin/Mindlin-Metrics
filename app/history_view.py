@@ -1,4 +1,4 @@
-"""The Historical Comparison page, shared by the NBA (app.py) and NFL (nfl_pages.py) tabs.
+"""The Historical Comps page, shared by the NBA (app.py) and NFL (nfl_pages.py) tabs.
 
 Every stat is standardized against the teams of three seasons (the one before, its own and the one after), so teams are matched by
 where they stood in their era.
@@ -180,7 +180,7 @@ def register(input, output, p, hist, top_team, players, cfg):
         style = [st["key"] for st in h["stats"] if st["group"] == "style"]
         return ui.TagList(
             ui.div(
-                ui.div(ui.h1("Historical Comparison"), class_="card-head col"),
+                ui.div(ui.h1("Historical Comps"), class_="card-head col"),
                 ui.div(
                     ui.input_select(f"{p}_season", "Season", seasons, selected=sel["season"]),
                     ui.input_select(f"{p}_team", "Team", season_teams(sel["season"]), selected=str(sel["team_id"])),
