@@ -1,10 +1,11 @@
 """The Players view of the Historical Comps page, shared by the NBA (app.py) and CBB (cbb_pages.py) tabs. player_comp.py has the math."""
 import math
 
+import numpy as np
 from shiny import reactive, render, ui
 
 import player_comp as C
-from history_view import CLOSE, MODES, VERY_CLOSE, fmt_stat, map_svg
+from history_view import CLOSE, MODES, VERY_CLOSE, fmt_stat, level_choice, map_svg
 
 DOTS = 1500              # most players on the map
 
@@ -39,7 +40,8 @@ def register(input, output, p, league, cfg):
 
     league()   player_comp.League, or None before the first files
     cfg        since, teams(league, season) -> {team id: name}, photo(league, i) -> tag,
-               face(league, i) -> image url for the map, headshots(league, i) -> whether that is a photo, not a logo, impact (how Impact is worked out)
+               face(league, i) -> image url for the map, headshots(league, i) -> whether that is a photo, not a logo, impact (how Impact is worked out),
+               level (optional, as in history_view.register)
     """
     picked, sorted_ = reactive.value(None), reactive.value("distance")
 
@@ -76,7 +78,7 @@ def register(input, output, p, league, cfg):
                    ui.div(ui.input_select(f"{p}_season", "Season", {s: s + (" (so far)" if s == L.current else "") for s in L.seasons}, selected=season),
                           ui.input_select(f"{p}_team", "Team", teams(L, season), selected=team),
                           ui.input_select(f"{p}_player", "Player", players(L, season, team), selected=L.key[i]),
-                          ui.input_radio_buttons(f"{p}_mode", "Compare by", MODES, selected="overall", inline=True), class_="sim-pick hist-pick"),
+                          ui.input_radio_buttons(f"{p}_mode", "Compare by", MODES, selected="overall", inline=True), level_choice(p, cfg), class_="sim-pick hist-pick"),
                    ui.panel_conditional(f"input.{p}_mode === 'custom'", ui.input_checkbox_group(
                        f"{p}_stats", "Stats to compare", {k: label for k, label, *_ in C.STATS}, selected=C.STYLE, inline=True)),
                    ui.output_ui(f"{p}_who"), class_="card"),
@@ -157,11 +159,20 @@ def register(input, output, p, league, cfg):
             ui.div(*chips(L, i), class_="skills")), class_="comp-who")
 
     @reactive.calc
+    def inside():
+        """Which player-seasons were on a team in cfg's level."""
+        c = league().c
+        teams_ = list(zip(c["season"], (int(t) for t in c["team"])))
+        yes = {t: cfg["level"][1](*t) for t in set(teams_)}
+        return np.array([yes[t] for t in teams_])
+
+    @reactive.calc
     def near_all():
         """(the league, the selected player, everyone he can be compared with, closest first)"""
         L = league()
         i = selected(L)
-        return L, i, L.similar(i, value("mode", "overall"), DOTS, list(value("stats", C.STYLE)))
+        return L, i, L.similar(i, value("mode", "overall"), DOTS, list(value("stats", C.STYLE)),
+                               inside() if "level" in cfg and value("level") == "only" else None)
 
     @output(id=f"{p}_map")
     @render.ui

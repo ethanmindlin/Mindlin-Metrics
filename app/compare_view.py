@@ -153,19 +153,24 @@ def sign(a, b, ta, tb):
     return "" if a != a or b != b else "=" if ta == tb else ">" if a > b else "<"
 
 
+def sides_table(heads, body):
+    """One column of stats down the middle with a side for each player or team."""
+    return ui.tags.table(ui.tags.thead(ui.tags.tr(ui.tags.th(heads[0]), ui.tags.th(""), ui.tags.th(heads[1]))), ui.tags.tbody(*body), class_="cmp-table cmp-sides")
+
+
 def versus(rows, heads, unit, note=None):
-    """A table of stat, one side, > or <, the other side. rows: (label, tooltip, raw a, raw b, z a, z b, format, 1/-1/0: which way is better)."""
+    """One side, the stat over > or <, the other side. rows: (label, tooltip, raw a, raw b, z a, z b, format, 1/-1/0: which way is better)."""
     body = []
     for label, tip, a, b, za, zb, fmt, good in rows:
         ta, tb = (f"{v:+.2f} SD" if v == v else "-" for v in (za, zb)) if unit == "z" else (show(a, fmt), show(b, fmt))
         s = sign(za, zb, ta, tb) if unit == "z" else sign(a, b, ta, tb)
-        best = {">": good, "<": -good}.get(s, 0)
-        body.append(ui.tags.tr(ui.tags.td(label, ui.span(" lower is better", class_="muted small") if good < 0 else None, title=tip),
-                               ui.tags.td(ta, class_="num" + (" best" if best > 0 else ""), title=show(a, fmt) if unit == "z" else None),
-                               ui.tags.td(s, class_="vs"),
-                               ui.tags.td(tb, class_="num b" + (" best" if best < 0 else ""), title=show(b, fmt) if unit == "z" else None)))
-    return ui.TagList(ui.tags.table(ui.tags.thead(ui.tags.tr(ui.tags.th(""), ui.tags.th(heads[0], class_="num"), ui.tags.th(""), ui.tags.th(heads[1], class_="num b"))),
-                                    ui.tags.tbody(*body), class_="cmp-table"), ui.p(note, class_="muted small") if note else None)
+        if good < 0:                            # lower is better: the sign still opens toward the better side
+            s = {">": "<", "<": ">"}.get(s, s)
+        best = {">": 1, "<": -1}.get(s, 0) if good else 0
+        body.append(ui.tags.tr(ui.tags.td(ta, class_="side" + (" best" if best > 0 else ""), title=show(a, fmt) if unit == "z" else None),
+                               ui.tags.td(ui.div(label), ui.div("lower is better", class_="muted small") if good < 0 else None, ui.div(s, class_="vs"), class_="mid", title=tip),
+                               ui.tags.td(tb, class_="side" + (" best" if best < 0 else ""), title=show(b, fmt) if unit == "z" else None)))
+    return ui.TagList(sides_table(heads, body), ui.p(note, class_="muted small") if note else None)
 
 
 def shade(gap):
@@ -180,11 +185,10 @@ def style_table(rows, heads, unit, extra=()):
         g = abs(za - zb)
         ta, tb = (f"{v:+.2f} SD" if v == v else "-" for v in (za, zb)) if unit == "z" else (show(a, fmt), show(b, fmt))
         word = "" if g != g else "Similar" if g <= .5 else "Close" if g <= 1 else "Different" if g <= 2 else "Very different"
-        body.append(ui.tags.tr(ui.tags.td(label, title=tip), ui.tags.td(ta, class_="num", title=show(a, fmt)),
-                               ui.tags.td(ui.div(word, class_="strong"), ui.div(f"{g:.1f} SD apart", class_="small") if g == g else None, class_="gap", style=f"background:{shade(g)}" if g == g else None),
-                               ui.tags.td(tb, class_="num b", title=show(b, fmt))))
-    return ui.tags.table(ui.tags.thead(ui.tags.tr(ui.tags.th(""), ui.tags.th(heads[0], class_="num"), ui.tags.th(""), ui.tags.th(heads[1], class_="num b"))),
-                         ui.tags.tbody(*body, *extra), class_="cmp-table")
+        body.append(ui.tags.tr(ui.tags.td(ta, class_="side", title=show(a, fmt)),
+                               ui.tags.td(ui.div(label), ui.div(ui.tags.b(word), f", {g:.1f} SD apart", class_="small") if g == g else None, class_="mid", title=tip, style=f"background:{shade(g)}" if g == g else None),
+                               ui.tags.td(tb, class_="side", title=show(b, fmt))))
+    return sides_table(heads, [*body, *extra])
 
 
 # ---------------------------------------------------------------- page
@@ -197,10 +201,9 @@ def register(input, output, p, hist, league, cfg):
                rebounds, assists)], ratings ((key, name, tooltip, format, which way is better) for offense and for defense), net (tooltip),
                badge(t, size), colors(t) -> (main, second), top_team() -> team_id, short(t), teams(league, season) -> {team id: name},
                face(season, team id, name, NBA id) -> tag, player_colors(league, i), slope and pull (win_prob), sim_teams() -> the ids the simulator knows,
-               sim(a, b) -> its cards, sim_more(a, b) -> the ones for the bottom of the page, game and replacement (Impact),
-               level (optional: (name, function(season, team id) -> whether it's in it), a switch that leaves only those teams and their players)
+               sim(a, b) -> its cards, sim_more(a, b) -> the ones for the bottom of the page, game and replacement (Impact)
     """
-    kind, unit, only = reactive.value("teams"), reactive.value("z"), reactive.value(False)
+    kind, unit = reactive.value("teams"), reactive.value("z")
     tpick, ppick = reactive.value({}), reactive.value({})
 
     def value(name, default=None):
@@ -222,37 +225,6 @@ def register(input, output, p, hist, league, cfg):
         if value("unit") in dict(UNITS):
             unit.set(value("unit"))
 
-    def allowed(season, team_id):
-        return not only() or cfg["level"][1](season, int(team_id))
-
-    @reactive.effect
-    @reactive.event(input[f"{p}_level"])
-    def _level():
-        """Switching it on replaces a pick outside the level with the best one inside it that season."""
-        if "level" not in cfg or value("level") not in ("all", "only"):
-            return
-        only.set(value("level") == "only")
-        if value("level") == "all":
-            return
-        inside = cfg["level"][1]
-        if hist():
-            keep = {side: team(side) for side in ("a", "b")}
-            for side, other in (("a", "b"), ("b", "a")):
-                t = keep[side]
-                if not inside(t["season"], t["team_id"]):
-                    keep[side] = max((x for x in hist()["teams"] if x["season"] == t["season"] and x is not keep[other] and inside(x["season"], x["team_id"])),
-                                     key=lambda x: x["raw"]["net"], default=t)
-            tpick.set({side: t["key"] for side, t in keep.items()})
-        if league():
-            L = league()
-            keep = {side: player(L, side) for side in ("a", "b")}
-            for side, other in (("a", "b"), ("b", "a")):
-                season = L.c["season"][keep[side]]
-                if not inside(season, int(L.c["team"][keep[side]])):
-                    keep[side] = max((i for i in range(L.n) if L.c["season"][i] == season and i != keep[other] and inside(season, int(L.c["team"][i]))),
-                                     key=lambda i: L.c["impact"][i], default=keep[side])
-            ppick.set({side: L.key[i] for side, i in keep.items()})
-
     # ---- choosing teams
     @reactive.calc
     def first_teams():
@@ -267,7 +239,7 @@ def register(input, output, p, hist, league, cfg):
         return h["by_key"][k if k in h["by_key"] else first_teams()[side]]
 
     def season_teams(season):
-        return {str(t["team_id"]): t["name"] for t in sorted(hist()["teams"], key=lambda t: t["name"]) if t["season"] == season and allowed(season, t["team_id"])}
+        return {str(t["team_id"]): t["name"] for t in sorted(hist()["teams"], key=lambda t: t["name"]) if t["season"] == season}
 
     def seasons(all_, now):
         return {s: s + (" (so far)" if s == now else "") for s in all_}
@@ -275,7 +247,7 @@ def register(input, output, p, hist, league, cfg):
     # ---- choosing players
     def best(L, season, team_id=None):
         c = L.c
-        return max((i for i in range(L.n) if c["season"][i] == season and team_id in (None, int(c["team"][i])) and allowed(season, c["team"][i])), key=lambda i: c["impact"][i])
+        return max((i for i in range(L.n) if c["season"][i] == season and team_id in (None, int(c["team"][i]))), key=lambda i: c["impact"][i])
 
     @reactive.calc
     def first_players():
@@ -289,7 +261,7 @@ def register(input, output, p, hist, league, cfg):
 
     def player_teams(L, season):
         names, have = cfg["teams"](L, season), {int(t) for t, s in zip(L.c["team"], L.c["season"]) if s == season}
-        return {str(t): names[t] for t in sorted(have & set(names), key=names.get) if allowed(season, t)}
+        return {str(t): names[t] for t in sorted(have & set(names), key=names.get)}
 
     def players(L, season, team_id):
         return dict(sorted(((L.key[i], L.c["name"][i]) for i in range(L.n) if L.c["season"][i] == season and str(int(L.c["team"][i])) == team_id), key=lambda x: x[1]))
@@ -320,7 +292,7 @@ def register(input, output, p, hist, league, cfg):
                 return
             have = player_teams(L, season)
             if L.c["season"][i] != season:              # the same player if he played that season, else the same team
-                j = next((j for j in range(L.n) if L.person[j] == L.person[i] and L.c["season"][j] == season and allowed(season, L.c["team"][j])), None)
+                j = next((j for j in range(L.n) if L.person[j] == L.person[i] and L.c["season"][j] == season), None)
                 i = j if j is not None else best(L, season, int(tid) if tid in have else None)
             elif tid in have:
                 i = best(L, season, int(tid))
@@ -360,7 +332,6 @@ def register(input, output, p, hist, league, cfg):
 
     def page():
         now = kind()
-        level = [segs("level", [("all", "All"), ("only", cfg["level"][0])], "only" if only() else "all", "Teams:")] if "level" in cfg else []
         if (hist() if now == "teams" else league()) is None:
             body = [ui.div(ui.div("The comparison appears after the next morning update.", class_="empty-note"), class_="card")]
         else:
@@ -368,7 +339,7 @@ def register(input, output, p, hist, league, cfg):
                 menus = pickers()
             body = [ui.div(menus, ui.output_ui(f"{p}_units"), class_="card"),
                     *([ui.output_ui(f"{p}_sim")] if now == "teams" else []), ui.output_ui(f"{p}_body"), *([ui.output_ui(f"{p}_more")] if now == "teams" else [])]
-        return ui.TagList(ui.div(ui.h1("Comparisons"), segs("kind", [("teams", "Teams"), ("players", "Players")], now, "Compare:"), *level, class_="card cmp-top"), *body)
+        return ui.TagList(ui.div(ui.h1("Comparisons"), segs("kind", [("teams", "Teams"), ("players", "Players")], now, "Compare:"), class_="card cmp-top"), *body)
 
     @reactive.calc
     def pair():
@@ -481,7 +452,7 @@ def register(input, output, p, hist, league, cfg):
                    ui.p("The five with the most minutes, matched from smallest to biggest, then the bench by minutes. > and < compare Impact"
                         + (". Every number is in standard deviations from the average rotation player of his era." if u == "z" else ": points a game he adds, from RAPM and minutes."), class_="muted small"), class_="card"),
             ui.div(ui.div(ui.h2("Four factors"), class_="card-head"), key,
-                   ui.div(ui.div(ui.h3("Offense"), *off), ui.div(ui.h3("Defense"), *de), class_="cmp-two"),
+                   ui.h3("Offense", class_="cmp-h3"), *off, ui.h3("Defense", class_="cmp-h3"), *de,
                    ui.p("Farther out is always better. The dashed ring is average and the edge is 3 standard deviations better, " + ("against its era." if u == "z" else f"against every team since {cfg['since']}.")
                         + " The better side of each row is bold.", class_="muted small"), class_="card"),
             ui.div(ui.div(ui.h2("Style"), class_="card-head"), style_table(style, heads, u),
@@ -515,14 +486,13 @@ def register(input, output, p, hist, league, cfg):
         era = u == "z"
         style = [(name, None, c[k][i], c[k][j], L.z_of(k, c[k][i], c["season"][i] if era else None), L.z_of(k, c[k][j], c["season"][j] if era else None), fmt) for k, name, fmt in PLAYER_STYLE]
         both = len(mine[0] & mine[1])
-        skills = ui.tags.tr(ui.tags.td("Primary skills"), ui.tags.td(", ".join(n for n, _ in L.skills(i)), class_="num wrap"),
-                            ui.tags.td(ui.div(("None shared", "One shared", "Both shared")[both], class_="strong"), class_="gap", style=f"background:{shade(2 - both)}"),
-                            ui.tags.td(", ".join(n for n, _ in L.skills(j)), class_="num b wrap"))
+        skills = ui.tags.tr(ui.tags.td(*[ui.div(n) for n, _ in L.skills(i)], class_="side words"),
+                            ui.tags.td(ui.div("Primary skills"), ui.div(("None shared", "One shared", "Both shared")[both], class_="small"), class_="mid", style=f"background:{shade(2 - both)}"),
+                            ui.tags.td(*[ui.div(n) for n, _ in L.skills(j)], class_="side words"))
         return ui.TagList(
             ui.div(ui.div(tile(i, ca, "a", mine[1]), ui.div("vs.", class_="muted cmp-vs"), tile(j, cb, "b", mine[0]), class_="cmp-odds"), class_="card"),
-            ui.div(ui.div(ui.div(ui.h2("Box score"), versus(rows(BOX), heads, u, "Per game.")),
-                          ui.div(ui.h2("Advanced"), versus(rows(ADVANCED), heads, u, "Impact is points a game he adds, from RAPM and minutes.")), class_="cmp-two"),
-                   ui.p("The better side of each row is bold.", class_="muted small"), class_="card"),
+            ui.div(ui.div(ui.h2("Box score"), class_="card-head"), versus(rows(BOX), heads, u, "Per game. The better side of each row is bold."), class_="card"),
+            ui.div(ui.div(ui.h2("Advanced"), class_="card-head"), versus(rows(ADVANCED), heads, u, "Impact is points a game he adds, from RAPM and minutes. The better side of each row is bold."), class_="card"),
             ui.div(ui.div(ui.h2("Style"), class_="card-head"), style_table(style, heads, u, [skills]),
                    ui.p("Green means they play alike and red means they don't. Gaps are in standard deviations " + ("within each player's era." if era else "over every season.")
                         + " Primary skills are the two he's furthest above others at his position in.", class_="muted small"), class_="card"))
