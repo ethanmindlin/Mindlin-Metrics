@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo
 import numpy as np
 import polars as pl
 
-from cbb import live, models as M, players as P, prep, rapm
+from cbb import comp, live, models as M, players as P, prep, rapm
 from cbb.config import RAW, current_season
 
 ROTATION = 13
@@ -151,6 +151,10 @@ def main():
         rapm.main(now)
     except Exception as e:  # noqa: BLE001  (the predictions don't need it)
         print("RAPM leaderboard not updated:", type(e).__name__, e)
+    try:
+        comp.main(now)
+    except Exception as e:  # noqa: BLE001
+        print("player comparison not updated:", type(e).__name__, e)
 
 
 def datetime_et(text):

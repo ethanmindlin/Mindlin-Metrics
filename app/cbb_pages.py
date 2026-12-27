@@ -1,6 +1,6 @@
-"""The CBB tab: Game Slate, Team Rankings, Player Rankings, Game Simulator and About, in the other tabs' style.
+"""The CBB tab: Game Slate, Team Rankings, Player Rankings, Game Simulator, Historical Comparison and About, in the other tabs' style.
 
-Reads app/data/cbb/*.json, written by cbb/site.py (and cbb/rapm.py) every morning and cbb/live.py every 30 minutes. The Game Simulator predicts here
+Reads app/data/cbb/*.json, written by cbb/site.py (with cbb/rapm.py and cbb/comp.py) every morning and cbb/live.py every 30 minutes. The Game Simulator predicts here
 with the same code as the updaters (cbb_model.py).
 """
 import json
@@ -13,13 +13,15 @@ from shiny import reactive, render, ui
 
 import box_stats
 import cbb_model as K
+import player_comp as PC
+import player_history_view
 import team_seasons
 from cfb_pages import shared_opponents
 from nfl_pages import badge, colors, cover_chart, donut_svg, injured_cell, ordinal, spread_text, vegas_text
 
 DATA = Path(__file__).parent / "data" / "cbb"
 MODEL = "SHAQ"
-PAGES = [("games", "Game Slate"), ("rankings", "Team Rankings"), ("players", "Player Rankings"), ("sim", "Game Simulator"), ("about", "About")]
+PAGES = [("games", "Game Slate"), ("rankings", "Team Rankings"), ("players", "Player Rankings"), ("sim", "Game Simulator"), ("history", "Historical Comparison"), ("about", "About")]
 SLATE = [("top25", "Top 25"), ("power", "Power conferences"), ("all", "All")]
 POWER = {"ACC", "Big 12", "Big East", "Big Ten", "SEC"}
 PARTS = ["Home court", "Net rating", "Roster strength", "Strength of schedule", "Momentum", "Injuries", "Vegas bias"]
@@ -167,7 +169,7 @@ def register(input, output, session):
                                   onclick=f"Shiny.setInputValue('cbb_nav', '{key}', {{priority: 'event'}})") for key, label in PAGES], class_="tabs")
 
     def page():
-        return {"games": games_page, "rankings": rankings_page, "players": players_page, "sim": sim_page, "about": about_page}[current_page()]()
+        return {"games": games_page, "rankings": rankings_page, "players": players_page, "sim": sim_page, "history": history_page, "about": about_page}[current_page()]()
 
     def updated():
         t = datetime.fromisoformat(meta()["updated_at"])
@@ -749,6 +751,19 @@ def register(input, output, session):
                                          ui.tags.th(ui.div(badge(home, "sm"), home["abbr"], class_="th-team")))),
                 ui.tags.tbody(*rows), class_="compare"),
             ui.p(f"Rank among the {len(pool)} Division I teams is in grey, and the better side of each row is bold.", class_="muted"))
+
+    # ---------------------------------------------------------------- historical comparison
+    def comp_league():
+        meta()       # re-read when the data refreshes
+        return PC.league(DATA / "comp", PC.CBB)
+
+    def comp_badge(L, i):
+        return badge(dict(zip(("name", "abbr", "color", "color2", "logo", "conf"), L.teams[L.c["season"][i]][int(L.c["team"][i])])), "sm")
+
+    history_page = player_history_view.register(input, output, "cbb_comp", comp_league, {
+        "since": "2010-11", "teams": lambda L, season: {i: t[0] for i, t in L.teams[season].items()}, "badge": comp_badge, "photo": comp_badge,
+        "impact": "Impact is the points a game a player adds over an average Division I player: RAPM x minutes / 40, at 70 possessions a game. RAPM here covers that "
+                  "season and up to two before it, so it differs a little from Model value on Player Rankings."})
 
     # ---------------------------------------------------------------- about
     def about_page():
