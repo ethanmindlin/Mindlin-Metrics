@@ -12,9 +12,11 @@ Shot zones: rim = restricted area, mid = every other 2 (paint outside the restri
 mid-range), three = every 3. stats.nba.com zones past seasons by shot location; for this season the
 play-by-play's shot distance stands in (2s within 4 feet = restricted area).
 
-Every stat is standardized within its own season (z-score across that season's teams), so a team is
-compared by where it stood in its league, not by raw numbers that drift by era (3-point rate,
-pace). Style score = first principal component of the standardized style stats.
+Every stat is standardized against the teams of three seasons, the one before, its own and the one after
+(z-score across all of them), so a team is compared with its era, not by raw numbers that drift (3-point
+rate, pace), and one season with a few extreme teams doesn't set the scale by itself. The first season and
+the current one have a neighbor on one side only. The season in progress isn't counted toward last season's
+scores, so those don't move from day to day. Style score = first principal component of the standardized style stats.
 """
 import json
 import sys
@@ -273,14 +275,25 @@ def current_season():
     return t[["season", "team_id", "abbr", "name", "w", "l"] + RAW_COLS]
 
 
+def standardize(df, keys):
+    """Each stat's z-score against every team of the season before, its own season and the season after."""
+    start = df.season.map(season_start)
+    current = season_start(CURRENT_SEASON)
+    z = pd.DataFrame(index=df.index, columns=keys, dtype=float)
+    for y in start.unique():
+        near = [s for s in (y - 1, y, y + 1) if s == y or s != current]
+        pool = df.loc[start.isin(near), keys]
+        z.loc[start == y] = (df.loc[start == y, keys] - pool.mean()) / pool.std(ddof=0)
+    return z
+
+
 def build():
     past = pd.read_csv(PAST)
     df = pd.concat([past[past.season != CURRENT_SEASON], current_season()], ignore_index=True)
     df["win_pct"] = df.w / (df.w + df.l).clip(lower=1)
     df["lean"] = df.ortg + df.drtg - 2 * df.groupby("season").ortg.transform("mean")
     keys = [k for k, *_ in STATS]
-    z = df.groupby("season")[keys].transform(lambda c: (c - c.mean()) / c.std(ddof=0))
-    z = z.fillna(0.0)
+    z = standardize(df, keys).fillna(0.0)
     # style score: first principal component of the standardized style stats
     X = z[STYLE].to_numpy(float)
     _, sv, vt = np.linalg.svd(X - X.mean(axis=0), full_matrices=False)

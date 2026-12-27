@@ -1031,8 +1031,8 @@ def register(input, output, session):
         used = [st for st in history()["stats"] if st["group"] in ("style", "success")]
         return ui.TagList(history_view_page(), ui.div(
             ui.div(ui.h2("What's compared"), class_="card-head col"),
-            ui.p("Distance is the typical gap between two teams across these stats, in standard deviations from each "
-                 "team's own season. Overall counts play style and success equally. Regular season only; stars mark playoff "
+            ui.p("Distance is the typical gap between two teams across these stats, in standard deviations from the average "
+                 "of each team's season and the ones beside it. Overall counts play style and success equally. Regular season only; stars mark playoff "
                  "runs (* conference championship, ** Super Bowl, *** won it)."),
             *[ui.p(ui.span(f"{st['label']}. ", class_="strong"), st["desc"]) for st in used], class_="card about"))
 

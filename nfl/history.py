@@ -6,7 +6,8 @@ Finished seasons come from site_data/nfl_history_seasons.csv; one that is missin
 play-by-play and added there, so a season joins the history by itself. The current season comes from nfl.pull's files.
 
 Regular season only. 2006 is the first season with throw distance. Blitz rate starts in 2016: before that it is
-blank, and comparisons use the other stats. Every stat is standardized within its season, as on the NBA page.
+blank, and comparisons use the other stats. Every stat is standardized against the teams of
+the season before, its own and the one after, as on the NBA page.
 """
 import json
 
@@ -166,6 +167,17 @@ def key_players(week):
     return out
 
 
+def standardize(d, current):
+    """Adds z_<stat>: z-scores against every team of the season before, its own season and the season after. The season in progress
+    isn't counted toward last season's scores, so those don't move from week to week."""
+    c = pl.col
+    out = []
+    for s in d["season"].unique().sort():
+        pool = d.filter(c("season").is_in([x for x in (s - 1, s, s + 1) if x == s or x != current]))
+        out.append(d.filter(c("season") == s).with_columns(**{f"z_{k}": (c(k) - pool[k].mean()) / pool[k].std() for k in KEYS}))
+    return pl.concat(out, how="diagonal_relaxed")
+
+
 def build():
     current = D.latest_season()
     week = D.load(current)
@@ -176,7 +188,7 @@ def build():
     mean = lambda k: c(k).mean().over("season")
     # both parts from the league average; a good defense has a negative one, so adding them gives offense minus defense
     d = d.with_columns(lean=(c("off") - mean("off")) + (c("def") - mean("def")))
-    d = d.with_columns(**{f"z_{k}": (c(k) - mean(k)) / c(k).std().over("season") for k in KEYS})
+    d = standardize(d, current)
     info = pl.read_parquet(RAW / "teams" / "all.parquet")
     names = dict(zip(info["team_abbr"], info["team_name"]))
     deep_run = playoffs()
