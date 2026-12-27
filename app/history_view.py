@@ -8,6 +8,7 @@ import math
 from shiny import reactive, render, ui
 
 MODES = {"overall": "Overall", "style": "Play style", "success": "Success", "custom": "Custom stats"}
+VERY_CLOSE, CLOSE = 0.25, 0.5      # gaps to the selected team, in standard deviations, shaded in the table
 
 
 def fmt_stat(v, fmt):
@@ -279,9 +280,13 @@ def register(input, output, p, hist, top_team, players, cfg):
                 if z is None:
                     cells.append(ui.tags.td("-", class_="num muted", title=f"Not recorded in {t['season']}"))
                     continue
+                ref = sel["z"][k]
+                gap = None if t is sel or ref is None else round(abs(z - ref), 2)
+                shade = "" if gap is None or gap > CLOSE else " near1" if gap <= VERY_CLOSE else " near2"
+                away = "" if gap is None else f"{gap:.2f} SD from the {sel['season']} {sel['name']}. "
                 cells.append(ui.tags.td(fmt_stat(t["raw"][k], meta_[k]["fmt"]),
-                                        ui.div(f"{z:+.1f} SD", class_="zsub"), class_="num",
-                                        title=f"{z:+.2f} standard deviations from the average of {t['season']} and the seasons beside it"))
+                                        ui.div(f"{z:+.1f} SD", class_="zsub"), class_="num" + shade,
+                                        title=f"{away}{z:+.2f} standard deviations from the average of {t['season']} and the seasons beside it"))
             tr = ui.tags.tr(*cells, class_=" ".join(c for c in (cls, "clickable") if c),
                             onclick=send("expand", t["key"]), title="Show roster")
             return [tr, players_row(t)] if opened == t["key"] else [tr]
@@ -296,7 +301,10 @@ def register(input, output, p, hist, top_team, players, cfg):
                           *[sort_th(k, meta_[k]["label"], f"{meta_[k]['desc']} Click to sort by the closest "
                                                           "to the selected team in this stat.") for k in cols])
         return ui.TagList(
-            ui.div(ui.h2(f"Most similar to the {sel['season']} {sel['name']}"), class_="card-head col"),
+            ui.div(ui.h2(f"Most similar to the {sel['season']} {sel['name']}"),
+                   ui.div(ui.span(ui.span(class_="sw near1"), f"Within {VERY_CLOSE} SD of the {sel['name']}", class_="key"),
+                          ui.span(ui.span(class_="sw near2"), f"Within {CLOSE} SD", class_="key"), class_="legend"),
+                   class_="card-head col"),
             ui.div(ui.tags.table(ui.tags.thead(head),
                                  ui.tags.tbody(*row(sel, "", None, "sel-row"),
                                                *[r for i, (t, d) in enumerate(near) for r in row(t, i + 1, d)]),
