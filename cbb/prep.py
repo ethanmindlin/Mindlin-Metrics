@@ -186,8 +186,9 @@ def lineups(y, ros, names, games):
         if k not in extra:
             extra[k] = -(y * 100000 + len(extra) + 1)
         return extra[k]
-    p = pl.read_parquet(RAW / f"possessions_{y}.parquet").filter(pl.col("contest_id").is_in(list(games)))
     slots = [f"{s}_{i}" for s in SITES for i in range(1, 6)]
+    # a few possessions don't list all ten players
+    p = pl.read_parquet(RAW / f"possessions_{y}.parquet").filter(pl.col("contest_id").is_in(list(games))).drop_nulls(slots)
     # one row per distinct ten-man group, team on offense and garbage flag
     g = (p.with_columns(off_home=pl.col("poss_team") == pl.col("home"), garbage=pl.col("is_garbage_time").fill_null(0).cast(pl.Int8))
          .group_by(["contest_id", "home", "away", "off_home", "garbage", *slots]).agg(n=pl.len(), pts=pl.col("pts").sum()))
