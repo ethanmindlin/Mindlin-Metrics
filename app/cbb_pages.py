@@ -762,6 +762,7 @@ def register(input, output, session):
 
     history_page = player_history_view.register(input, output, "cbb_comp", comp_league, {
         "since": "2010-11", "teams": lambda L, season: {i: t[0] for i, t in L.teams[season].items()}, "badge": comp_badge, "photo": comp_badge,
+        "face": lambda L, i: L.teams[L.c["season"][i]][int(L.c["team"][i])][4] or "", "headshots": False,
         "impact": "Impact is the points a game a player adds over an average Division I player: RAPM x minutes / 40, at 70 possessions a game. RAPM here covers that "
                   "season and up to two before it, so it differs a little from Model value on Player Rankings."})
 

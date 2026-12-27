@@ -1739,6 +1739,7 @@ def server(input, output, session):
     history_one = player_history_view.register(input, output, "comp", comp_league, {
         "since": "1996-97", "teams": lambda L, season: {t["team_id"]: t["name"] for t in hist()["teams"] if t["season"] == season},
         "badge": lambda L, i: badge({"id": int(L.c["team"][i]), "abbr": L.c["abbr"][i]}, "sm"), "photo": lambda L, i: headshot(int(L.c["id"][i])),
+        "face": lambda L, i: HEADSHOT_URL.format(id=int(L.c["id"][i])), "headshots": True,
         "impact": "Impact is the points a game a player adds over a replacement-level one: (RAPM + 2) x minutes / 48. RAPM here covers that season and the two "
                   "before it, so it differs a little from Model value on Player Rankings."})
     history_kind = reactive.value("teams")

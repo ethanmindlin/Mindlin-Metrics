@@ -4,6 +4,7 @@ Every stat is standardized against the teams of three seasons (the one before, i
 where they stood in their era.
 """
 import math
+from html import escape
 
 from shiny import reactive, render, ui
 
@@ -43,7 +44,8 @@ def distance(a, b, mode, style, custom):
 
 def map_svg(h, sel, near, xkey, prefix, cfg):
     """Every team-season by one chosen stat (x) and net rating (y), both standardized (three
-    seasons); the selected team as its logo, its closest matches in blue. Clicking a dot selects it."""
+    seasons); the selected team as its logo, its closest matches in blue. Clicking a dot selects it.
+    The Players view uses it too, with its own cfg: tip(t), photo (the logo is a headshot), ylim and what (what the dots are)."""
     W, H, L, R, T, B = 760, 440, 46, 16, 16, 52
     teams = h["teams"]
     meta_ = {st["key"]: st for st in h["stats"]}[xkey]
@@ -51,24 +53,26 @@ def map_svg(h, sel, near, xkey, prefix, cfg):
     near = [(t, d) for t, d in near if t["z"][xkey] is not None]
     sdist = {t["key"]: t["z"][xkey] for t in teams}
     if sel["key"] not in sdist:
-        return ui.p(f"{meta_['label']} isn't available for {sel['season']}. Pick another x-axis.", class_="muted")
+        return ui.p(cfg.get("none") or f"{meta_['label']} isn't available for {sel['season']}. Pick another x-axis.", class_="muted")
     xlo = max(-4, math.floor(min(sdist.values())))
     xhi = min(4, math.ceil(max(sdist.values())))
-    ylo, yhi = -3.5, 3.5
+    ylo, yhi = cfg.get("ylim", (-3.5, 3.5))
     pw, ph = W - L - R, H - T - B
     def px(v):
         return L + (max(xlo, min(xhi, v)) - xlo) / (xhi - xlo) * pw
     def py(v):
         return T + ph * (1 - (max(ylo, min(yhi, v)) - ylo) / (yhi - ylo))
-    net_fmt = next(st["fmt"] for st in h["stats"] if st["key"] == "net")
 
     def tip(t):
+        if "tip" in cfg:
+            return escape(cfg["tip"](t, meta_))
+        net_fmt = next(st["fmt"] for st in h["stats"] if st["key"] == "net")
         return (f'{t["season"]} {t["name"]}, {t["w"]}-{t["l"]}, {cfg["net"]} {fmt_stat(t["raw"]["net"], net_fmt)}, '
                 f'{meta_["label"].lower()} {fmt_stat(t["raw"][xkey], meta_["fmt"])}')
-    parts = [f'<svg viewBox="0 0 {W} {H}" class="chart hmap" role="img" aria-label="Map of every team-season '
+    parts = [f'<svg viewBox="0 0 {W} {H}" class="chart hmap" role="img" aria-label="Map of ' + cfg.get("what", "every team-season") + ' '
              'by play style and success" onclick="const k=event.target.dataset.k;'
              'if(k)Shiny.setInputValue(\'' + prefix + '_pick\',k,{priority:\'event\'})">']
-    for v in range(-3, 4):
+    for v in range(math.ceil(ylo), math.floor(yhi) + 1):
         parts.append(f'<line x1="{L}" x2="{W - R}" y1="{py(v):.1f}" y2="{py(v):.1f}" class="grid{" zero" if v == 0 else ""}"/>'
                      f'<text x="{L - 6}" y="{py(v) + 4:.1f}" class="axis" text-anchor="end">{v:+d}</text>'
                      .replace(">+0<", ">0<"))
@@ -81,14 +85,15 @@ def map_svg(h, sel, near, xkey, prefix, cfg):
         if t["key"] in near_keys or t["key"] == sel["key"]:
             continue
         parts.append(f'<circle cx="{px(sdist[t["key"]]):.1f}" cy="{py(t["y"]):.1f}" r="3" class="hd" '
-                     f'data-k="{t["key"]}"><title>{tip(t)}</title></circle>')
+                     f'data-k="{escape(t["key"])}"><title>{tip(t)}</title></circle>')
     sx, sy = px(sdist[sel["key"]]), py(sel["y"])
-    taken = [(sx - 17, sy - 17, sx + 17, sy + 17)]   # the logo, the blue dots, then each placed label
+    r = 24 if cfg.get("photo") else 17
+    taken = [(sx - r, sy - r, sx + r, sy + r)]   # the logo, the blue dots, then each placed label
     taken += [(px(sdist[t["key"]]) - 6, py(t["y"]) - 6, px(sdist[t["key"]]) + 6, py(t["y"]) + 6) for t, _ in near]
     labels = []
     for i, (t, d) in enumerate(near):
         x, y = px(sdist[t["key"]]), py(t["y"])
-        parts.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="5.5" class="hd near" data-k="{t["key"]}">'
+        parts.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="5.5" class="hd near" data-k="{escape(t["key"])}">'
                      f'<title>#{i + 1}: {tip(t)}, distance {d:.2f}</title></circle>')
         if i >= 6:
             continue
@@ -101,12 +106,18 @@ def map_svg(h, sel, near, xkey, prefix, cfg):
                                                      for o in taken):
                 taken.append(box)
                 tx = {"start": bx, "end": bx + w, "middle": bx + w / 2}[anchor]
-                labels.append(f'<text x="{tx:.1f}" y="{by + 10:.1f}" class="hd-lbl" text-anchor="{anchor}">{txt}</text>')
+                labels.append(f'<text x="{tx:.1f}" y="{by + 10:.1f}" class="hd-lbl" text-anchor="{anchor}">{escape(txt)}</text>')
                 break
     parts += labels
     x, y = sx, sy
-    parts.append(f'<image href="{cfg["logo"](sel)}" x="{x - 15:.1f}" y="{y - 15:.1f}" '
-                 f'width="30" height="30"><title>{tip(sel)}</title></image>')
+    if cfg.get("photo"):        # a headshot in a ring; the ring alone if he has no photo
+        parts.append(f'<clipPath id="{prefix}-face"><circle cx="{x:.1f}" cy="{y:.1f}" r="21"/></clipPath>'
+                     f'<circle cx="{x:.1f}" cy="{y:.1f}" r="22" class="hd-ring"/>'
+                     f'<image href="{escape(cfg["logo"](sel))}" x="{x - 29:.1f}" y="{y - 21:.1f}" width="58" height="42" '
+                     f'preserveAspectRatio="xMidYMid slice" clip-path="url(#{prefix}-face)"><title>{tip(sel)}</title></image>')
+    else:
+        parts.append(f'<image href="{escape(cfg["logo"](sel))}" x="{x - 15:.1f}" y="{y - 15:.1f}" '
+                     f'width="30" height="30"><title>{tip(sel)}</title></image>')
     parts.append(f'<text x="{L}" y="{H - 8}" class="axis-title">\u2190 lower</text>'
                  f'<text x="{W - R}" y="{H - 8}" class="axis-title" text-anchor="end">higher \u2192</text>'
                  f'<text x="{L + pw / 2:.1f}" y="{H - 8}" class="axis-title" text-anchor="middle">'
