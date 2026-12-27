@@ -1,8 +1,12 @@
 """The Players view of the Historical Comparison page, shared by the NBA (app.py) and CBB (cbb_pages.py) tabs. player_comp.py has the math."""
+import math
+
 from shiny import reactive, render, ui
 
 import player_comp as C
-from history_view import CLOSE, MODES, VERY_CLOSE, fmt_stat
+from history_view import CLOSE, MODES, VERY_CLOSE, fmt_stat, map_svg
+
+DOTS = 1500              # most players on the map
 
 
 def stat(v, fmt):
@@ -11,11 +15,31 @@ def stat(v, fmt):
     return f"{100 * v:+.1f}%" if fmt == "+pct" else fmt_stat(float(v), fmt)
 
 
+def switch(input, name, teams, players):
+    """A page that switches between the team and player views. name: the input its buttons set."""
+    kind = reactive.value("teams")
+
+    @reactive.effect
+    @reactive.event(input[name])
+    def _kind():
+        if input[name]() in ("teams", "players"):
+            kind.set(input[name]())
+
+    def page():
+        now = kind()
+        return ui.TagList(
+            ui.div(*[ui.tags.a(text, class_="seg" + (" active" if k == now else ""), onclick=f"Shiny.setInputValue('{name}', '{k}', {{priority: 'event'}})")
+                     for k, text in (("teams", "Teams"), ("players", "Players"))], class_="segs hist-switch"),
+            teams() if now == "teams" else players())
+    return page
+
+
 def register(input, output, p, league, cfg):
     """The view's server logic; returns the page function. p: prefix of its input and output ids.
 
     league()   player_comp.League, or None before the first files
-    cfg        since, teams(league, season) -> {team id: name}, badge(league, i) -> tag, photo(league, i) -> tag or None, impact (how Impact is worked out)
+    cfg        since, teams(league, season) -> {team id: name}, badge(league, i) -> tag, photo(league, i) -> tag or None,
+               face(league, i) -> image url for the map, headshots (whether those are photos, not logos), impact (how Impact is worked out)
     """
     picked, sorted_ = reactive.value(None), reactive.value("distance")
 
@@ -56,6 +80,9 @@ def register(input, output, p, league, cfg):
                    ui.panel_conditional(f"input.{p}_mode === 'custom'", ui.input_checkbox_group(
                        f"{p}_stats", "Stats to compare", {k: label for k, label, *_ in C.STATS}, selected=C.STYLE, inline=True)),
                    ui.output_ui(f"{p}_who"), class_="card"),
+            ui.div(ui.div(ui.h2(f"Comparable players since {cfg['since']}"),
+                          ui.input_select(f"{p}_x", "X-axis", {k: label for k, label, *_ in C.STATS if k != "impact"}, selected="lean"), class_="card-head hist-map-head"),
+                   ui.output_ui(f"{p}_map"), class_="card"),
             ui.div(ui.output_ui(f"{p}_table"), class_="card"),
             ui.div(ui.div(ui.h2("How it works"), class_="card-head col"),
                    ui.tags.ul(
@@ -129,12 +156,49 @@ def register(input, output, p, league, cfg):
             ui.div(f"{line(L, i)}, {c['impact'][i]:+.1f} impact", class_="muted small"),
             ui.div(*chips(L, i), class_="skills")), class_="comp-who")
 
+    @reactive.calc
+    def near_all():
+        """(the league, the selected player, everyone he can be compared with, closest first)"""
+        L = league()
+        i = selected(L)
+        return L, i, L.similar(i, value("mode", "overall"), DOTS, list(value("stats", C.STYLE)))
+
+    @output(id=f"{p}_map")
+    @render.ui
+    def _map():
+        L, i, found = near_all()
+        x = value("x", "lean")
+
+        def point(j):
+            z = float(L.z[x][j])
+            return {"key": L.key[j], "i": j, "season": L.c["season"][j], "z": {x: None if z != z else z}, "y": float(L.z["impact"][j])}
+        near = [(point(j), d) for j, d in found]
+        stats = [{"key": k, "label": label, "fmt": fmt} for k, label, fmt, _ in C.STATS]
+
+        def tip(t, meta):
+            j = t["i"]
+            return (f"{t['season']} {L.c['name'][j]}, {C.POSITIONS[L.pos[j]]}, {line(L, j)}, {L.c['impact'][j]:+.1f} impact"
+                    + ("" if x not in t["z"] else f", {meta['label']} {stat(L.c[x][j], meta['fmt'])}"))
+
+        def short(t):
+            words = [w for w in L.c["name"][t["i"]].split() if w not in ("Jr.", "Sr.", "II", "III", "IV", "V")]
+            return f"{words[-1]} {t['season'][2:]}"
+        sel, ys = point(i), [t["y"] for t, _ in near[:DOTS]] + [float(L.z["impact"][i])]
+        svg = map_svg({"teams": [sel] + [t for t, _ in near], "stats": stats}, sel, near[:10], x, p, {
+            "net": "Impact", "tip": tip, "short": short, "logo": lambda t: cfg["face"](L, t["i"]), "photo": cfg["headshots"], "what": "comparable players",
+            "none": "He took too few threes to rate his 3-point talent. Pick another x-axis.",
+            "ylim": (min(-2.5, math.floor(min(ys) * 2) / 2), max(2.5, math.ceil(max(ys) * 2) / 2 + .5))})
+        return ui.TagList(
+            ui.div(ui.span(ui.span(class_="sw hd-key-near"), f"10 most similar ({MODES[value('mode', 'overall')].lower()})", class_="key"),
+                   ui.span(ui.span(class_="sw hd-key"), "Other players (click to select)", class_="key"), class_="legend"),
+            svg, ui.p(f"The {len(near):,} {'closest ' if len(near) == DOTS else ''}players at his position or the next one who share a primary skill with him, each with his closest season. "
+                      "Both axes are standardized to their era.", class_="muted"))
+
     @output(id=f"{p}_table")
     @render.ui
     def _table():
-        L = league()
-        i, mode, custom = selected(L), value("mode", "overall"), list(value("stats", C.STYLE))
-        near = L.similar(i, mode, 15, custom)
+        L, i, found = near_all()
+        near, mode, custom = found[:15], value("mode", "overall"), list(value("stats", C.STYLE))
         style = C.STYLE
         cols = {"overall": [*style, "impact"], "style": style, "success": ["impact"]}.get(mode, custom)
         sort = sorted_() if sorted_() in cols else "distance"

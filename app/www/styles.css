@@ -540,4 +540,5 @@ table.breakdown.narrow { max-width: 420px; }
 .comp-who .skills { margin-top: 6px; }
 .skill { border: 1px solid var(--line); border-radius: 12px; padding: 2px 9px; font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; }
 .skill.same { background: #a9dfbf; border-color: #a9dfbf; color: var(--ink); }
+.hd-ring { fill: #fff; stroke: var(--navy); stroke-width: 2; }
 .hist-switch { margin: 14px 0; }

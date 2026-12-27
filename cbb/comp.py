@@ -1,4 +1,4 @@
-"""Player-seasons since 2010-11 for the CBB Historical Comparison page (app/player_comp.py does the comparing).
+"""Player-seasons and team stats since 2010-11 for the CBB Historical Comparison page (app/player_comp.py and app/cbb_history.py do the comparing).
 
     python -m cbb.comp        # this season, and any finished season without a final file
     python -m cbb.comp all    # rebuild every one
@@ -25,6 +25,31 @@ COLS = ["id", "name", "team", "abbr", "cls", "listed", "height", "g", "min", "pt
         "ast_pct", "orb_pct", "drb_pct", "rim", "rim_m", "mid", "mid_m", "talent", "off", "def", "rapm"]
 
 
+TEAM_COLS = ["rim", "mid", "three", "ast_pct", "height", "efg", "tov_pct", "oreb_pct", "ft_rate"]
+ROSTER = 10
+
+
+def team_stats(b, s):
+    """{team id: [TEAM_COLS, then its players by minutes: name, games, minutes, points, rebounds, assists]}. b: player-games, s: player totals."""
+    t = b.group_by("contest_id", "team").agg(pl.col(SUMS).sum())
+    t = t.with_columns(opp=pl.col("drb").sum().over("contest_id") - pl.col("drb")).group_by("team").agg(pl.col(*SUMS, "opp").sum())
+    ids = dict(s.select("team", "team_id").unique().iter_rows())
+    out = {}
+    for r in t.iter_rows(named=True):
+        if ids.get(r["team"]) is None:
+            continue
+        mine = sorted(s.filter(pl.col("team") == r["team"]).iter_rows(named=True), key=lambda p: -p["mins"])
+        tall = [(p["ht_inches"], p["mins"]) for p in mine if p["ht_inches"] and p["mins"]]
+        shots, poss = r["rima"] + r["mida"] + r["tpa"], r["fga"] - r["orb"] + r["tov"] + .475 * r["fta"]
+        if not shots or not tall:
+            continue
+        v = [r["rima"] / shots, r["mida"] / shots, r["tpa"] / shots, r["ast"] / r["fgm"], sum(h * m for h, m in tall) / sum(m for _, m in tall),
+             (r["fgm"] + .5 * r["tpm"]) / r["fga"], r["tov"] / poss, r["orb"] / max(r["orb"] + r["opp"], 1), r["fta"] / r["fga"]]
+        out[str(ids[r["team"]])] = [[round(x, 4) for x in v], [[p["clean_name"], p["g"], *(round(p[k] / p["g"], 1) for k in ("mins", "pts")),
+                                                              round((p["orb"] + p["drb"]) / p["g"], 1), round(p["ast"] / p["g"], 1)] for p in mine[:ROSTER]]]
+    return out
+
+
 def build(y, now):
     d = json.loads((RAPM / f"{y}.json").read_text(encoding="utf-8"))
     at = {k: i for i, k in enumerate(d["span"])}
@@ -37,19 +62,20 @@ def build(y, now):
     b = b.join(t, on=["contest_id", "team"]).with_columns(fg_on=on * pl.col("tf") - pl.col("fgm"), orb_on=on * (pl.col("to") + pl.col("od")),
                                                           drb_on=on * (pl.col("td") + pl.col("oo")))
     s = b.group_by("team", "player").agg(pl.len().alias("g"), pl.col(*SUMS, "fg_on", "orb_on", "drb_on").sum()).join(ro, on=["team", "player"])
+    team = team_stats(b, s)
     lg = s["tpm"].sum() / s["tpa"].sum()
     old = P.career(y)["three"]
     stats = {}
     for r in s.iter_rows(named=True):
         stats[r["team_id"], r["clean_name"]] = r
     rows = []
-    for _, name, team, cls, pos, one, multi, *_ in d["players"]:
-        r, v = stats.get((team, name)), multi or one
+    for _, name, tid, cls, pos, one, multi, *_ in d["players"]:
+        r, v = stats.get((tid, name)), multi or one
         if r is None or not one or r["mins"] < LEAST or not pos or not r["ht_inches"]:
             continue
         n = lambda k: int(round(r[k]))
         a, m = old.get(r["pid"], (0.0, 0.0))
-        rows.append([0, name, team, d["teams"][str(team)][1] if str(team) in d["teams"] else "", cls, pos, int(r["ht_inches"]), r["g"], n("mins"), n("pts"), int(round(r["orb"] + r["drb"])),
+        rows.append([0, name, tid, d["teams"][str(tid)][1] if str(tid) in d["teams"] else "", cls, pos, int(r["ht_inches"]), r["g"], n("mins"), n("pts"), int(round(r["orb"] + r["drb"])),
                      *(n(k) for k in ("ast", "tov", "stl", "blk", "fga", "fgm", "tpa", "tpm", "fta", "ftm")),
                      round(r["ast"] / max(r["fg_on"], 1), 4), round(r["orb"] / max(r["orb_on"], 1), 4), round(r["drb"] / max(r["drb_on"], 1), 4),
                      *(n(k) for k in ("rima", "rimm", "mida", "midm")),
@@ -57,7 +83,8 @@ def build(y, now):
                      *(v[at[k]] for k in ("off", "def", "rapm"))])
     games = int(np.percentile([r["g"] for r in stats.values()], 95))
     OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / f"{y}.json").write_text(json.dumps({"season": f"{y - 1}-{y % 100:02d}", "final": y < now, "games": games, "cols": COLS, "teams": d["teams"], "players": rows},
+    (OUT / f"{y}.json").write_text(json.dumps({"season": f"{y - 1}-{y % 100:02d}", "final": y < now, "games": games, "cols": COLS, "teams": d["teams"], "players": rows,
+                                               "team_cols": TEAM_COLS, "team_stats": team},
                                               separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
     print(f"player comparison {y}: {len(rows)} players", flush=True)
 

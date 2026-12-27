@@ -4,6 +4,7 @@ Every stat is standardized against the teams of three seasons (the one before, i
 where they stood in their era.
 """
 import math
+from html import escape
 
 from shiny import reactive, render, ui
 
@@ -43,7 +44,8 @@ def distance(a, b, mode, style, custom):
 
 def map_svg(h, sel, near, xkey, prefix, cfg):
     """Every team-season by one chosen stat (x) and net rating (y), both standardized (three
-    seasons); the selected team as its logo, its closest matches in blue. Clicking a dot selects it."""
+    seasons); the selected team as its logo, its closest matches in blue. Clicking a dot selects it.
+    The Players view uses it too, with its own cfg: tip(t), photo (the logo is a headshot), ylim and what (what the dots are)."""
     W, H, L, R, T, B = 760, 440, 46, 16, 16, 52
     teams = h["teams"]
     meta_ = {st["key"]: st for st in h["stats"]}[xkey]
@@ -51,24 +53,26 @@ def map_svg(h, sel, near, xkey, prefix, cfg):
     near = [(t, d) for t, d in near if t["z"][xkey] is not None]
     sdist = {t["key"]: t["z"][xkey] for t in teams}
     if sel["key"] not in sdist:
-        return ui.p(f"{meta_['label']} isn't available for {sel['season']}. Pick another x-axis.", class_="muted")
+        return ui.p(cfg.get("none") or f"{meta_['label']} isn't available for {sel['season']}. Pick another x-axis.", class_="muted")
     xlo = max(-4, math.floor(min(sdist.values())))
     xhi = min(4, math.ceil(max(sdist.values())))
-    ylo, yhi = -3.5, 3.5
+    ylo, yhi = cfg.get("ylim", (-3.5, 3.5))
     pw, ph = W - L - R, H - T - B
     def px(v):
         return L + (max(xlo, min(xhi, v)) - xlo) / (xhi - xlo) * pw
     def py(v):
         return T + ph * (1 - (max(ylo, min(yhi, v)) - ylo) / (yhi - ylo))
-    net_fmt = next(st["fmt"] for st in h["stats"] if st["key"] == "net")
 
     def tip(t):
+        if "tip" in cfg:
+            return escape(cfg["tip"](t, meta_))
+        net_fmt = next(st["fmt"] for st in h["stats"] if st["key"] == "net")
         return (f'{t["season"]} {t["name"]}, {t["w"]}-{t["l"]}, {cfg["net"]} {fmt_stat(t["raw"]["net"], net_fmt)}, '
                 f'{meta_["label"].lower()} {fmt_stat(t["raw"][xkey], meta_["fmt"])}')
-    parts = [f'<svg viewBox="0 0 {W} {H}" class="chart hmap" role="img" aria-label="Map of every team-season '
+    parts = [f'<svg viewBox="0 0 {W} {H}" class="chart hmap" role="img" aria-label="Map of ' + cfg.get("what", "every team-season") + ' '
              'by play style and success" onclick="const k=event.target.dataset.k;'
              'if(k)Shiny.setInputValue(\'' + prefix + '_pick\',k,{priority:\'event\'})">']
-    for v in range(-3, 4):
+    for v in range(math.ceil(ylo), math.floor(yhi) + 1):
         parts.append(f'<line x1="{L}" x2="{W - R}" y1="{py(v):.1f}" y2="{py(v):.1f}" class="grid{" zero" if v == 0 else ""}"/>'
                      f'<text x="{L - 6}" y="{py(v) + 4:.1f}" class="axis" text-anchor="end">{v:+d}</text>'
                      .replace(">+0<", ">0<"))
@@ -81,14 +85,15 @@ def map_svg(h, sel, near, xkey, prefix, cfg):
         if t["key"] in near_keys or t["key"] == sel["key"]:
             continue
         parts.append(f'<circle cx="{px(sdist[t["key"]]):.1f}" cy="{py(t["y"]):.1f}" r="3" class="hd" '
-                     f'data-k="{t["key"]}"><title>{tip(t)}</title></circle>')
+                     f'data-k="{escape(t["key"])}"><title>{tip(t)}</title></circle>')
     sx, sy = px(sdist[sel["key"]]), py(sel["y"])
-    taken = [(sx - 17, sy - 17, sx + 17, sy + 17)]   # the logo, the blue dots, then each placed label
+    r = 24 if cfg.get("photo") else 17
+    taken = [(sx - r, sy - r, sx + r, sy + r)]   # the logo, the blue dots, then each placed label
     taken += [(px(sdist[t["key"]]) - 6, py(t["y"]) - 6, px(sdist[t["key"]]) + 6, py(t["y"]) + 6) for t, _ in near]
     labels = []
     for i, (t, d) in enumerate(near):
         x, y = px(sdist[t["key"]]), py(t["y"])
-        parts.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="5.5" class="hd near" data-k="{t["key"]}">'
+        parts.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="5.5" class="hd near" data-k="{escape(t["key"])}">'
                      f'<title>#{i + 1}: {tip(t)}, distance {d:.2f}</title></circle>')
         if i >= 6:
             continue
@@ -101,12 +106,18 @@ def map_svg(h, sel, near, xkey, prefix, cfg):
                                                      for o in taken):
                 taken.append(box)
                 tx = {"start": bx, "end": bx + w, "middle": bx + w / 2}[anchor]
-                labels.append(f'<text x="{tx:.1f}" y="{by + 10:.1f}" class="hd-lbl" text-anchor="{anchor}">{txt}</text>')
+                labels.append(f'<text x="{tx:.1f}" y="{by + 10:.1f}" class="hd-lbl" text-anchor="{anchor}">{escape(txt)}</text>')
                 break
     parts += labels
     x, y = sx, sy
-    parts.append(f'<image href="{cfg["logo"](sel)}" x="{x - 15:.1f}" y="{y - 15:.1f}" '
-                 f'width="30" height="30"><title>{tip(sel)}</title></image>')
+    if cfg.get("photo"):        # a headshot in a ring; the ring alone if he has no photo
+        parts.append(f'<clipPath id="{prefix}-face"><circle cx="{x:.1f}" cy="{y:.1f}" r="21"/></clipPath>'
+                     f'<circle cx="{x:.1f}" cy="{y:.1f}" r="22" class="hd-ring"/>'
+                     f'<image href="{escape(cfg["logo"](sel))}" x="{x - 29:.1f}" y="{y - 21:.1f}" width="58" height="42" '
+                     f'preserveAspectRatio="xMidYMid slice" clip-path="url(#{prefix}-face)"><title>{tip(sel)}</title></image>')
+    else:
+        parts.append(f'<image href="{escape(cfg["logo"](sel))}" x="{x - 15:.1f}" y="{y - 15:.1f}" '
+                     f'width="30" height="30"><title>{tip(sel)}</title></image>')
     parts.append(f'<text x="{L}" y="{H - 8}" class="axis-title">\u2190 lower</text>'
                  f'<text x="{W - R}" y="{H - 8}" class="axis-title" text-anchor="end">higher \u2192</text>'
                  f'<text x="{L + pw / 2:.1f}" y="{H - 8}" class="axis-title" text-anchor="middle">'
@@ -124,7 +135,8 @@ def register(input, output, p, hist, top_team, players, cfg):
     top_team()    team_id selected at first, in the current season
     players(t)    (headings, rows) for the row that opens under a team, or None
     cfg           since, x (first x-axis), net (its name in text), success_cols, stars {1, 2, 3: meaning},
-                  logo(t) -> image url, badge(t) -> tag, short(t) -> label on the map, note (optional, under the map)
+                  logo(t) -> image url, badge(t) -> tag, short(t) -> label on the map, note (optional, under the map), the (optional: '' if names take no "the"), dots (optional: draw only
+                  this many teams, the closest)
     """
     picked, opened_, sorted_ = reactive.value(None), reactive.value(None), reactive.value("distance")
 
@@ -179,7 +191,7 @@ def register(input, output, p, hist, top_team, players, cfg):
                     ui.input_checkbox_group(f"{p}_stats", "Stats to compare", stats, selected=style, inline=True)),
                 class_="card"),
             ui.div(
-                ui.div(ui.h2(f"Every team since {cfg['since']}"),
+                ui.div(ui.h2(f"{'Closest teams' if 'dots' in cfg else 'Every team'} since {cfg['since']}"),
                        ui.input_select(f"{p}_x", "X-axis", {k: label for k, label in stats.items() if k != "net"},
                                        selected=cfg["x"]),
                        class_="card-head hist-map-head"),
@@ -231,13 +243,16 @@ def register(input, output, p, hist, top_team, players, cfg):
     @output(id=f"{p}_map")
     @render.ui
     def _map():
-        sel, near, mode, _ = neighbors(10)
+        most = cfg.get("dots", 10)          # college has too many teams to draw them all
+        sel, near, mode, _ = neighbors(max(most, 10))
+        h = {**hist(), "teams": [sel, *(t for t, _ in near)]} if "dots" in cfg else hist()
+        near = near[:10]
         return ui.TagList(
             ui.div(ui.span(ui.span(class_="sw hd-key-near"), f"10 most similar ({MODES[mode].lower()})",
                            class_="key"),
                    ui.span(ui.span(class_="sw hd-key"), "Other teams (click to select)", class_="key"),
                    class_="legend"),
-            map_svg(hist(), sel, near, value("x", cfg["x"]), p, cfg),
+            map_svg(h, sel, near, value("x", cfg["x"]), p, cfg),
             ui.p("Both axes are standardized against the season before, the team's own season and the season after, so teams "
                  "are placed by where they stood in their era, not by raw numbers that drift over time." + cfg.get("note", ""), class_="muted"))
 
@@ -283,7 +298,7 @@ def register(input, output, p, hist, top_team, players, cfg):
                 ref = sel["z"][k]
                 gap = None if t is sel or ref is None else round(abs(z - ref), 2)
                 shade = "" if gap is None or gap > CLOSE else " near1" if gap <= VERY_CLOSE else " near2"
-                away = "" if gap is None else f"{gap:.2f} SD from the {sel['season']} {sel['name']}. "
+                away = "" if gap is None else f"{gap:.2f} SD from {cfg.get('the', 'the ')}{sel['season']} {sel['name']}. "
                 cells.append(ui.tags.td(fmt_stat(t["raw"][k], meta_[k]["fmt"]),
                                         ui.div(f"{z:+.1f} SD", class_="zsub"), class_="num" + shade,
                                         title=f"{away}{z:+.2f} standard deviations from the average of {t['season']} and the seasons beside it"))
@@ -301,8 +316,8 @@ def register(input, output, p, hist, top_team, players, cfg):
                           *[sort_th(k, meta_[k]["label"], f"{meta_[k]['desc']} Click to sort by the closest "
                                                           "to the selected team in this stat.") for k in cols])
         return ui.TagList(
-            ui.div(ui.h2(f"Most similar to the {sel['season']} {sel['name']}"),
-                   ui.div(ui.span(ui.span(class_="sw near1"), f"Within {VERY_CLOSE} SD of the {sel['name']}", class_="key"),
+            ui.div(ui.h2(f"Most similar to {cfg.get('the', 'the ')}{sel['season']} {sel['name']}"),
+                   ui.div(ui.span(ui.span(class_="sw near1"), f"Within {VERY_CLOSE} SD of {cfg.get('the', 'the ')}{sel['name']}", class_="key"),
                           ui.span(ui.span(class_="sw near2"), f"Within {CLOSE} SD", class_="key"), class_="legend"),
                    class_="card-head col"),
             ui.div(ui.tags.table(ui.tags.thead(head),

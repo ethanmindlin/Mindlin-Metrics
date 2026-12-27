@@ -12,7 +12,9 @@ from statistics import NormalDist
 from shiny import reactive, render, ui
 
 import box_stats
+import cbb_history
 import cbb_model as K
+import history_view
 import player_comp as PC
 import player_history_view
 import team_seasons
@@ -760,10 +762,33 @@ def register(input, output, session):
     def comp_badge(L, i):
         return badge(dict(zip(("name", "abbr", "color", "color2", "logo", "conf"), L.teams[L.c["season"][i]][int(L.c["team"][i])])), "sm")
 
-    history_page = player_history_view.register(input, output, "cbb_comp", comp_league, {
+    def hist():
+        meta()
+        return cbb_history.history(DATA)
+
+    def top_team():
+        h = hist()
+        return max((t for t in h["teams"] if t["season"] == h["current_season"]), key=lambda t: t["raw"]["net"])["team_id"]
+
+    def look(t):
+        return dict(zip(("name", "abbr", "color", "color2", "logo", "conf"), t["look"]))
+
+    team_view = history_view.register(input, output, "cbb_hist", hist, top_team, lambda t: (("Player", "GP", "MIN", "PTS", "REB", "AST"), [
+        (n, str(g), *(f"{v:.1f}" for v in rest)) for n, g, *rest in t["roster"]]), {
+        "since": "2010-11", "x": "three", "success_cols": ["net", "win_pct", "off", "def"], "net": "net rating", "dots": 1500, "the": "",
+        "logo": lambda t: t["look"][4] or "", "badge": lambda t: badge(look(t), "sm"), "short": lambda t: f'{t["abbr"]} {t["season"][2:]}',
+        "note": " The map shows the 1,500 closest teams.", "stars": {1: "Reached the Final Four", 2: "Lost the national championship game", 3: "Won the national championship"}})
+
+    def history_teams():
+        return team_view() if hist() else ui.div(ui.div("The team comparison appears after the next morning update.", class_="empty-note"), class_="card")
+
+    history_players = player_history_view.register(input, output, "cbb_comp", comp_league, {
         "since": "2010-11", "teams": lambda L, season: {i: t[0] for i, t in L.teams[season].items()}, "badge": comp_badge, "photo": comp_badge,
+        "face": lambda L, i: L.teams[L.c["season"][i]][int(L.c["team"][i])][4] or "", "headshots": False,
         "impact": "Impact is the points a game a player adds over an average Division I player: RAPM x minutes / 40, at 70 possessions a game. RAPM here covers that "
                   "season and up to two before it, so it differs a little from Model value on Player Rankings."})
+
+    history_page = player_history_view.switch(input, "cbb_hist_kind", history_teams, history_players)
 
     # ---------------------------------------------------------------- about
     def about_page():

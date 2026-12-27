@@ -1739,22 +1739,10 @@ def server(input, output, session):
     history_one = player_history_view.register(input, output, "comp", comp_league, {
         "since": "1996-97", "teams": lambda L, season: {t["team_id"]: t["name"] for t in hist()["teams"] if t["season"] == season},
         "badge": lambda L, i: badge({"id": int(L.c["team"][i]), "abbr": L.c["abbr"][i]}, "sm"), "photo": lambda L, i: headshot(int(L.c["id"][i])),
+        "face": lambda L, i: HEADSHOT_URL.format(id=int(L.c["id"][i])), "headshots": True,
         "impact": "Impact is the points a game a player adds over a replacement-level one: (RAPM + 2) x minutes / 48. RAPM here covers that season and the two "
                   "before it, so it differs a little from Model value on Player Rankings."})
-    history_kind = reactive.value("teams")
-
-    @reactive.effect
-    @reactive.event(input.hist_kind)
-    def _hist_kind():
-        if input.hist_kind() in ("teams", "players"):
-            history_kind.set(input.hist_kind())
-
-    def history_page():
-        kind = history_kind()
-        return ui.TagList(
-            ui.div(*[ui.tags.a(text, class_="seg" + (" active" if k == kind else ""), onclick=f"Shiny.setInputValue('hist_kind', '{k}', {{priority: 'event'}})")
-                     for k, text in (("teams", "Teams"), ("players", "Players"))], class_="segs hist-switch"),
-            history_teams() if kind == "teams" else history_one())
+    history_page = player_history_view.switch(input, "hist_kind", history_teams, history_one)
 
     # ---------------------------------------------------------------- game simulator
     sim_reset = reactive.value(0)
