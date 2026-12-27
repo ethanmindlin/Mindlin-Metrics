@@ -135,7 +135,8 @@ def register(input, output, p, hist, top_team, players, cfg):
     top_team()    team_id selected at first, in the current season
     players(t)    (headings, rows) for the row that opens under a team, or None
     cfg           since, x (first x-axis), net (its name in text), success_cols, stars {1, 2, 3: meaning},
-                  logo(t) -> image url, badge(t) -> tag, short(t) -> label on the map, note (optional, under the map)
+                  logo(t) -> image url, badge(t) -> tag, short(t) -> label on the map, note (optional, under the map), the (optional: '' if names take no "the"), dots (optional: draw only
+                  this many teams, the closest)
     """
     picked, opened_, sorted_ = reactive.value(None), reactive.value(None), reactive.value("distance")
 
@@ -190,7 +191,7 @@ def register(input, output, p, hist, top_team, players, cfg):
                     ui.input_checkbox_group(f"{p}_stats", "Stats to compare", stats, selected=style, inline=True)),
                 class_="card"),
             ui.div(
-                ui.div(ui.h2(f"Every team since {cfg['since']}"),
+                ui.div(ui.h2(f"{'Closest teams' if 'dots' in cfg else 'Every team'} since {cfg['since']}"),
                        ui.input_select(f"{p}_x", "X-axis", {k: label for k, label in stats.items() if k != "net"},
                                        selected=cfg["x"]),
                        class_="card-head hist-map-head"),
@@ -242,13 +243,16 @@ def register(input, output, p, hist, top_team, players, cfg):
     @output(id=f"{p}_map")
     @render.ui
     def _map():
-        sel, near, mode, _ = neighbors(10)
+        most = cfg.get("dots", 10)          # college has too many teams to draw them all
+        sel, near, mode, _ = neighbors(max(most, 10))
+        h = {**hist(), "teams": [sel, *(t for t, _ in near)]} if "dots" in cfg else hist()
+        near = near[:10]
         return ui.TagList(
             ui.div(ui.span(ui.span(class_="sw hd-key-near"), f"10 most similar ({MODES[mode].lower()})",
                            class_="key"),
                    ui.span(ui.span(class_="sw hd-key"), "Other teams (click to select)", class_="key"),
                    class_="legend"),
-            map_svg(hist(), sel, near, value("x", cfg["x"]), p, cfg),
+            map_svg(h, sel, near, value("x", cfg["x"]), p, cfg),
             ui.p("Both axes are standardized against the season before, the team's own season and the season after, so teams "
                  "are placed by where they stood in their era, not by raw numbers that drift over time." + cfg.get("note", ""), class_="muted"))
 
@@ -294,7 +298,7 @@ def register(input, output, p, hist, top_team, players, cfg):
                 ref = sel["z"][k]
                 gap = None if t is sel or ref is None else round(abs(z - ref), 2)
                 shade = "" if gap is None or gap > CLOSE else " near1" if gap <= VERY_CLOSE else " near2"
-                away = "" if gap is None else f"{gap:.2f} SD from the {sel['season']} {sel['name']}. "
+                away = "" if gap is None else f"{gap:.2f} SD from {cfg.get('the', 'the ')}{sel['season']} {sel['name']}. "
                 cells.append(ui.tags.td(fmt_stat(t["raw"][k], meta_[k]["fmt"]),
                                         ui.div(f"{z:+.1f} SD", class_="zsub"), class_="num" + shade,
                                         title=f"{away}{z:+.2f} standard deviations from the average of {t['season']} and the seasons beside it"))
@@ -312,8 +316,8 @@ def register(input, output, p, hist, top_team, players, cfg):
                           *[sort_th(k, meta_[k]["label"], f"{meta_[k]['desc']} Click to sort by the closest "
                                                           "to the selected team in this stat.") for k in cols])
         return ui.TagList(
-            ui.div(ui.h2(f"Most similar to the {sel['season']} {sel['name']}"),
-                   ui.div(ui.span(ui.span(class_="sw near1"), f"Within {VERY_CLOSE} SD of the {sel['name']}", class_="key"),
+            ui.div(ui.h2(f"Most similar to {cfg.get('the', 'the ')}{sel['season']} {sel['name']}"),
+                   ui.div(ui.span(ui.span(class_="sw near1"), f"Within {VERY_CLOSE} SD of {cfg.get('the', 'the ')}{sel['name']}", class_="key"),
                           ui.span(ui.span(class_="sw near2"), f"Within {CLOSE} SD", class_="key"), class_="legend"),
                    class_="card-head col"),
             ui.div(ui.tags.table(ui.tags.thead(head),

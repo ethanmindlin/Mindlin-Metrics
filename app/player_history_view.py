@@ -15,6 +15,25 @@ def stat(v, fmt):
     return f"{100 * v:+.1f}%" if fmt == "+pct" else fmt_stat(float(v), fmt)
 
 
+def switch(input, name, teams, players):
+    """A page that switches between the team and player views. name: the input its buttons set."""
+    kind = reactive.value("teams")
+
+    @reactive.effect
+    @reactive.event(input[name])
+    def _kind():
+        if input[name]() in ("teams", "players"):
+            kind.set(input[name]())
+
+    def page():
+        now = kind()
+        return ui.TagList(
+            ui.div(*[ui.tags.a(text, class_="seg" + (" active" if k == now else ""), onclick=f"Shiny.setInputValue('{name}', '{k}', {{priority: 'event'}})")
+                     for k, text in (("teams", "Teams"), ("players", "Players"))], class_="segs hist-switch"),
+            teams() if now == "teams" else players())
+    return page
+
+
 def register(input, output, p, league, cfg):
     """The view's server logic; returns the page function. p: prefix of its input and output ids.
 
