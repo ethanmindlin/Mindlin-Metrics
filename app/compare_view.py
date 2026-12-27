@@ -33,6 +33,7 @@ BOX = [("mpg", "Minutes", "1", 0), ("ppg", "Points", "1", 1), ("rpg", "Rebounds"
 ADVANCED = [("impact", "Impact", "+1", 1), ("rapm", "RAPM", "+1", 1), ("off", "Offensive RAPM", "+1", 1), ("def", "Defensive RAPM", "+1", 1), ("ts", "True shooting", "pct", 1),
             ("efg", "eFG%", "pct", 1), ("talent", "3P talent", "+pct", 1), ("ast_pct", "AST%", "pct", 1), ("ato", "Assists per turnover", "1", 1),
             ("orb_pct", "Off. rebound %", "pct", 1), ("drb_pct", "Def. rebound %", "pct", 1), ("ftr", "Free throws per shot", "pct", 1)]
+PLAYER_PENTAGON = ("off", "def", "efg", "talent", "ast_pct")      # of ADVANCED, clockwise from the top
 PLAYER_STYLE = [("lean", "Off. lean", "+1"), ("ast_pct", "AST%", "pct"), ("reb_pct", "REB%", "pct"), ("rim_sh", "% of shots at the rim", "pct"), ("mid_sh", "% of shots mid-range", "pct"),
                 ("three_sh", "% of shots from 3", "pct"), ("talent", "3P talent", "+pct"), ("height", "Height", "height")]
 ROWS = 10                # players shown for each team
@@ -115,20 +116,20 @@ def pie_svg(p, ca, cb, na, nb):
                    f'<path d="M50 50 L{x:.2f} {y:.2f} A{r} {r} 0 {1 - big} 1 50 5 Z" fill="{cb}" stroke="#fff"><title>{escape(nb)} {1 - p:.1%}</title></path></svg>')
 
 
-def pentagon_svg(title, axes, sides):
-    """axes: names. sides: [(color, name, [standard deviations better than average], [tooltip text])]; the edge is 3 better, the center 3 worse."""
+def pentagon_svg(title, axes, sides, edge=3):
+    """axes: names. sides: [(color, name, [standard deviations better than average], [tooltip text])]; edge: how many the edge is above average, and the center below."""
     W, H, cx, cy, R = 440, 268, 220, 136, 108
 
     def at(i, z):
-        a, r = 2 * math.pi * i / 5, R * max(.04, min(1, (z + 3) / 6))
+        a, r = 2 * math.pi * i / 5, R * max(.04, min(1, (z + edge) / (2 * edge)))
         return cx + r * math.sin(a), cy - r * math.cos(a)
 
     def ring(z):
         return " ".join("%.1f,%.1f" % at(i, z) for i in range(5))
     out = [f'<svg viewBox="0 0 {W} {H}" class="chart cmp-pent" role="img" aria-label="{escape(title)}">']
-    out += [f'<polygon points="{ring(z)}" class="pent-ring{" avg" if z == 0 else ""}"/>' for z in (3, 1.5, 0, -1.5)]
+    out += [f'<polygon points="{ring(z)}" class="pent-ring{" avg" if z == 0 else ""}"/>' for z in (edge, edge / 2, 0, -edge / 2)]
     for i, name in enumerate(axes):
-        x, y = at(i, 3)
+        x, y = at(i, edge)
         out.append(f'<line x1="{cx}" y1="{cy}" x2="{x:.1f}" y2="{y:.1f}" class="pent-ring"/>')
         lx, ly = cx + (R + 12) * math.sin(2 * math.pi * i / 5), cy - (R + 12) * math.cos(2 * math.pi * i / 5)
         out.append(f'<text x="{lx:.1f}" y="{ly + (0 if i == 0 else 4 if i in (1, 4) else 12):.1f}" class="pent-lbl" text-anchor="{("middle", "start", "middle", "middle", "end")[i]}">{escape(name)}</text>')
@@ -390,14 +391,19 @@ def register(input, output, p, hist, league, cfg):
         return sorted(out[:5], key=lambda x: x["size"]) + out[5:]
 
     def roster_table(a, b):
-        A, B, u = lineup(a), lineup(b), unit()
+        """Always the raw numbers; > and < always go by Impact against each player's era."""
+        A, B = lineup(a), lineup(b)
         cols = [("mpg", "MIN"), ("ppg", "PTS"), ("rpg", "REB"), ("apg", "AST"), ("impact", "Impact")]
 
         def text(x, k):
             if not x or x["v"][k] != x["v"][k]:
                 return "-"
-            v = round(x["z" if u == "z" else "v"][k], 1) + 0.0         # + 0.0: no "-0.0"
-            return f"{v:+.1f}" if u == "z" or k == "impact" else f"{v:.1f}"
+            v = round(x["v"][k], 1) + 0.0         # + 0.0: no "-0.0"
+            return f"{v:+.1f}" if k == "impact" else f"{v:.1f}"
+
+        def sds(x):
+            z = x["z"]["impact"] if x else math.nan
+            return f"{z:+.2f} SD" if z == z else None
 
         def who(x, side):
             if not x:
@@ -407,11 +413,10 @@ def register(input, output, p, hist, league, cfg):
         rows = []
         for n in range(max(len(A), len(B))):
             x, y = (s[n] if n < len(s) else None for s in (A, B))
-            tx, ty = text(x, "impact"), text(y, "impact")
-            s = sign(x[("z", "v")[u == "raw"]]["impact"], y[("z", "v")[u == "raw"]]["impact"], tx, ty) if x and y else ""
-            rows.append(ui.tags.tr(who(x, "a"), *[ui.tags.td(text(x, k), class_="num" + (" cmp-hide" if k != "impact" else " imp" + (" best" if s == ">" else ""))) for k, _ in cols],
+            s = sign(x["z"]["impact"], y["z"]["impact"], sds(x), sds(y)) if x and y else ""
+            rows.append(ui.tags.tr(who(x, "a"), *[ui.tags.td(text(x, k), class_="num" + (" cmp-hide" if k != "impact" else " imp" + (" best" if s == ">" else "")), title=sds(x) if k == "impact" else None) for k, _ in cols],
                                    ui.tags.td(ui.div(s, class_="vs"), ui.div(C.POSITIONS[n] if n < 5 else "Bench", class_="muted small"), class_="mid"),
-                                   *[ui.tags.td(text(y, k), class_="num b" + (" cmp-hide" if k != "impact" else " imp" + (" best" if s == "<" else ""))) for k, _ in cols[::-1]], who(y, "b")))
+                                   *[ui.tags.td(text(y, k), class_="num b" + (" cmp-hide" if k != "impact" else " imp" + (" best" if s == "<" else "")), title=sds(y) if k == "impact" else None) for k, _ in cols[::-1]], who(y, "b")))
         head = ui.tags.tr(ui.tags.th(cfg["short"](a)), *[ui.tags.th(h, class_="num" + (" cmp-hide" if k != "impact" else "")) for k, h in cols], ui.tags.th(""),
                           *[ui.tags.th(h, class_="num b" + (" cmp-hide" if k != "impact" else "")) for k, h in cols[::-1]], ui.tags.th(cfg["short"](b), class_="b"))
         return ui.tags.table(ui.tags.thead(head), ui.tags.tbody(*rows), class_="cmp-table cmp-roster")
@@ -449,8 +454,8 @@ def register(input, output, p, hist, league, cfg):
                    ui.p("One game, each team as it played over its season. It compares how far above average each net rating was for its era, "
                         "so it asks who'd win if both were that dominant in the same season.", class_="muted small"), class_="card") if not pair() else None,
             ui.div(ui.div(ui.h2("Players"), class_="card-head"), roster_table(a, b),
-                   ui.p("The five with the most minutes, matched from smallest to biggest, then the bench by minutes. > and < compare Impact"
-                        + (". Every number is in standard deviations from the average rotation player of his era." if u == "z" else ": points a game he adds, from RAPM and minutes."), class_="muted small"), class_="card"),
+                   ui.p("The five with the most minutes, matched from smallest to biggest, then the bench by minutes. Impact is points a game he adds, from RAPM and minutes. "
+                        "> and < compare it in standard deviations from the average rotation player of each player's era, so the smaller number can win.", class_="muted small"), class_="card"),
             ui.div(ui.div(ui.h2("Four factors"), class_="card-head"), key,
                    ui.h3("Offense", class_="cmp-h3"), *off, ui.h3("Defense", class_="cmp-h3"), *de,
                    ui.p("Farther out is always better. The dashed ring is average and the edge is 3 standard deviations better, " + ("against its era." if u == "z" else f"against every team since {cfg['since']}.")
@@ -485,12 +490,23 @@ def register(input, output, p, hist, league, cfg):
             return [(name, None, c[k][i], c[k][j], L.z_of(k, c[k][i], c["season"][i]), L.z_of(k, c[k][j], c["season"][j]), fmt, good) for k, name, fmt, good in stats]
         era = u == "z"
         style = [(name, None, c[k][i], c[k][j], L.z_of(k, c[k][i], c["season"][i] if era else None), L.z_of(k, c[k][j], c["season"][j] if era else None), fmt) for k, name, fmt in PLAYER_STYLE]
+        known = {k: (name, fmt) for k, name, fmt, _ in ADVANCED}
+        sides = []
+        for k, color, name in ((i, ca, heads[0]), (j, cb, heads[1])):
+            zs = [L.z_of(x, c[x][k], c["season"][k] if era else None) for x in PLAYER_PENTAGON]
+            sides.append((color, name, zs, [f"{known[x][0]} {show(c[x][k], known[x][1])}, {z:+.1f} SD" for x, z in zip(PLAYER_PENTAGON, zs)]))
+        unrated = [name for k, name in ((i, heads[0]), (j, heads[1])) if c["talent"][k] != c["talent"][k]]
         both = len(mine[0] & mine[1])
         skills = ui.tags.tr(ui.tags.td(*[ui.div(n) for n, _ in L.skills(i)], class_="side words"),
                             ui.tags.td(ui.div("Primary skills"), ui.div(("None shared", "One shared", "Both shared")[both], class_="small"), class_="mid", style=f"background:{shade(2 - both)}"),
                             ui.tags.td(*[ui.div(n) for n, _ in L.skills(j)], class_="side words"))
         return ui.TagList(
             ui.div(ui.div(tile(i, ca, "a", mine[1]), ui.div("vs.", class_="muted cmp-vs"), tile(j, cb, "b", mine[0]), class_="cmp-odds"), class_="card"),
+            ui.div(ui.div(ui.h2("Profile"), class_="card-head"),
+                   ui.div(*[ui.span(ui.span(class_="sw", style=f"background:{color}"), name, class_="key") for color, name, *_ in sides], class_="legend"),
+                   pentagon_svg("Profile", [known[x][0] for x in PLAYER_PENTAGON], sides, 4),
+                   ui.p("Farther out is better. The dashed ring is average and the edge is 4 standard deviations better, " + ("against each player's era." if era else f"against every player since {cfg['since']}.")
+                        + (f" Too few threes to rate {' or '.join(unrated)}, so 3P talent is drawn at average." if unrated else ""), class_="muted small"), class_="card"),
             ui.div(ui.div(ui.h2("Box score"), class_="card-head"), versus(rows(BOX), heads, u, "Per game. The better side of each row is bold."), class_="card"),
             ui.div(ui.div(ui.h2("Advanced"), class_="card-head"), versus(rows(ADVANCED), heads, u, "Impact is points a game he adds, from RAPM and minutes. The better side of each row is bold."), class_="card"),
             ui.div(ui.div(ui.h2("Style"), class_="card-head"), style_table(style, heads, u, [skills]),

@@ -599,7 +599,7 @@ h3.cmp-h3 { font-size: 21px; text-align: center; margin: 18px 0 8px; }
   .cmp-hide { display: none; }
   .cmp-small { display: block; }
   .cmp-table th, .cmp-table td { padding: 6px 4px; }
-  .cmp-sides th { font-size: 15px; width: 33%; }
+  .cmp-sides th { font-size: 14px; width: 33%; padding: 6px 0; }
   .cmp-sides th:nth-child(2) { width: 34%; }
   .cmp-sides td.side { font-size: 18px; }
   .cmp-sides td.words { font-size: 14px; }
