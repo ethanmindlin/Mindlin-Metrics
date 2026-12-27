@@ -220,6 +220,15 @@ separate margin-of-victory rating, with or without a bonus, or a wins-only ratin
 - Weighting games by spread, opponent quality, playoffs (1.5x) or the last regular-season week (0 or 0.5): no reliable gain.
 - A game-by-game standard deviation from pass rate, plays, scoring, past misses and mismatch: no gain in win log loss (.6136 -> .6141).
 
+## Tanking and the playoff race: tested, not used (Dec 2026)
+
+The rest of each season was played out 3,000 times from every game day since Week 10 (coin-flip games, simplified tiebreakers) for each team's
+playoff odds. Variables, home minus away: eliminated, tanking (eliminated, at least a 25% chance at a top-5 pick), in the race (5-95% odds,
+Week 14 on), clinched, locked into its seed, and how much the game moves its odds of the playoffs, the bye and a top-5 pick. RMSE change
+in 2019-22 / 2023 on: tanking +0.002 / +0.003; race -0.012 / -0.009, the only one that didn't raise an error in either period. The race gain
+isn't reliable: t = -1.6 over both, best -1.9 of 24 versions, gone with a Week 15 or 16 start, and win log loss didn't move (-.00003).
+Teams locked into a seed did play about 3.6 points worse, but there are too few such games to help (log loss rose in both periods).
+
 ## Open questions
 
 - Tier cutoffs for WR/TE/RB and the defensive groups (proposed above; to check against the data).
