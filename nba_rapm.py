@@ -239,7 +239,7 @@ def leaders(start, back=0, first=FIRST):
 if __name__ == "__main__":
     now = season_start(CURRENT_SEASON)
     for s in range(now - SEASONS_BACK, now + 1):   # features.py fetches older seasons when it needs them
-        fetch(s, refresh=s == now, names=tuple(FILES) if s > now - 3 else LINEUPS)
+        fetch(s, refresh=s == now, names=tuple(FILES))
     d = load(now)
     print(f"[{CURRENT_SEASON}] " + ("no possessions yet" if d is None else
           f"possessions for {d.game_id.nunique()} games, through {d.date.max():%Y-%m-%d}"))
