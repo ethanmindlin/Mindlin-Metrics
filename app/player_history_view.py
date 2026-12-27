@@ -1,4 +1,4 @@
-"""The Players view of the Historical Comparison page, shared by the NBA (app.py) and CBB (cbb_pages.py) tabs. player_comp.py has the math."""
+"""The Players view of the Historical Comps page, shared by the NBA (app.py) and CBB (cbb_pages.py) tabs. player_comp.py has the math."""
 import math
 
 from shiny import reactive, render, ui
@@ -38,8 +38,8 @@ def register(input, output, p, league, cfg):
     """The view's server logic; returns the page function. p: prefix of its input and output ids.
 
     league()   player_comp.League, or None before the first files
-    cfg        since, teams(league, season) -> {team id: name}, badge(league, i) -> tag, photo(league, i) -> tag or None,
-               face(league, i) -> image url for the map, headshots (whether those are photos, not logos), impact (how Impact is worked out)
+    cfg        since, teams(league, season) -> {team id: name}, photo(league, i) -> tag,
+               face(league, i) -> image url for the map, headshots(league, i) -> whether that is a photo, not a logo, impact (how Impact is worked out)
     """
     picked, sorted_ = reactive.value(None), reactive.value("distance")
 
@@ -72,7 +72,7 @@ def register(input, output, p, league, cfg):
             i = selected(L)
         season, team = L.c["season"][i], str(int(L.c["team"][i]))
         return ui.TagList(
-            ui.div(ui.div(ui.h1("Historical Comparison"), class_="card-head col"),
+            ui.div(ui.div(ui.h1("Historical Comps"), class_="card-head col"),
                    ui.div(ui.input_select(f"{p}_season", "Season", {s: s + (" (so far)" if s == L.current else "") for s in L.seasons}, selected=season),
                           ui.input_select(f"{p}_team", "Team", teams(L, season), selected=team),
                           ui.input_select(f"{p}_player", "Player", players(L, season, team), selected=L.key[i]),
@@ -185,7 +185,7 @@ def register(input, output, p, league, cfg):
             return f"{words[-1]} {t['season'][2:]}"
         sel, ys = point(i), [t["y"] for t, _ in near[:DOTS]] + [float(L.z["impact"][i])]
         svg = map_svg({"teams": [sel] + [t for t, _ in near], "stats": stats}, sel, near[:10], x, p, {
-            "net": "Impact", "tip": tip, "short": short, "logo": lambda t: cfg["face"](L, t["i"]), "photo": cfg["headshots"], "what": "comparable players",
+            "net": "Impact", "tip": tip, "short": short, "logo": lambda t: cfg["face"](L, t["i"]), "photo": cfg["headshots"](L, i), "what": "comparable players",
             "none": "He took too few threes to rate his 3-point talent. Pick another x-axis.",
             "ylim": (min(-2.5, math.floor(min(ys) * 2) / 2), max(2.5, math.ceil(max(ys) * 2) / 2 + .5))})
         return ui.TagList(
@@ -210,7 +210,7 @@ def register(input, output, p, league, cfg):
 
         def row(j, rank, d):
             cells = [ui.tags.td(rank, class_="num rank"),
-                     ui.tags.td(ui.div(cfg["badge"](L, j), ui.div(ui.div(L.c["name"][j], class_="strong"),
+                     ui.tags.td(ui.div(cfg["photo"](L, j), ui.div(ui.div(L.c["name"][j], class_="strong"),
                                        ui.div(f"{L.c['season'][j]} {L.c['abbr'][j]}, {C.POSITIONS[L.pos[j]]}", class_="muted")), class_="th-team"), title=line(L, j)),
                      ui.tags.td(ui.div(*chips(L, j, None if j == i else mine), class_="skills")),
                      ui.tags.td("-" if d is None else f"{d:.2f}", class_="num strong")]

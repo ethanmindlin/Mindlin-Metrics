@@ -1,4 +1,4 @@
-"""Team-season style and success stats for the site's Historical Comparison page, 1996-97 on.
+"""Team-season style and success stats for the site's Historical Comps page, 1996-97 on.
 
     python history.py pull     # past seasons from stats.nba.com (a full rebuild on a PC; each finished
                               # season is added online by sdv_pull.py history)
@@ -34,7 +34,9 @@ HEIGHTS = SITE / "heights.csv"
 SHOTS = SITE / "shot_zones.csv"
 ROSTERS = SITE / "history_rosters.csv"
 PLAYOFFS = SITE / "history_playoffs.csv"
+OPPONENTS = SITE / "history_opponents.csv"        # what each team allowed: the defensive four factors
 OUT = ROOT / "app" / "data" / "history.json"
+OUT_FACTORS = ROOT / "app" / "data" / "factors.json"
 OUT_ROSTERS = ROOT / "app" / "data" / "rosters.json"
 ROSTER_SIZE = 12
 FIRST = 1996
@@ -59,6 +61,7 @@ STATS = [
     ("ft_rate", "Free throw rate", "other", "Free throw attempts per shot.", "pct"),
     ("win_pct", "Win %", "other", "Share of games won.", "pct"),
 ]
+OPP_COLS = ["opp_efg", "opp_tov", "opp_oreb", "opp_ft"]
 RAW_COLS = ["rim", "mid", "three", "pace", "ast_pct", "height", "ortg", "drtg", "net", "efg", "tov_pct",
             "oreb_pct", "ft_rate"]
 STYLE = [k for k, _, g, _, _ in STATS if g == "style"]
@@ -167,7 +170,7 @@ def pull():
                                                               "PLAYER_HEIGHT_INCHES": "inches"})
            .query("inches > 60").groupby("player_id", as_index=False).inches.median())
     hts.to_csv(HEIGHTS, index=False)
-    rows = []
+    rows, allowed = [], []
     for s in seasons[:-1]:   # the current season is built from the game logs instead
         print(s)
         z = cached(f"{s}_zones", lambda s=s: leaguedashteamshotlocations.LeagueDashTeamShotLocations(
@@ -176,6 +179,9 @@ def pull():
             season=s, measure_type_detailed_defense="Advanced", timeout=60).get_data_frames()[0])
         base = cached(f"{s}_base", lambda s=s: leaguedashteamstats.LeagueDashTeamStats(
             season=s, timeout=60).get_data_frames()[0])
+        ff = cached(f"{s}_ff", lambda s=s: leaguedashteamstats.LeagueDashTeamStats(
+            season=s, measure_type_detailed_defense="Four Factors", timeout=60).get_data_frames()[0])
+        allowed += [(s, int(r.TEAM_ID), r.OPP_EFG_PCT, r.OPP_TOV_PCT, r.OPP_OREB_PCT, r.OPP_FTA_RATE) for r in ff.itertuples()]
         d = adv.merge(base[["TEAM_ID", "FGA", "FTA"]], on="TEAM_ID")
         d = d.merge(zone_shares(z), left_on="TEAM_ID", right_on="team_id")
         d = d.join(minutes_height(season_minutes(s), hts), on="TEAM_ID")
@@ -189,6 +195,7 @@ def pull():
     out = pd.DataFrame(rows)
     out[RAW_COLS] = out[RAW_COLS].round(5)
     out.to_csv(PAST, index=False)
+    pd.DataFrame(allowed, columns=["season", "team_id", *OPP_COLS]).to_csv(OPPONENTS, index=False)
     pd.concat([roster(s) for s in seasons[:-1]]).to_csv(ROSTERS, index=False)
     po = pd.concat([playoff_runs(s) for s in seasons[:-1]])
     po.to_csv(PLAYOFFS, index=False)
@@ -242,15 +249,15 @@ def current_season():
     adv = pd.read_csv(RAW / "team_logs" / f"{s}_advanced.csv", dtype={"GAME_ID": str},
                       usecols=["GAME_ID", "TEAM_ID", "POSS"])
     g = base.merge(adv, on=["GAME_ID", "TEAM_ID"])
-    opp = g[["GAME_ID", "TEAM_ID", "PTS", "POSS", "DREB"]].rename(
-        columns={"TEAM_ID": "OPP_ID", "PTS": "OPP_PTS", "POSS": "OPP_POSS", "DREB": "OPP_DREB"})
+    theirs = ["PTS", "POSS", "DREB", "OREB", "FGM", "FGA", "FG3M", "FTA", "TOV"]
+    opp = g[["GAME_ID", "TEAM_ID", *theirs]].rename(columns={"TEAM_ID": "OPP_ID", **{c: f"OPP_{c}" for c in theirs}})
     g = g.merge(opp, on="GAME_ID").query("TEAM_ID != OPP_ID")
     t = g.groupby(["TEAM_ID", "TEAM_ABBREVIATION", "TEAM_NAME"], as_index=False).agg(
         w=("WL", lambda x: int((x == "W").sum())), l=("WL", lambda x: int((x == "L").sum())),
         MIN=("MIN", "sum"), POSS=("POSS", "sum"), OPP_POSS=("OPP_POSS", "sum"), PTS=("PTS", "sum"),
         OPP_PTS=("OPP_PTS", "sum"), FGM=("FGM", "sum"), FGA=("FGA", "sum"), FG3M=("FG3M", "sum"),
         FTA=("FTA", "sum"), AST=("AST", "sum"), TOV=("TOV", "sum"), OREB=("OREB", "sum"),
-        OPP_DREB=("OPP_DREB", "sum"))
+        DREB=("DREB", "sum"), **{f"OPP_{c}": (f"OPP_{c}", "sum") for c in theirs[2:]})
     t["ortg"] = 100 * t.PTS / t.POSS
     t["drtg"] = 100 * t.OPP_PTS / t.OPP_POSS
     t["net"] = t.ortg - t.drtg
@@ -260,6 +267,10 @@ def current_season():
     t["tov_pct"] = t.TOV / t.POSS
     t["oreb_pct"] = t.OREB / (t.OREB + t.OPP_DREB)
     t["ft_rate"] = t.FTA / t.FGA
+    t["opp_efg"] = (t.OPP_FGM + 0.5 * t.OPP_FG3M) / t.OPP_FGA
+    t["opp_tov"] = t.OPP_TOV / t.OPP_POSS
+    t["opp_oreb"] = t.OPP_OREB / (t.OPP_OREB + t.DREB)
+    t["opp_ft"] = t.OPP_FTA / t.OPP_FGA
     if SHOTS.exists():
         z = pd.read_csv(SHOTS).groupby("team_id")[["rim", "mid", "three"]].sum()
         z = z.div(z.sum(axis=1), axis=0)
@@ -272,7 +283,7 @@ def current_season():
         t["height"] = np.nan
     t = t.rename(columns={"TEAM_ID": "team_id", "TEAM_ABBREVIATION": "abbr", "TEAM_NAME": "name"})
     t["season"] = s
-    return t[["season", "team_id", "abbr", "name", "w", "l"] + RAW_COLS]
+    return t[["season", "team_id", "abbr", "name", "w", "l"] + RAW_COLS + OPP_COLS]
 
 
 def standardize(df, keys):
@@ -289,7 +300,12 @@ def standardize(df, keys):
 
 def build():
     past = pd.read_csv(PAST)
-    df = pd.concat([past[past.season != CURRENT_SEASON], current_season()], ignore_index=True)
+    now = current_season()
+    factors = {}
+    for r in pd.concat([pd.read_csv(OPPONENTS), now[["season", "team_id", *OPP_COLS]]]).itertuples(index=False):
+        factors.setdefault(r.season, {})[int(r.team_id)] = [round(float(v), 4) for v in r[2:]]
+    OUT_FACTORS.write_text(json.dumps({"cols": OPP_COLS, "seasons": factors}, separators=(",", ":")), encoding="utf-8")
+    df = pd.concat([past[past.season != CURRENT_SEASON], now.drop(columns=OPP_COLS)], ignore_index=True)
     df["win_pct"] = df.w / (df.w + df.l).clip(lower=1)
     df["lean"] = df.ortg + df.drtg - 2 * df.groupby("season").ortg.transform("mean")
     keys = [k for k, *_ in STATS]

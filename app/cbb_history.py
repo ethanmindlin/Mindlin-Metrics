@@ -1,4 +1,4 @@
-"""College teams since 2010-11 for the CBB Historical Comparison page, in the shape history_view.py wants.
+"""College teams since 2010-11 for the CBB Historical Comps page, in the shape history_view.py wants.
 
 Ratings, pace, records and tournament finishes are the ones on Team Rankings (team_history.py); shot mix, height, four factors and rosters
 come from cbb/comp.py. Stats are standardized against the teams of the season before, the team's own and the one after.

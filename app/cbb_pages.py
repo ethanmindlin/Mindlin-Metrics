@@ -1,4 +1,4 @@
-"""The CBB tab: Game Slate, Team Rankings, Player Rankings, Game Simulator, Historical Comparison and About, in the other tabs' style.
+"""The CBB tab: Game Slate, Team Rankings, Player Rankings, Comparisons (with the game simulator), Historical Comps and About, in the other tabs' style.
 
 Reads app/data/cbb/*.json, written by cbb/site.py (with cbb/rapm.py and cbb/comp.py) every morning and cbb/live.py every 30 minutes. The Game Simulator predicts here
 with the same code as the updaters (cbb_model.py).
@@ -14,6 +14,7 @@ from shiny import reactive, render, ui
 import box_stats
 import cbb_history
 import cbb_model as K
+import compare_view
 import history_view
 import player_comp as PC
 import player_history_view
@@ -23,10 +24,12 @@ from nfl_pages import badge, colors, cover_chart, donut_svg, injured_cell, ordin
 
 DATA = Path(__file__).parent / "data" / "cbb"
 MODEL = "SHAQ"
-PAGES = [("games", "Game Slate"), ("rankings", "Team Rankings"), ("players", "Player Rankings"), ("sim", "Game Simulator"), ("history", "Historical Comparison"), ("about", "About")]
+PAGES = [("games", "Game Slate"), ("rankings", "Team Rankings"), ("players", "Player Rankings"), ("compare", "Comparisons"), ("history", "Historical Comps"), ("about", "About")]
 SLATE = [("top25", "Top 25"), ("power", "Power conferences"), ("all", "All")]
 POWER = {"ACC", "Big 12", "Big East", "Big Ten", "SEC"}
 PARTS = ["Home court", "Net rating", "Roster strength", "Strength of schedule", "Momentum", "Injuries", "Vegas bias"]
+STARS = {1: "Reached the Final Four", 2: "Lost the national championship game", 3: "Won the national championship"}
+HEADSHOT = "https://a.espncdn.com/combiner/i?img=/i/headshots/mens-college-basketball/players/full/{}.png&w=260&h=190"
 RAPM_SPANS = [("one", "This season"), ("model", "Model value")]
 RAPM_MIN = [150, 300, 600, 1000, 1500]   # possessions this season
 RAPM_ALL_MIN = [1000, 1500, 2000]        # All Time
@@ -35,7 +38,8 @@ RAPM_ENOUGH = 22         # games before this season joins All Time
 SAME_CONF = {"A 10": "A10", "A-10": "A10", "C-USA": "CUSA", "ASUN": "Atlantic Sun", "Southern": "SoCon", "Metro": "MAAC"}       # conferences ESPN has renamed
 RAPM_VIEWS = [("detail", "RAPM breakdown"), ("stats", "Box score")]
 RAPM_COLS = [   # key, label, format, tooltip, cell class, views
-    ("g", "G", "d", "Games played", "", "stats detail"),
+    ("g", "G", "d", "Games played", "", "stats"),
+    ("skills", "Primary skills", "", "The two skills he is furthest above others at his position in, as on Historical Comps. Players with few minutes have none", "", "stats detail"),
     *[(*c, "stats") for c in box_stats.COLS],
     ("poss", "Poss", ",d", "His team's possessions on offense with him on the floor, in games between Division I teams", "", "detail"),
     ("off", "Off.", "+.1f", "Points per 100 possessions he adds on offense", " stat first", "stats detail"),
@@ -78,6 +82,17 @@ def curve(spread, sd):
     return {d.inv_cdf((i + .5) / 2000): 1 / 2000 for i in range(2000)}
 
 
+@lru_cache(maxsize=40)
+def extra_file(path, stamp):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def extra(season):
+    """What teams allowed and players' headshots in a season like 2026-27 (cbb/comp.py)."""
+    f = DATA / "extra" / f"{int(season[:4]) + 1}.json"
+    return extra_file(f, f.stat().st_mtime_ns) if f.exists() else {}
+
+
 @lru_cache(maxsize=16)
 def day_file(name, stamp):
     return json.loads((DATA / "games" / name).read_text(encoding="utf-8"))
@@ -103,9 +118,7 @@ def power_conf(conf, season):
 def rapm_cols(view, span, longer=True):
     """The columns of a view. longer: whether there are seasons before this one for the 3-yr RAPM."""
     skip = set().union(*(v for k, v in RAPM_ONLY.items() if k != span)) | (set() if longer else {"rapm3"})
-    mpg = [("mpg", "MPG", ".1f", "Minutes a game", "")] if (view, span) == ("detail", "model") else []
-    cols = [c[:5] for c in RAPM_COLS if view in c[5] and c[0] not in skip]
-    return cols[:1] + mpg + cols[1:]
+    return [c[:5] for c in RAPM_COLS if view in c[5] and c[0] not in skip]
 
 
 def model_values(rows, longer, teams):
@@ -171,7 +184,7 @@ def register(input, output, session):
                                   onclick=f"Shiny.setInputValue('cbb_nav', '{key}', {{priority: 'event'}})") for key, label in PAGES], class_="tabs")
 
     def page():
-        return {"games": games_page, "rankings": rankings_page, "players": players_page, "sim": sim_page, "history": history_page, "about": about_page}[current_page()]()
+        return {"games": games_page, "rankings": rankings_page, "players": players_page, "history": history_page, "compare": compare_page, "about": about_page}[current_page()]()
 
     def updated():
         t = datetime.fromisoformat(meta()["updated_at"])
@@ -508,6 +521,7 @@ def register(input, output, session):
         return ui.TagList(
             ui.div(ui.div(ui.h1("Player Rankings"),
                           ui.div(ui.input_text("cbb_rapm_find", "Find a player or team", placeholder="Name"),
+                                 ui.input_select("cbb_rapm_skill", "Primary skill", ["Any", *PC.SKILL_CHOICES]),
                                  ui.input_select("cbb_rapm_season", "Season", seasons, selected=str(years[0])), class_="rapm-pick"), class_="card-head aw-head rapm-head"), class_="card"),
             ui.output_ui("cbb_rapm"))
 
@@ -543,7 +557,7 @@ def register(input, output, session):
             rows = [r for r in rows if r["team"]["conf"] == rapm_conf()]
         col, desc = rapm_sort()
         cols = rapm_cols(view, span, years > 1 and not ever)
-        if col not in ("name", "team", *(c[0] for c in cols if not ever or c[0] not in ("box", "adj")),
+        if col not in ("name", "team", *(c[0] for c in cols if c[0] != "skills" and (not ever or c[0] not in ("box", "adj"))),
                        *(("season", *(["raw"] if view == "detail" else [])) if ever else ())):          # a column of another view
             col, desc = "rapm", True
         key = {"name": lambda r: r["name"], "team": lambda r: r["team"]["name"]}.get(col, lambda r: r[col])
@@ -554,6 +568,13 @@ def register(input, output, session):
             place.setdefault(v, i)
         rows += sorted(few, key=lambda r: -r["rapm"])
         n = len(rows)
+        L, skill = comp_league(), input.cbb_rapm_skill()
+
+        def skills(r):
+            i = L.at.get(f"{r['season'] - 1}-{r['season'] % 100:02d}|{r['team']['id']}|{r['name']}") if L else None
+            return [] if i is None else L.skill_names(i)
+        if skill != "Any":
+            rows = [r for r in rows if skill in skills(r)]
         if find:
             rows = [r for r in rows if all(w in f"{r['name']} {r['team']['name']} {r.get('year', '')}".lower() for w in find)]
 
@@ -569,12 +590,12 @@ def register(input, output, session):
                 cols.append(("raw", "Per 100", "+.1f", "RAPM before standardizing: points per 100 possessions better than that season's average player", " stat"))
         body = [ui.tags.tr(
             ui.tags.td(str(place[key(r)]) if box_stats.ranked(r, col) else "", class_="rank"),
-            ui.tags.td(r["name"], ui.span(f" {r['pos']} {r['cls']}", class_="muted small m-hide"), ui.span(r["team"]["abbr"] + (f" · {r['year']}" if ever else ""), class_="m-only"), class_="strong"),
+            ui.tags.td(r["name"], ui.span(f" {r['pos']} {r['cls']}", class_="muted small m-hide"), ui.span(r["team"]["abbr"] + (f" · {r['year']}" if ever else "") + "".join(f" · {n}" for n in skills(r)), class_="m-only"), class_="strong"),
             ui.tags.td(ui.div(badge(r["team"], "sm"), ui.div(r["team"]["name"], ui.div(r["team"]["conf"], class_="muted small city"), class_="side-name"), class_="side-head")),
             ui.tags.td(r["year"] + ("*" if r["season"] == now else ""), class_="num season") if ever else None,
-            *[box_stats.cell(r, k, fm, cls) for k, _, fm, _, cls in cols]) for r in rows[:RAPM_ROWS]]
+            *[ui.tags.td(ui.div(*[ui.span(n, class_="skill") for n in skills(r)], class_="skills")) if k == "skills" else box_stats.cell(r, k, fm, cls) for k, _, fm, _, cls in cols]) for r in rows[:RAPM_ROWS]]
         head = ui.tags.thead(ui.tags.tr(ui.tags.th("#"), th("name", "Player"), th("team", "Team"), th("season", "Season") if ever else None,
-                                        *[th(k, label, tip, cls.replace(" strong", "")) for k, label, _, tip, cls in cols]))
+                                        *[ui.tags.th(label, title=tip) if k == "skills" else th(k, label, tip, cls.replace(" strong", "")) for k, label, _, tip, cls in cols]))
         if ever:
             note = "Every season since 2010-11, one at a time."
         elif span == "model":
@@ -584,7 +605,7 @@ def register(input, output, session):
             note = ("This season only, so expect big swings from week to week." if so_far else "This season only.") + " It uses no recruiting grades and nothing from earlier years."
             if years > 1:
                 note += f" 3-yr RAPM adds the {'season' if years == 2 else 'two seasons'} before, which predicted held-out games better in tests."
-        shown = f"{n:,} {'player-seasons' if ever else 'players'} qualify" + (f"; {len(rows):,} match the search" if find else "") + (f"; showing {RAPM_ROWS}." if len(rows) > RAPM_ROWS else ".")
+        shown = f"{n:,} {'player-seasons' if ever else 'players'} qualify" + (f"; {len(rows):,} match" if find or skill != "Any" else "") + (f"; showing {RAPM_ROWS}." if len(rows) > RAPM_ROWS else ".")
         return ui.div(
             ui.div(filters("cbb_rapm_level", [("all", "All"), ("power", "Power conferences")], lev, "cbb_rapm_conf", confs, rapm_conf()),
                    segs("cbb_rapm_view", RAPM_VIEWS, view, "Show:") if has else None,
@@ -613,36 +634,31 @@ def register(input, output, session):
     def regulars(t):
         return [(i, p) for i, p in enumerate(t["players"]) if K.usual(p) >= ROTATION]
 
-    def sim_page():
+    # part of Comparisons: the first team picked is a, the second b
+    def sim_page(a, b):
         with reactive.isolate():
-            ts = teams()
-        top = sorted(ts.values(), key=lambda t: -t["rating"])
-        choices = {str(t["id"]): t["name"] for t in sorted(ts.values(), key=lambda t: t["name"])}
+            a, b = teams()[a], teams()[b]
         return ui.TagList(
-            ui.div(ui.div(ui.h1("Game Simulator"), class_="card-head col"),
-                   ui.div(ui.input_selectize("cbb_away", "Away team", choices, selected=str(top[1]["id"])),
-                          ui.tags.button("Swap", class_="pill small swap", onclick="Shiny.setInputValue('cbb_swap', Date.now(), {priority: 'event'})"),
-                          ui.input_selectize("cbb_home", "Home team", choices, selected=str(top[0]["id"])), class_="sim-pick"),
-                   ui.div(ui.input_checkbox("cbb_neutral", "Neutral site"), class_="sim-opts"),
+            ui.div(ui.div(ui.h2("Game simulator"), class_="card-head"),
+                   ui.input_radio_buttons("cbb_court", None, {"neutral": "Neutral site", "a": f"{a['name']} at home", "b": f"{b['name']} at home"}, inline=True),
                    ui.output_ui("cbb_sim_result"), class_="card"),
-            ui.div(ui.div(ui.h2("Who's out"), class_="card-head"), ui.output_ui("cbb_sim_players"), class_="card"),
-            ui.div(ui.div(ui.h2("Mutual opponents"), class_="card-head"), ui.output_ui("cbb_mutual"), class_="card"),
-            ui.div(ui.div(ui.h2("Team comparison"), class_="card-head"), ui.output_ui("cbb_compare"), class_="card"))
+            ui.div(ui.div(ui.h2("Who's out"), class_="card-head"), ui.output_ui("cbb_sim_players"), class_="card"))
+
+    def sim_more(a, b):
+        return ui.TagList(ui.div(ui.div(ui.h2("Mutual opponents"), class_="card-head"), ui.output_ui("cbb_mutual"), class_="card"),
+                          ui.div(ui.div(ui.h2("This season"), class_="card-head"), ui.output_ui("cbb_compare"), class_="card"))
 
     def picked():
-        h, a = teams().get(input.cbb_home() or ""), teams().get(input.cbb_away() or "")
-        return (h, a) if h and a and h["id"] != a["id"] else None
-
-    @reactive.effect
-    @reactive.event(input.cbb_swap)
-    def _swap():
-        h, a = input.cbb_home(), input.cbb_away()
-        ui.update_selectize("cbb_home", selected=a)
-        ui.update_selectize("cbb_away", selected=h)
+        """(home, away), or None. On a neutral court the second team is "home"."""
+        two = compare_page.pair()
+        if not two:
+            return None
+        two = [teams()[i] for i in two]
+        return tuple(two if input.cbb_court() == "a" else two[::-1])
 
     @render.ui
     def cbb_sim_players():
-        two = picked()
+        two = compare_page.pair()
         if not two:
             return None
 
@@ -651,7 +667,7 @@ def register(input, output, session):
             return ui.div(ui.div(badge(t, "sm"), ui.span(t["name"], class_="side-name"), class_="side-head"),
                           ui.input_checkbox_group(f"cbb_out_{side}", "Checked = out", {f"{t['id']}:{i}": player_label(p) for i, p in ps},
                                                   selected=[f"{t['id']}:{i}" for i, p in ps if K.missing(p) > .5], width="100%"), class_="side")
-        return ui.TagList(ui.div(group("away", two[1]), group("home", two[0]), class_="sides"),
+        return ui.TagList(ui.div(group("a", teams()[two[0]]), group("b", teams()[two[1]]), class_="sides"),
                           ui.p("Players averaging a real role, with class, minutes a game and value: points per 100 possessions he adds, against an average Division I player. "
                                "Players who are out or will probably miss the next game start checked. The slate counts a player in doubt by his chance of missing it.", class_="muted small"))
 
@@ -669,16 +685,17 @@ def register(input, output, session):
     def cbb_sim_result():
         two = picked()
         if not two:
-            return ui.div("Pick two different teams.", class_="empty-note")
+            return None
         home, away = two
+        sides = "ab" if input.cbb_court() == "a" else "ba"
         # bench players on the injury list stay out
         deep = [[i for i, p in enumerate(t["players"]) if K.missing(p) > .5 and K.usual(p) < ROTATION] for t in two]
-        lh, la = (K.loss(t, dict.fromkeys(checked(s, t) + d, 1.0)) for t, s, d in zip(two, ("home", "away"), deep))
-        spread, sd, p, parts = K.predict(home, away, input.cbb_neutral(), meta()["model"], lh, la)
+        lh, la = (K.loss(t, dict.fromkeys(checked(s, t) + d, 1.0)) for t, s, d in zip(two, sides, deep))
+        spread, sd, p, parts = K.predict(home, away, input.cbb_court() == "neutral", meta()["model"], lh, la)
         hc, ac = colors(home, away)
         return ui.div(
             ui.div(ui.div(ui.div(MODEL, class_="label"), ui.div(spread_text(home, away, spread), class_="big xl"),
-                          ui.div(f"Home margin {spread:+.1f}, volatility {sd:.1f} points", class_="sub"), class_="sim-spread"),
+                          ui.div(f"{home['abbr']} margin {spread:+.1f}, volatility {sd:.1f} points", class_="sub"), class_="sim-spread"),
                    ui.div(donut_svg(home, away, p),
                           ui.div(ui.span(ui.span(class_="sw", style=f"background:{ac}"), badge(away, "sm"), f"{away['abbr']} {pct(1 - p)}", class_="key"),
                                  ui.span(ui.span(class_="sw", style=f"background:{hc}"), badge(home, "sm"), f"{home['abbr']} {pct(p)}", class_="key"), class_="legend"),
@@ -736,7 +753,7 @@ def register(input, output, session):
         def f(k):
             return lambda r: f"{r[k]:+.1f}"
         stats = [("Record", "wpct", lambda r: r["record"], True), (f"{MODEL} rating", "rating", f("rating"), True), ("Net rating", "net", f("net"), True),
-                 ("Offense", "off", f("off"), True), ("Defense", "def", f("def"), True), ("Roster strength", "roster", f("roster"), True),
+                 ("Roster strength", "roster", f("roster"), True),
                  ("Strength of schedule", "sos", f("sos"), None), ("Momentum", "mom", f("mom"), True), ("3P luck", "luck", f("luck"), None),
                  ("Tempo", "tempo", lambda r: f"{r['tempo']:.1f}", None), ("Preseason rating", "pre", f("pre"), True)]
         rows = []
@@ -759,8 +776,25 @@ def register(input, output, session):
         meta()       # re-read when the data refreshes
         return PC.league(DATA / "comp", PC.CBB)
 
-    def comp_badge(L, i):
-        return badge(dict(zip(("name", "abbr", "color", "color2", "logo", "conf"), L.teams[L.c["season"][i]][int(L.c["team"][i])])), "sm")
+    def comp_team(L, i):
+        return dict(zip(("name", "abbr", "color", "color2", "logo", "conf"), L.teams[L.c["season"][i]][int(L.c["team"][i])]))
+
+    def photo_id(season, team, name):
+        return extra(season).get("photos", {}).get(f"{team}|{name}")
+
+    def face(season, team, name, look):
+        """His headshot, or his team's logo if ESPN has none."""
+        i = photo_id(season, team, name)
+        return ui.tags.img(src=HEADSHOT.format(i), class_="headshot", alt="", loading="lazy", onerror="this.style.visibility='hidden'") if i else ui.span(badge(look, "sm"), class_="headshot face-logo")
+
+    def comp_face(L, i):
+        return face(L.c["season"][i], int(L.c["team"][i]), L.c["name"][i], comp_team(L, i))
+
+    def comp_photo(L, i):
+        return photo_id(L.c["season"][i], int(L.c["team"][i]), L.c["name"][i])
+
+    def team_look(season, team):
+        return dict(zip(("name", "abbr", "color", "color2", "logo", "conf"), comp_league().teams[season][team]))
 
     def hist():
         meta()
@@ -777,18 +811,37 @@ def register(input, output, session):
         (n, str(g), *(f"{v:.1f}" for v in rest)) for n, g, *rest in t["roster"]]), {
         "since": "2010-11", "x": "three", "success_cols": ["net", "win_pct", "off", "def"], "net": "net rating", "dots": 1500, "the": "",
         "logo": lambda t: t["look"][4] or "", "badge": lambda t: badge(look(t), "sm"), "short": lambda t: f'{t["abbr"]} {t["season"][2:]}',
-        "note": " The map shows the 1,500 closest teams.", "stars": {1: "Reached the Final Four", 2: "Lost the national championship game", 3: "Won the national championship"}})
+        "note": " The map shows the 1,500 closest teams.", "stars": STARS})
 
     def history_teams():
         return team_view() if hist() else ui.div(ui.div("The team comparison appears after the next morning update.", class_="empty-note"), class_="card")
 
     history_players = player_history_view.register(input, output, "cbb_comp", comp_league, {
-        "since": "2010-11", "teams": lambda L, season: {i: t[0] for i, t in L.teams[season].items()}, "badge": comp_badge, "photo": comp_badge,
-        "face": lambda L, i: L.teams[L.c["season"][i]][int(L.c["team"][i])][4] or "", "headshots": False,
+        "since": "2010-11", "teams": lambda L, season: {i: t[0] for i, t in L.teams[season].items()}, "photo": comp_face,
+        "face": lambda L, i: HEADSHOT.format(comp_photo(L, i)) if comp_photo(L, i) else comp_team(L, i)["logo"] or "", "headshots": lambda L, i: bool(comp_photo(L, i)),
         "impact": "Impact is the points a game a player adds over an average Division I player: RAPM x minutes / 40, at 70 possessions a game. RAPM here covers that "
                   "season and up to two before it, so it differs a little from Model value on Player Rankings."})
 
     history_page = player_history_view.switch(input, "cbb_hist_kind", history_teams, history_players)
+
+    def factors():
+        return {f"{d['season']}|{i}": v for d in map(extra, hist()["seasons"]) if d for i, v in d["teams"].items()}
+
+    def power6(season, team):
+        """In a power conference that season: the Pac-12 counts until its breakup in 2024."""
+        L = comp_league()
+        t = L.teams.get(season, {}).get(team) if L else None
+        return bool(t) and power_conf(t[5], int(season[:4]) + 1)
+
+    compare_page = compare_view.register(input, output, "cbb_cmp", hist, comp_league, {
+        "folder": DATA / "comp", "file": lambda season: f"{int(season[:4]) + 1}.json", "since": "2010-11", "factors": factors, "roster": lambda t: t["roster"],
+        "ratings": [("off", "Rating", "Points scored per 100 possessions above average, adjusted for opponents", "+1", 1),
+                    ("def", "Rating", "Points prevented per 100 possessions above average, adjusted for opponents (higher is better)", "+1", 1)],
+        "net": "Points better than an average Division I team per 100 possessions, adjusted for opponents", "stars": STARS,
+        "badge": lambda t, size: badge(look(t), size), "colors": lambda t: (t["look"][2], t["look"][3]), "top_team": top_team, "short": lambda t: f'{t["abbr"]} {t["season"][2:]}',
+        "teams": lambda L, season: {i: t[0] for i, t in L.teams[season].items()}, "face": lambda season, team, name, _, t: face(season, team, name, look(t) if t else team_look(season, team)),
+        "player_colors": lambda L, i: (comp_team(L, i)["color"], comp_team(L, i)["color2"]), "sim_teams": teams, "sim": sim_page, "sim_more": sim_more, "slope": 1.47, "pull": 4, "game": PC.CBB["game"], "replacement": PC.CBB["replacement"],
+        "level": ("Power 6 only", power6)})
 
     # ---------------------------------------------------------------- about
     def about_page():

@@ -1,4 +1,4 @@
-"""Comparing player-seasons across eras, for the Players view of Historical Comparison (NBA and CBB).
+"""Comparing player-seasons across eras, for Historical Comps, Comparisons and the skills on Player Rankings (NBA and CBB).
 
 Reads the files nba_player_comp.py and cbb/comp.py write. Every stat is standardized against the players of three seasons (the one
 before, the player's own and the one after). Two player-seasons can be compared if their estimated positions are at most one apart and
@@ -10,6 +10,8 @@ and each fifth of the league's minutes, smallest to biggest, is a position.
 Primary skills: the two skills a player is furthest above average in, against players of his position in the same three seasons.
 """
 import json
+import re
+import unicodedata
 from functools import lru_cache
 
 import numpy as np
@@ -41,6 +43,12 @@ MIX = ["rim_sh", "mid_sh", "three_sh"]
 STYLE = ["lean", "ast_pct", "reb_pct", *MIX, "talent"]
 PULL = 60                # league-average shots added to a shooting percentage before it's ranked
 FEW_THREES = 20          # attempts below which 3-point talent is left out of the comparison
+
+
+def plain(name):
+    """A name without accents, punctuation or a suffix, to match two sources."""
+    s = unicodedata.normalize("NFKD", name or "").encode("ascii", "ignore").decode().lower().replace("-", " ")
+    return " ".join(w for w in re.sub(r"[^a-z ]", "", s).split() if w not in ("jr", "sr", "ii", "iii", "iv", "v"))
 
 
 def spread(v, w, near):
@@ -78,6 +86,11 @@ class League:
                  three_sh=c["tpa"] / known, impact=(c["rapm"] - replacement) * mins / c["g"] / game)
         tal = np.where(np.isnan(c["talent"]), np.nanmin(c["talent"]), c["talent"])
         c["talent"] = np.where(c["tpa"] >= FEW_THREES, c["talent"], np.nan)
+        g = c["g"]                                                             # for Comparisons and Player Rankings
+        c.update({k: c[t] / g for k, t in (("ppg", "pts"), ("rpg", "reb"), ("apg", "ast"), ("spg", "stl"), ("bpg", "blk"), ("topg", "tov"))},
+                 ts=c["pts"] / (2 * (shots + .44 * c["fta"])), efg=(c["fgm"] + .5 * c["tpm"]) / shots, fg=c["fgm"] / shots, ftr=c["fta"] / shots,
+                 ato=c["ast"] / np.maximum(c["tov"], 1), tp=np.where(c["tpa"] >= FEW_THREES, c["tpm"] / np.maximum(c["tpa"], 1), np.nan),
+                 ft=np.where(c["fta"] >= 10, c["ftm"] / np.maximum(c["fta"], 1), np.nan))
         parts = {"play": [np.log((c["ast"] + 5) / (c["tov"] + 5)), c["ast"] / c["g"]], "three": [np.where(c["tpa"] >= FEW_THREES, tal, np.minimum(tal, 0)), c["tpm"] * m36],
                  "perimeter": [c["stl"] * m36, c["def"]], "interior": [c["blk"] * m36, c["def"]], "volume": [c["fga"] / c["g"], c["off"]],
                  "rebound": [c["orb_pct"], c["drb_pct"]], "rim": [c["rim_sh"], pct(np.nan_to_num(c["rim_m"]), rim)],
@@ -92,6 +105,8 @@ class League:
         self.skill = np.zeros((self.n, len(SKILLS)))
         # seasons are standardized together with the ones beside them; the one in progress doesn't count for the others
         near = {s: (np.abs(si - s) <= 1) & ((si != now) | (s == now)) for s in np.unique(si)}
+        self.near = {self.seasons[::-1][int(s)]: pool for s, pool in near.items()}
+        self.order, self.scale = order, {}
         for s, pool in near.items():
             mine = si == s
             a = {k: spread(v, every, pool) for k, v in size.items()}
@@ -115,6 +130,7 @@ class League:
         np.put_along_axis(self.has, self.tag, True, axis=1)
         self.key = [f"{c['season'][i]}|{int(c['team'][i])}|{c['name'][i]}" for i in range(self.n)]
         self.at = {k: i for i, k in enumerate(self.key)}
+        self.by_id = {(s, int(n)): i for i, (s, n) in enumerate(zip(c["season"], c["id"])) if n}
         self.person = self.people()
 
     def people(self):
@@ -134,6 +150,18 @@ class League:
                 seen.append(same)
             same[0], out[i] = s, same[2]
         return out
+
+    def z_of(self, k, v, season):
+        """v in standard deviations from the average of stat k around a season, or over every season (None)."""
+        if (k, season) not in self.scale:
+            x = self.c[k] if season is None else self.c[k][self.near[season]]
+            x = x[~np.isnan(x)]
+            self.scale[k, season] = float(x.mean()), float(x.std()) or 1.0
+        mean, sd = self.scale[k, season]
+        return (float(v) - mean) / sd
+
+    def skill_names(self, i):
+        return [n for n, _ in self.skills(i)]
 
     def skills(self, i):
         """[(name, standard deviations above his position)]"""
@@ -176,6 +204,7 @@ def load(folder, stamp, **cfg):
     return League(sorted(folder.glob("*.json")), **cfg)
 
 
+SKILL_CHOICES = [*NAMES.values(), "Stretch Big"]
 NBA = {"game": 48, "replacement": -2.0, "mpg": 12, "share": .3}      # Impact as on Player Rankings
 CBB = {"game": 40 / .7, "replacement": 0.0, "mpg": 12, "share": .4}      # about 70 possessions a game
 

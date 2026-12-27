@@ -4,7 +4,7 @@
     2. nfl.features  ratings, QB talent and injuries (incl. the injury report for upcoming games)
     3. nfl.site      LAMAR's predictions, simulations and rankings -> app/data/nfl
     4. nfl.awards    this season's award ladders
-    5. nfl.history   team styles for the Historical Comparison page
+    5. nfl.history   team styles for the Historical Comps page
     6. nfl.player_rankings   positional rankings
     7. team_history  finished seasons for Team Rankings
     8. nfl.publish   commit app/data/nfl and push it to GitHub main (republishes the site)

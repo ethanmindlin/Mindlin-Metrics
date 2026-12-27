@@ -1,4 +1,4 @@
-"""Player-seasons since 1996-97 for the Historical Comparison page's Players view (app/player_comp.py does the comparing).
+"""Player-seasons since 1996-97 for the Historical Comps page's Players view (app/player_comp.py does the comparing).
 
     python nba_player_comp.py        # this season, and any finished season without a final file
     python nba_player_comp.py all    # rebuild every one
