@@ -23,13 +23,13 @@ PAGES = [("games", "Game Slate"), ("rankings", "Team Rankings"), ("players", "Pl
 SLATE = [("top25", "Top 25"), ("power", "Power conferences"), ("all", "All")]
 POWER = {"ACC", "Big 12", "Big East", "Big Ten", "SEC"}
 PARTS = ["Home court", "Net rating", "Roster strength", "Strength of schedule", "Momentum", "Injuries", "Vegas bias"]
-RAPM_SPANS = [("one", "1 year"), ("multi", "Multiyear (up to 3)")]
-RAPM_MIN = {"one": [150, 300, 600, 1000, 1500], "multi": [300, 1000, 2000, 3000]}      # possessions
-RAPM_ALL_MIN = {"one": [1000, 1500, 2000], "multi": [2000, 3000, 4000]}               # All Time
+RAPM_SPANS = [("one", "This season"), ("model", "Model value")]
+RAPM_MIN = [150, 300, 600, 1000, 1500]   # possessions this season
+RAPM_ALL_MIN = [1000, 1500, 2000]        # All Time
 RAPM_ROWS = 200          # most players shown at once
 RAPM_ENOUGH = 22         # games before this season joins All Time
 SAME_CONF = {"A 10": "A10", "A-10": "A10", "C-USA": "CUSA", "ASUN": "Atlantic Sun", "Southern": "SoCon", "Metro": "MAAC"}       # conferences ESPN has renamed
-RAPM_VIEWS = [("stats", "Box score"), ("detail", "RAPM breakdown")]
+RAPM_VIEWS = [("detail", "RAPM breakdown"), ("stats", "Box score")]
 RAPM_COLS = [   # key, label, format, tooltip, cell class, views
     ("g", "G", "d", "Games played", "", "stats detail"),
     *[(*c, "stats") for c in box_stats.COLS],
@@ -38,7 +38,10 @@ RAPM_COLS = [   # key, label, format, tooltip, cell class, views
     ("def", "Def.", "+.1f", "Points per 100 possessions he takes away on defense: higher is better", " stat", "stats detail"),
     ("rapm", "RAPM", "+.1f", "Points per 100 possessions better than an average Division I player: offense plus defense", " stat first strong", "stats detail"),
     ("box", "Box value", "+.1f", "His value from the box score and his team's schedule, where his RAPM starts", " stat", "detail"),
-    ("adj", "Lineup effect", "+.1f", "RAPM minus box value: what his team's results with him on the floor add or take away", " stat", "detail")]
+    ("adj", "Lineup effect", "+.1f", "RAPM minus box value: what his team's results with him on the floor add or take away", " stat", "detail"),
+    ("rapm3", "3-yr RAPM", "+.1f", "RAPM over that season and up to two before it, transfers included, each season back counting 80% as much", " stat", "stats detail"),
+    ("impact", "Impact", "+.1f", "Points a game he adds over an average Division I player in his minutes", " stat first strong", "stats detail")]
+RAPM_ONLY = {"model": {"impact"}, "one": {"box", "adj", "rapm3"}}      # columns only one of the spans has
 DOUBT = {"O": "out", "Q": "questionable", "U": "missed the last game, not on the injury list"}
 ROTATION = .1            # share of a game that puts a player in the who's-out lists
 VARIABLES = {
@@ -93,14 +96,38 @@ def power_conf(conf, season):
     return conf in POWER or conf == "Pac-12" and season <= 2024
 
 
+def rapm_cols(view, span, longer=True):
+    """The columns of a view. longer: whether there are seasons before this one for the 3-yr RAPM."""
+    skip = set().union(*(v for k, v in RAPM_ONLY.items() if k != span)) | (set() if longer else {"rapm3"})
+    mpg = [("mpg", "MPG", ".1f", "Minutes a game", "")] if (view, span) == ("detail", "model") else []
+    cols = [c[:5] for c in RAPM_COLS if view in c[5] and c[0] not in skip]
+    return cols[:1] + mpg + cols[1:]
+
+
+def model_values(rows, longer, teams):
+    """This season's players with the value SHAQ predicts with (teams.json) as their RAPM. It's one number, so its offense and defense come
+    from the multiyear RAPM, which rates the sides apart, with the difference between the two totals (0.95 correlation) shared evenly."""
+    vals = {(int(i), p["name"]): (p, t["tempo"]) for i, t in teams.items() for p in t["players"]}
+    sides = {(r["team"]["id"], r["name"]): r for r in longer}
+    out = []
+    for r in rows:
+        k = r["team"]["id"], r["name"]
+        if k in vals:
+            p, tempo = vals[k]
+            x = sides.get(k, r)
+            off = x["off"] + (p["val"] - x["rapm"]) / 2
+            out.append({**r, "mpg": p["mpg"], "rapm": p["val"], "off": off, "def": p["val"] - off, "impact": p["val"] * p["mpg"] / 40 * tempo / 100})
+    return out
+
+
 @lru_cache(maxsize=2)
-def rapm_all(files, now, span, least):
+def rapm_all(files, now, least):
     """All Time: every season's players with enough possessions, with off, def and rapm standardized to their season (raw: RAPM before that)."""
-    out, c = [], 5 if span == "one" else 6
+    out, c = [], 5
     for name, stamp in files:
         d, season = json.loads((DATA / "rapm" / name).read_text(encoding="utf-8")), int(name[:4])
         rows, at = [r for r in d["players"] if r[c]], {k: i for i, k in enumerate(d["span"])}
-        if not rows or (span == "multi" and d["years"] == 1) or (season == now and max(r[c][at["games"]] for r in rows) < RAPM_ENOUGH):
+        if not rows or (season == now and max(r[c][at["games"]] for r in rows) < RAPM_ENOUGH):
             continue
         ts = {int(i): dict(zip(("name", "abbr", "color", "color2", "logo", "conf"), t), id=int(i)) for i, t in d["teams"].items()}
         for t in ts.values():
@@ -407,8 +434,9 @@ def register(input, output, session):
             ui.div(ui.tags.table(head, ui.tags.tbody(*body), class_="rank-table", data_m="Rating|Healthy|Net Rtg"), class_="table-scroll"), class_="card")
 
     # ---------------------------------------------------------------- player rankings
-    rapm_sort, rapm_span, rapm_min = reactive.value(("rapm", True)), reactive.value("one"), reactive.value({})
-    rapm_level, rapm_conf, rapm_view = reactive.value("all"), reactive.value(""), reactive.value("stats")
+    # as on the NBA page, it opens on Model value, by Impact, with the RAPM breakdown
+    rapm_sort, rapm_span, rapm_min = reactive.value(("impact", True)), reactive.value("model"), reactive.value({})
+    rapm_level, rapm_conf, rapm_view = reactive.value("all"), reactive.value(""), reactive.value("detail")
 
     @reactive.effect
     @reactive.event(input.cbb_rapm_view)
@@ -416,8 +444,12 @@ def register(input, output, session):
         v = input.cbb_rapm_view()
         if v in dict(RAPM_VIEWS):
             rapm_view.set(v)
-            if rapm_sort()[0] not in ("name", "team", *(c[0] for c in RAPM_COLS if v in c[5])):
-                rapm_sort.set(("rapm", True))        # the new view doesn't have the sorted column
+            rapm_resort()
+
+    def rapm_resort():
+        """Back to sorting by RAPM if the new view doesn't have the sorted column."""
+        if rapm_sort()[0] not in ("name", "team", *(c[0] for c in rapm_cols(rapm_view(), rapm_span()))):
+            rapm_sort.set(("rapm", True))
 
     @reactive.effect
     @reactive.event(input.cbb_rapm_sort)
@@ -429,13 +461,24 @@ def register(input, output, session):
     @reactive.effect
     @reactive.event(input.cbb_rapm_span)
     def _rapm_span():
-        if input.cbb_rapm_span() in RAPM_MIN:
+        if input.cbb_rapm_span() in dict(RAPM_SPANS):
             rapm_span.set(input.cbb_rapm_span())
+            if input.cbb_rapm_span() == "model" and rapm_sort() == ("rapm", True):
+                rapm_sort.set(("impact", True))
+            rapm_resort()
+
+    @reactive.effect
+    @reactive.event(input.cbb_rapm_season)
+    def _rapm_season():
+        with reactive.isolate():
+            if rapm_span() == "model" and input.cbb_rapm_season() != str(meta()["season"]):       # this season only
+                rapm_span.set("one")
+                rapm_resort()
 
     @reactive.effect
     @reactive.event(input.cbb_rapm_min)
     def _rapm_min():
-        rapm_min.set({**rapm_min(), (rapm_span(), input.cbb_rapm_season() == team_seasons.ALL): int(input.cbb_rapm_min())})
+        rapm_min.set({**rapm_min(), input.cbb_rapm_season() == team_seasons.ALL: int(input.cbb_rapm_min())})
 
     @reactive.effect
     @reactive.event(input.cbb_rapm_level)
@@ -475,22 +518,29 @@ def register(input, output, session):
         f = files[-1] if ever else DATA / "rapm" / f"{int(input.cbb_rapm_season())}.json"
         years, ts, both, has = rapm_file(f.name, f.stat().st_mtime_ns)
         season, so_far = int(f.stem), int(f.stem) == now
-        span, view = rapm_span() if years > 1 else "one", rapm_view() if has else "detail"
-        choices = (RAPM_ALL_MIN if ever else RAPM_MIN)[span]
+        span, view = rapm_span() if so_far and not ever else "one", rapm_view() if has else "detail"
+        choices = RAPM_ALL_MIN if ever else RAPM_MIN
         lev, find = rapm_level(), (input.cbb_rapm_find() or "").lower().split()
         if ever:
-            least = rapm_min().get((span, True)) or choices[1]
-            pool = rapm_all(tuple((x.name, x.stat().st_mtime_ns) for x in files), now, span, least)
+            least = rapm_min().get(True) or choices[1]
+            pool = rapm_all(tuple((x.name, x.stat().st_mtime_ns) for x in files), now, least)
             so_far = any(r["season"] == now for r in pool)
         else:
-            least = rapm_min().get((span, False)) or max((n for n in choices if sum(r["poss"] >= n for r in both[span]) >= 500), default=choices[0])
-            pool = [{**r, "season": season} for r in both[span] if r["poss"] >= least]
+            least = rapm_min().get(False) or max((n for n in choices if sum(r["poss"] >= n for r in both["one"]) >= 500), default=choices[0])
+            pool = [{**r, "season": season} for r in both["one"] if r["poss"] >= least]
+            if span == "model":
+                pool = model_values(pool, both["multi"], teams())
+            else:
+                longer = {(r["team"]["id"], r["name"]): r["rapm"] for r in both["multi"]}
+                pool = [{**r, "rapm3": longer.get((r["team"]["id"], r["name"]))} for r in pool]
         rows = [r for r in pool if lev == "all" or power_conf(r["team"]["conf"], r["season"])]
         confs = sorted({r["team"]["conf"] for r in rows} if ever else {t["conf"] for t in ts.values() if lev == "all" or power_conf(t["conf"], season)})
         if rapm_conf() in confs:
             rows = [r for r in rows if r["team"]["conf"] == rapm_conf()]
         col, desc = rapm_sort()
-        if col in (("box", "adj", *(["raw"] if view == "stats" else [])) if ever else ("season", "raw")):          # a column of the other view
+        cols = rapm_cols(view, span, years > 1 and not ever)
+        if col not in ("name", "team", *(c[0] for c in cols if not ever or c[0] not in ("box", "adj")),
+                       *(("season", *(["raw"] if view == "detail" else [])) if ever else ())):          # a column of another view
             col, desc = "rapm", True
         key = {"name": lambda r: r["name"], "team": lambda r: r["team"]["name"]}.get(col, lambda r: r[col])
         few = [r for r in rows if not box_stats.ranked(r, col)]          # too few shots to rank: last, whichever way it's sorted
@@ -507,7 +557,6 @@ def register(input, output, session):
             arrow = (" \u25BC" if desc else " \u25B2") if k == col else ""
             return ui.tags.th(label + arrow, class_="sortable" + (" sorted" if k == col else "") + cls, title=tip,
                               onclick=f"Shiny.setInputValue('cbb_rapm_sort', '{k}', {{priority: 'event'}})")
-        cols = [c[:5] for c in RAPM_COLS if view in c[5]]
         if ever:         # off, def and rapm are standardized; the raw RAPM is beside them, and its two parts make no sense there
             tips = {"off": "Offense, standardized: standard deviations better than that season's average player", "def": "Defense, the same way: higher is better",
                     "rapm": "RAPM, standardized: standard deviations better than that season's average Division I player"}
@@ -522,30 +571,33 @@ def register(input, output, session):
             *[box_stats.cell(r, k, fm, cls) for k, _, fm, _, cls in cols]) for r in rows[:RAPM_ROWS]]
         head = ui.tags.thead(ui.tags.tr(ui.tags.th("#"), th("name", "Player"), th("team", "Team"), th("season", "Season") if ever else None,
                                         *[th(k, label, tip, cls.replace(" strong", "")) for k, label, _, tip, cls in cols]))
-        note = {"one": ("This season only, so expect big swings from week to week." if so_far else "This season only.") + " It uses no recruiting grades and nothing from earlier years.",
-                "multi": f"This season and the {'one' if years == 2 else 'two'} before it, transfers included, each season back counting 80% as much. In tests it predicted held-out "
-                         "games better than one season does. Only players who played this season."}[span]
         if ever:
-            note = {"one": "Every season since 2010-11, one at a time.", "multi": "Every stretch of up to three seasons since 2010-11, named by its last season, transfers included, each season back "
-                    "counting 80% as much."}[span]
+            note = "Every season since 2010-11, one at a time."
+        elif span == "model":
+            note = (f"This is the value {MODEL} predicts with: it starts from his past seasons, or a freshman's recruiting grade, and moves with this season's box scores and lineups. "
+                    "Not on the same scale as This season.")
+        else:
+            note = ("This season only, so expect big swings from week to week." if so_far else "This season only.") + " It uses no recruiting grades and nothing from earlier years."
+            if years > 1:
+                note += f" 3-yr RAPM adds the {'season' if years == 2 else 'two seasons'} before, which predicted held-out games better in tests."
         shown = f"{n:,} {'player-seasons' if ever else 'players'} qualify" + (f"; {len(rows):,} match the search" if find else "") + (f"; showing {RAPM_ROWS}." if len(rows) > RAPM_ROWS else ".")
         return ui.div(
             ui.div(filters("cbb_rapm_level", [("all", "All"), ("power", "Power conferences")], lev, "cbb_rapm_conf", confs, rapm_conf()),
                    segs("cbb_rapm_view", RAPM_VIEWS, view, "Show:") if has else None,
-                   segs("cbb_rapm_span", RAPM_SPANS, span, "Years:") if years > 1 else None,
+                   segs("cbb_rapm_span", RAPM_SPANS, span, "Years:") if so_far and not ever else None,
                    segs("cbb_rapm_min", [(k, f"{k:,} poss") for k in choices], least, "At least:"),
                    ui.p("Off., Def. and RAPM are standardized to their season: how many standard deviations better he was than that season's average player. The spread between players "
                         "changes a little from year to year (one standard deviation has been anywhere from 3.9 to 4.3 points). Per 100, in the RAPM breakdown, is his RAPM before that.", class_="muted") if ever else None,
                    ui.p("Regularized adjusted plus-minus: how many points per 100 possessions better than the average Division I player he is, given the nine others on the floor. Each player "
                         "starts at his box-score value, adjusted for schedule, and moves as far as his team's results with him on the floor support. RAPM = offense + defense, and defense "
                         "is the less certain half. " + note, class_="muted"),
-                   ui.p("Box scores are per-game averages over " + ("the same seasons" if span == "multi" else "that season" if ever else "this season") + ", every opponent included; RAPM counts only games between "
+                   ui.p("Box scores are per-game averages over " + ("that season" if ever else "this season") + ", every opponent included; RAPM counts only games between "
                         "Division I teams. " + box_stats.FEW_NOTE
                         + (" Minutes run a little low in 2010-11." if season == 2011 or ever else ""), class_="muted") if view == "stats" else None,
                    ui.p(shown + (" Lineup data starts in 2010-11, so there are no earlier seasons to add." if season == int(files[0].stem) and not ever else "")
                         + ("" if not ever else f" * {now - 1}-{now % 100:02d} is still going." if so_far else f" This season joins once teams have played {RAPM_ENOUGH} games."),
                         class_="muted small"), class_="card-head col"),
-            ui.div(ui.tags.table(head, ui.tags.tbody(*body), class_="rank-table", data_m="PTS|REB|RAPM" if view == "stats" else "Off.|Def.|RAPM"), class_="table-scroll")
+            ui.div(ui.tags.table(head, ui.tags.tbody(*body), class_="rank-table", data_m="PTS|REB|RAPM" if view == "stats" else "Poss|RAPM|Impact" if span == "model" else "Off.|Def.|RAPM"), class_="table-scroll")
             if body else ui.div("No players match.", class_="empty-note"), class_="card")
 
     # ---------------------------------------------------------------- game simulator
