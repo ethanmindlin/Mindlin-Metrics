@@ -129,7 +129,7 @@ def map_svg(h, sel, near, xkey, prefix, cfg):
 
 def level_choice(p, cfg):
     """Whom to match: everyone, or only the teams in cfg's level."""
-    return ui.input_radio_buttons(f"{p}_level", "Compare with", {"all": "All teams", "only": cfg["level"][0]}, selected="all", inline=True) if "level" in cfg else None
+    return ui.input_radio_buttons(f"{p}_level", "Compare with", {"only": cfg["level"][0], "all": "All teams"}, selected="only", inline=True) if "level" in cfg else None
 
 
 def register(input, output, p, hist, top_team, players, cfg):
@@ -141,7 +141,7 @@ def register(input, output, p, hist, top_team, players, cfg):
     players(t)    (headings, rows) for the row that opens under a team, or None
     cfg           since, x (first x-axis), net (its name in text), success_cols, stars {1, 2, 3: meaning},
                   logo(t) -> image url, badge(t) -> tag, short(t) -> label on the map, note (optional, under the map), the (optional: '' if names take no "the"), dots (optional: draw only
-                  this many teams, the closest), level (optional: (name, function(season, team id) -> whether it's in it), a choice to match only those teams)
+                  this many teams, the closest), level (optional: (name, function(season, team id) -> whether it's in it), a choice, on at first, to match only those teams)
     """
     picked, opened_, sorted_ = reactive.value(None), reactive.value(None), reactive.value("distance")
 
@@ -241,7 +241,7 @@ def register(input, output, p, hist, top_team, players, cfg):
         style = [st["key"] for st in h["stats"] if st["group"] == "style"]
         mode = value("mode", "overall")
         custom = list(value("stats", style))
-        only = "level" in cfg and value("level") == "only"
+        only = "level" in cfg and value("level") != "all"
         ranked = sorted(((t, distance(sel, t, mode, style, custom)) for t in h["teams"]
                          if t["key"] != sel["key"] and (not only or cfg["level"][1](t["season"], t["team_id"]))),
                         key=lambda td: td[1])
