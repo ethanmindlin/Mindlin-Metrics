@@ -36,6 +36,7 @@ FILES = {"player_logs": "nba_stats_player_game_logs/player_game_logs_{}.parquet"
          "team_stats": "nba_stats_team_season_stats/team_season_stats_{}.parquet",
          "shots": "nba_stats_shots/shots_{}.parquet",
          "rosters": "nba_stats_rosters/rosters_{}.parquet",
+         "draft": "nba_stats_draft/draft_{}.parquet",      # the draft before the season
          "espn_pbp": "espn_nba_pbp/play_by_play_{}.parquet"}
 FIRST = 1996
 ESPN_ABBR = {"GS": "GSW", "NO": "NOP", "NY": "NYK", "SA": "SAS", "UTAH": "UTA", "WSH": "WAS"}

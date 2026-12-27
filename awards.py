@@ -24,6 +24,11 @@ winners picked 90 -> 94 of 149 at the end of the season, 72 -> 85 of 144 after 5
 after 29; error of the vote shares .123 -> .111, .132 -> .125, .148 -> .145. New inputs were picked on
 seasons before 2015-16 only. Tried and left out: more DPOY inputs (share of the team's defensive WAR,
 minutes, scoring, age: worse on 2015-16 on), age, draft pick, voter fatigue, team improvement, on-court +/-.
+
+MIP also knows a lottery pick's second season: voters expect those players to jump, and none has won since 1996-97.
+Leaving each season out it cut the error of the vote shares (cross-entropy) 2.714 -> 2.650, better in 24 of 29 seasons
+(t 3.9), and 2.660 -> 2.601, 12 of 15, training on earlier seasons only. Tried and left out: a lottery pick in any season
+(2.716 alone, 2.657 with it), and a top-3 pick in any season (2.655) or his second (2.654).
 """
 import json
 import re
@@ -330,7 +335,7 @@ FEATURES = {
     "dpoy": ["dwar", "win_pct", "team_drtg_rel", "dpoy_share_prev"] + DEF_BOX,
     "roy": ["war", "win_pct", "avail"] + BOX,
     "smoy": ["war", "win_pct", "bench_frac", "min_share"] + BOX,
-    "mip": ["war_chg", "pts_pg_chg", "pts_pg_up", "mpg_chg", "min_share", "win_pct", "mvp_ever"],
+    "mip": ["war_chg", "pts_pg_chg", "pts_pg_up", "mpg_chg", "min_share", "win_pct", "mvp_ever", "lottery_soph"],
 }
 LABELS = {"war": "WAR", "win_pct": "Team win %", "avail": "Games available", "pts_pg_z": "Points (z)",
           "reb_pg_z": "Rebounds (z)", "ast_pg_z": "Assists (z)", "stocks_pg_z": "Steals + blocks (z)",
@@ -339,9 +344,11 @@ LABELS = {"war": "WAR", "win_pct": "Team win %", "avail": "Games available", "pt
           "dreb_pg_z": "Defensive rebounds (z)", "war_chg": "Change in WAR", "pts_pg_chg": "Change in points",
           "mpg_chg": "Change in minutes", "mvp_share_prev": "Last season's MVP share",
           "bench_frac": "Share of games off the bench", "min_share": "Share of team minutes",
-          "pts_pg_up": "Points vs. best past season", "mvp_ever": "Ever had MVP votes"}
+          "pts_pg_up": "Points vs. best past season", "mvp_ever": "Ever had MVP votes",
+          "lottery_soph": "Lottery pick in his second season"}
 PREV_COLS = ["pts_pg", "mpg", "war", "bpm", "dbpm", "gp", "dpoy_share", "mvp_share",
-             "pts_pg_best", "mvp_ever"]   # the last two: over his career through that season
+             "pts_pg_best", "mvp_ever",   # these two: over his career through that season
+             "lottery_rookie"]            # a lottery pick in his first season
 PRIOR_MIN = 400      # minutes of weight on last season's BPM (steadies the early-season numbers)
 
 
@@ -364,6 +371,7 @@ def add_prev(f, prev):
         f[c + "_chg"] = f[c] - f[c + "_prev"]
     f["pts_pg_up"] = f.pts_pg - f.pts_pg_best_prev
     f["mvp_ever"] = f.mvp_ever_prev.fillna(0.0)
+    f["lottery_soph"] = f.lottery_rookie_prev.fillna(0.0)
     if "bench_gp" in f:
         f["bench_frac"] = f.bench_gp / f.gp.clip(lower=1)
     return f
@@ -377,6 +385,15 @@ def add_career(df):
     df["pts_pg_best"] = best.groupby(df.player_id).cummax().groupby(df.player_id).ffill()
     df["mvp_ever"] = (df.mvp_share > 0).astype(float).groupby(df.player_id).cummax()
     return df
+
+
+def lottery_picks():
+    """Everyone drafted in the lottery since 1996: 13 picks, 14 once there were 30 teams (2004)."""
+    out = set()
+    for y in range(FIRST, LAST_PAST + 1):
+        d = sdv_pull.read("draft", season_str(y))
+        out |= set(d.person_id[d.overall_pick.between(1, 13 if y < 2004 else 14)].astype(int))
+    return out
 
 
 def counted_games(f):
@@ -569,6 +586,7 @@ def attach_teams(rows, season, names):
 
 def fit():
     df = add_career(pd.read_csv(PROCESSED / "award_players.csv"))
+    df["lottery_rookie"] = (df.rookie & df.player_id.isin(lottery_picks())).astype(float)
     prev = df.assign(season=df.season.map(lambda s: season_str(season_start(s) + 1)))
     parts = []
     for s, f in df.groupby("season"):

@@ -555,7 +555,8 @@ AWARD_METHOD = {
     "mip": ("Players with 20+ games last season and no MVP votes last season (no MIP winner since "
             "1996-97 had any).",
             "Change from last season in WAR, points and minutes per game, points per game against his best "
-            "past season, share of his team's minutes, team win %, and whether he has ever had MVP votes."),
+            "past season, share of his team's minutes, team win %, whether he has ever had MVP votes, and whether he's a lottery pick in his second season "
+            "(voters expect those players to improve, and none has won since 1996-97)."),
 }   # columns whose first click sorts low to high
 
 
