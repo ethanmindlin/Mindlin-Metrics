@@ -57,7 +57,7 @@ RANK_GROUPS = {
 RANK_STAT_KEYS = [k for _, cols in RANK_GROUPS.values() for k, *_ in cols]
 RANK_ASC = {"team", "drtg", "tov_pct"}   # columns whose first click sorts low to high
 LUCK_ADJ = {"ortg", "drtg", "net"}       # Ratings columns taken from rankings.json season_x
-PLAYER_VIEWS = [("rapm", "RAPM"), ("threes", "3 Point"), ("skills", "Skills")]   # Player Rankings: what to rank by
+PLAYER_VIEWS = [("rapm", "RAPM"), ("skills", "Skills")]   # Player Rankings: what to rank by
 RAPM_ASC = {"name", "team"}               # RAPM columns whose first click sorts low to high
 RAPM_VIEWS = [("detail", "RAPM breakdown"), ("stats", "Box score")]
 RAPM_SPANS = [("season", "This season"), ("model", "Model value")]
@@ -85,10 +85,6 @@ def rapm_cols(view, span, longer=True):
     return [c for c in RAPM_COLS[view, span == "model"] if (span == "season" and longer) or c is not _THREE]
 
 
-THREES_ASC = {"name", "team"}            # 3 Point columns whose first click sorts low to high
-THREES_MIN = 1                           # threes for every game of the season so far, to be on the 3 Point view
-TALENT_TIP = ("Points of 3P% above what an average NBA shooter would make on the same shots. Recent threes count "
-              "most; small samples lean on his volume, free throws and mid-range shooting")
 VOL_TIP = ("How far its games typically land from the spread against an average opponent, in points (one standard "
            "deviation). Teams that take and give up more threes are more volatile")
 CLUTCH_ASC = {"team", "drtg_clutch", "drtg_other", "drtg_change"}   # same, for the clutch table
@@ -487,7 +483,7 @@ def player_season(season, stamp):
     who = ("id", "name", "team_id", "abbr")
     rapm = [{**dict(zip(who, r)), "spans": {k: dict(zip(d["span"], v)) for k, v in zip(("season", "three"), r[4:6]) if v},
              "stats": dict(zip(("season", "three"), r[6:]))} for r in d["rapm"]]
-    return {"season": season, "stats": d.get("stats"), "rapm": rapm, "threes": [dict(zip((*who, *d["three"]), r)) for r in d["threes"]]}
+    return {"season": season, "stats": d.get("stats"), "rapm": rapm}
 
 
 def season_games(rapm, names):
@@ -504,19 +500,14 @@ def enough_minutes(rapm, names):
     return [r for r in rapm if r.get("stats", {}).get("season") and r["stats"]["season"][m] >= least]
 
 
-def enough_threes(rows, games):
-    return [r for r in rows if r["fg3a"] >= THREES_MIN * games]
-
-
 @lru_cache(1)
 def all_players(stamps):
-    """Every finished season of Player Rankings in one list, each row with its season, for All Time. Only players with enough minutes, or threes."""
-    out = {"season": team_seasons.ALL, "stats": None, "rapm": [], "threes": []}
+    """Every finished season of Player Rankings in one list, each row with its season, for All Time. Only players with enough minutes."""
+    out = {"season": team_seasons.ALL, "stats": None, "rapm": []}
     for season, stamp in stamps:
         d = player_season.__wrapped__(season, stamp)
         out["stats"] = d["stats"]
         out["rapm"] += [{**r, "season": season} for r in enough_minutes(d["rapm"], d["stats"]) if "season" in r["spans"]]
-        out["threes"] += [{**r, "season": season} for r in enough_threes(d["threes"], season_games(d["rapm"], d["stats"]))]
     return out
 
 
@@ -636,10 +627,6 @@ def server(input, output, session):
     @reactive.file_reader(DATA / "rankings.json", interval_secs=60)
     def rankings():
         return json.loads((DATA / "rankings.json").read_text(encoding="utf-8"))
-
-    @reactive.file_reader(DATA / "threes.json", interval_secs=600)
-    def threes():
-        return json.loads((DATA / "threes.json").read_text(encoding="utf-8"))
 
     @reactive.file_reader(DATA / "rapm.json", interval_secs=600)
     def rapm():
@@ -1141,7 +1128,7 @@ def server(input, output, session):
 
     @render.ui
     def players_body():
-        return {"rapm": rapm_page, "threes": threes_page, "skills": skills_page}[player_view()]()
+        return {"rapm": rapm_page, "skills": skills_page}[player_view()]()
 
     players_season = reactive.value(None)    # None: this season
 
@@ -1163,9 +1150,7 @@ def server(input, output, session):
             past = all_players(tuple((s, (DATA / "players" / f"{s}.json").stat().st_mtime_ns) for s in player_seasons() if s != now["season"]))
             if max(r["spans"].get("season", {}).get("games", 0) for r in now["players"]) < team_seasons.ENOUGH["nba"]:
                 return {**past, "now": None}
-            return {**past, "now": now["season"], **{k: past[k] + [{**r, "season": now["season"]} for r in rows]
-                                                     for k, rows in (("rapm", enough_minutes(now["players"], now["stats"])),
-                                                                     ("threes", enough_threes(threes()["players"], season_games(now["players"], now["stats"]))))}}
+            return {**past, "now": now["season"], "rapm": past["rapm"] + [{**r, "season": now["season"]} for r in enough_minutes(now["players"], now["stats"])]}
         return player_season(players_season(), (DATA / "players" / f"{players_season()}.json").stat().st_mtime_ns)
 
     @reactive.calc
@@ -1317,156 +1302,6 @@ def server(input, output, session):
                                  data_m="PTS|REB|RAPM" if view == "stats" else "Offense|Defense|Impact" if model else "Offense|Defense|RAPM"), class_="table-scroll")
             if data else ui.div("No players match." if n else "No players have played that much yet.", class_="empty-note"),
             class_="card")
-
-    # ---- 3 Point
-    threes_sort = reactive.value(("above", True))
-    threes_view = reactive.value("expected")
-
-    @reactive.effect
-    @reactive.event(input.threes_view)
-    def _threes_view():
-        threes_view.set(input.threes_view())
-        threes_sort.set(("above", True) if input.threes_view() == "expected" else ("fg3a", True))
-
-    @reactive.effect
-    @reactive.event(input.threes_sort)
-    def _threes_sort():
-        col = input.threes_sort()
-        cur, desc = threes_sort()
-        threes_sort.set((col, not desc) if col == cur else (col, col not in THREES_ASC))
-
-    def threes_page():
-        past = past_players()
-        ever = bool(past) and past["season"] == team_seasons.ALL
-        d = {"players": past["threes"]} if past else threes()
-        col, desc = threes_sort()
-        games = 0 if ever else season_games(past["rapm"], past["stats"]) if past else season_games(rapm()["players"], rapm()["stats"])
-
-        abbr = player_abbr
-        keys = {"name": lambda r: r["name"], "team": abbr}
-        key = keys.get(col, lambda r: float("-inf") if r.get(col) is None else r[col])
-        data = sorted(enough_threes(d["players"], games), key=key, reverse=desc)
-        vals = sorted((key(r) for r in data), reverse=col not in THREES_ASC)
-        place = {}
-        for i, v in enumerate(vals, 1):
-            place.setdefault(v, i)
-        n, data = len(data), find_players(data)
-        shown = data[:ALL_ROWS] if ever else data
-
-        def th(k, label, tip="Sort", cls=""):
-            arrow = (" \u25BC" if desc else " \u25B2") if k == col else ""
-            return ui.tags.th(label + arrow, class_="sortable" + (" sorted" if k == col else "") + cls, title=tip,
-                              onclick=f"Shiny.setInputValue('threes_sort', '{k}', {{priority: 'event'}})")
-
-        when = "that season" if past else "this season"
-
-        def pct(v):
-            return f"{v * 100:.1f}"
-
-        def talent(r):
-            return "-" if r.get("skill") is None else f"{r['skill'] * 100:+.1f}"
-        rows = [ui.tags.tr(
-            ui.tags.td(str(place[key(r)]), class_="rank"),
-            ui.tags.td(ui.div(headshot(r["id"]), ui.div(r["name"], under_name(r)), class_="aw-player"),
-                       class_="strong"),
-            ui.tags.td(ui.div(badge({"abbr": abbr(r), "id": r["team_id"]}, "sm"), ui.span(abbr(r)),
-                              class_="side-head")),
-            season_cell(r, past["now"]) if ever else None,
-            ui.tags.td(str(r["games"]), class_="num"),
-            ui.tags.td(f"{r['fg3m']}-{r['fg3a']}", class_="num"),
-            ui.tags.td(pct(r["pct"]), class_="num stat first"),
-            ui.tags.td(pct(r["xpct"]), class_="num stat"),
-            ui.tags.td(f"{r['diff'] * 100:+.1f}", class_="num stat strong"),
-            ui.tags.td(f"{r['above']:+.1f}", class_="num stat"),
-            ui.tags.td(pct(r["now"]), class_="num stat first"),
-            ui.tags.td(talent(r), class_="num stat strong"),
-        ) for r in shown]
-        head = ui.tags.thead(ui.tags.tr(
-            ui.tags.th("#"), th("name", "Player"), th("team", "Team"), th("season", "Season") if ever else None, th("games", "G", "Games played"),
-            th("fg3a", "3PM-3PA", f"Made and attempted threes {when} (sorts by attempts)"),
-            th("pct", "3P%", f"His 3P% {when}", " stat first"),
-            th("xpct", "Expected", "Shot quality + talent, going into each game", " stat"),
-            th("diff", "Diff", "3P% minus expected 3P%, in percentage points", " stat"),
-            th("above", "Makes vs exp.", "Threes made minus expected makes", " stat"),
-            th("now", "Expected after" if past else "Expected now",
-               "Expected 3P% going forward, as of the end of the season" if past else "Expected 3P% for his next game",
-               " stat first"),
-            th("skill", "3P talent", TALENT_TIP, " stat")))
-        view = threes_view()
-        if view == "detail":
-            head, rows = threes_detail(shown, place, key, th, abbr, past)
-        views = segs("threes_view", (("expected", "Vs. expected"), ("detail", "Shot detail")), view, "Show:")
-        return ui.div(
-            ui.div(ui.p("Expected 3P% = shot quality (what an average NBA shooter makes from that spot, off the catch "
-                        "or the dribble, with that much time left) + 3P talent (how much he beats it). Talent counts "
-                        "recent threes most, and a small sample is pulled toward what his volume, free throws, "
-                        "mid-range shooting and NBA experience suggest.", class_="muted"),
-                   ui.p("Each season is measured against what NBA shooters had been making in the few seasons before it, so it compares across years without being "
-                        "standardized. Players take far more threes now, though, which makes a big total easier to reach.", class_="muted") if ever else None,
-                   ui.p(f"{'Each season' if ever else past['season']} vs. his seasons before it, from play-by-play since 1996-97. Heaves (35+ ft) excluded. "
-                        "Pull-ups are only reliable from 2021-22 on." if past else
-                        "This season vs. his past seasons, from play-by-play since 2019-20. Heaves (35+ ft) "
-                        "excluded.", class_="muted small") if view == "detail" else None,
-                   ui.p("The first season on record, so talent here knows nothing about a player's earlier years.",
-                        class_="muted small") if past and past["season"] == "1996-97" else None,
-                   views,
-                   ui.p("Players need one 3-point attempt for every game of the season" + (": 82 in a full one." if ever else f", so {games} {'that season' if past else 'so far'}."), class_="muted small"),
-                   count_note(n, data, past["now"]) if ever else None,
-                   class_="card-head col"),
-            ui.div(ui.tags.table(head, ui.tags.tbody(*rows), class_="rank-table" + (" grp-table" if view == "detail" else ""),
-                                 data_m="3P%|Shot quality|3P talent" if view == "detail" else "3P%|Expected|Makes vs exp."), class_="table-scroll"),
-            class_="card")
-
-    def threes_detail(data, place, key, th, abbr, past):
-        """3 Point, shot-detail view: this season's average distance, corner and pull-up shares and
-        shot quality, each against his past seasons."""
-        ever = bool(past) and past["season"] == team_seasons.ALL
-        def val(r, k, fmt):
-            v = r.get(k)
-            if v is None:
-                return "-"
-            return f"{v:.1f}" if fmt == "ft" else f"{v * 100:.0f}%"
-
-        def chg(r, k, fmt):
-            a, b = r.get(k), r.get(f"past_{k}")
-            if a is None or b is None:
-                return ui.span("-", class_="muted")
-            d = a - b
-            return f"{d:+.1f}" if fmt == "ft" else f"{d * 100:+.0f}"
-        groups = [("Distance (ft)", "dist", "ft", "Average distance of his threes"),
-                  ("Corner", "corner", "pct", "Share of his threes from the corners"),
-                  ("Pull-up", "pullup", "pct", "Share of his threes that were pull-ups, step-backs or on the run")]
-        heads = []
-        for name, k, _, tip in groups:
-            heads += [th(k, "That season" if past else "This season", tip, " stat first grp"),
-                      th(f"past_{k}", "Before", f"{tip}, past seasons", " stat"),
-                      ui.tags.th("Change", class_="stat")]
-        rows = [ui.tags.tr(
-            ui.tags.td(str(place[key(r)]), class_="rank"),
-            ui.tags.td(ui.div(headshot(r["id"]), ui.div(r["name"], under_name(r)), class_="aw-player"),
-                       class_="strong"),
-            ui.tags.td(ui.div(badge({"abbr": abbr(r), "id": r["team_id"]}, "sm"), ui.span(abbr(r)),
-                              class_="side-head")),
-            season_cell(r, past["now"]) if ever else None,
-            ui.tags.td(f"{r['fg3m']}-{r['fg3a']}", class_="num"),
-            ui.tags.td(f"{r['pct'] * 100:.1f}", class_="num stat first"),
-            ui.tags.td("-" if r.get("quality") is None else f"{r['quality'] * 100:.1f}", class_="num stat strong"),
-            ui.tags.td("-" if r.get("skill") is None else f"{r['skill'] * 100:+.1f}", class_="num stat"),
-            *[c for _, k, fmt, _ in groups for c in (
-                ui.tags.td(val(r, k, fmt), class_="num stat first grp"),
-                ui.tags.td(val(r, f"past_{k}", fmt), class_="num stat"),
-                ui.tags.td(chg(r, k, fmt), class_="num stat"))],
-        ) for r in data]
-        head = ui.tags.thead(
-            ui.tags.tr(ui.tags.th("", colspan="8" if ever else "7", class_="grp-blank"),
-                       *[ui.tags.th(name, colspan="3", class_="grp-head") for name, *_ in groups], class_="grp-row"),
-            ui.tags.tr(ui.tags.th("#"), th("name", "Player"), th("team", "Team"), th("season", "Season") if ever else None,
-                       th("fg3a", "3PM-3PA", f"Made and attempted threes {'that' if past else 'this'} season (sorts by attempts)"),
-                       th("pct", "3P%", f"His 3P% {'that' if past else 'this'} season", " stat first"),
-                       th("quality", "Shot quality", "What an average NBA shooter makes on his mix of threes (distance, corner, pull-up, time left)", " stat"),
-                       th("skill", "3P talent", TALENT_TIP, " stat"),
-                       *heads))
-        return head, rows
 
     # ---- Skills
     skill_table = skill_view.register(input, "skill", lambda: skill_league(), {

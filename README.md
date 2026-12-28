@@ -108,7 +108,7 @@ click a game to toggle players in or out and see the chance of covering every sp
 +30 to -30; past games also mark the final result), **Team Rankings** (predicted margin against
 a league-average team on a neutral court with today's injuries and healthy, sortable team ratings, four factors and shot mix, and
 the rotation players out with the points each adds back when he returns; past seasons and All Time from `team_history.py`), **Player Rankings** (box scores,
-RAPM, 3-point shooting and each of the ten skills plus Stretch Big (`app/skill_view.py`), by season since 1996-97 and All Time, each with his two primary skills and a filter for them), **Comparisons** (any two teams or players
+RAPM and each of the ten skills plus Stretch Big (`app/skill_view.py`), by season since 1996-97 and All Time, each with his two primary skills and a filter for them), **Comparisons** (any two teams or players
 since 1996-97, raw or standardized: neutral-court win probability, players side by side, four factors on both ends and style; two teams from
 this season get the game simulator instead, home, away or neutral, back-to-backs and players out, with the spread broken down by input:
 `app/compare_view.py`, opponents' four factors from `history.py` in `app/data/factors.json`), **Historical Comps** (any team since 1996-97 and its nearest neighbors by play

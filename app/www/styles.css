@@ -282,6 +282,9 @@ table.compare .rank-of { font-size: 11px; margin: 0 6px; }
 
 /* historical comparison */
 .hist-pick { align-items: flex-end; flex-wrap: wrap; }
+.comp-find { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-bottom: 14px; }
+.comp-find .form-group { margin-bottom: 0; width: 260px; max-width: 100%; }
+.comp-find .when { opacity: .75; font-weight: 400; font-size: 12px; }
 .hist-pick .shiny-input-radiogroup { margin-bottom: 0; }
 .chart.hmap { width: 100%; max-width: 980px; height: auto; display: block; }
 .chart.hmap .grid.zero { stroke: #b9bcc4; }
