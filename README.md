@@ -96,6 +96,11 @@ less weight on garbage time in team ratings (13.244 to 13.251 / 13.467 to 13.484
 or on weak opponents (none better in both halves). Dropping the 3-point luck adjustment is worse (13.267 / 13.488), so it stays.
 Volatility (used since Dec 2026 for win and cover odds, `site_model.py`): games between teams that shoot more threes than the league do miss by more (top fifth 14.1 points, bottom 13.3).
 
+Results against similar opponents (Dec 2026, NBA and CBB; not used): each past game's miss against my line, weighted by how alike that opponent and
+tonight's are (the Historical Comps distance: play style, net rating or both, 60 versions, plus versions with last season's games and with opponents
+rated as of today). NBA: no version of the main 60 lowered error in both 2019-20 to 2022-23 and 2023-24 on. CBB: `cbb/MODEL_PLAN.md`. In both,
+opponents matched at random did as well as similar ones.
+
 ## Website (Shiny for Python, hosted on Posit Connect Cloud)
 
 `app/` is the site: **Game Slate** (scoreboard by date, predicted spread, win probability;
