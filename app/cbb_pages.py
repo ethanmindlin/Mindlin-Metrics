@@ -32,8 +32,6 @@ STARS = {1: "Reached the Final Four", 2: "Lost the national championship game", 
 NBA_HEADSHOT = "https://cdn.nba.com/headshots/nba/latest/260x190/{}.png"
 HEADSHOT = "https://a.espncdn.com/combiner/i?img=/i/headshots/mens-college-basketball/players/full/{}.png&w=260&h=190"
 RAPM_SPANS = [("one", "This season"), ("model", "Model value")]
-RAPM_MIN = [150, 300, 600, 1000, 1500]   # possessions this season
-RAPM_ALL_MIN = [1000, 1500, 2000]        # All Time
 RAPM_ROWS = 200          # most players shown at once
 RAPM_ENOUGH = 22         # games before this season joins All Time
 SAME_CONF = {"A 10": "A10", "A-10": "A10", "C-USA": "CUSA", "ASUN": "Atlantic Sun", "Southern": "SoCon", "Metro": "MAAC"}       # conferences ESPN has renamed
@@ -138,9 +136,14 @@ def model_values(rows, longer, teams):
     return out
 
 
+def minutes_needed(games):
+    """The least minutes a listed player has, from every player's games that season: MIN_MPG for each one the busiest player played."""
+    return box_stats.MIN_MPG * max(games, default=0)
+
+
 @lru_cache(maxsize=2)
-def rapm_all(files, now, least):
-    """All Time: every season's players with enough possessions, with off, def and rapm standardized to their season (raw: RAPM before that)."""
+def rapm_all(files, now):
+    """All Time: every season's players with enough minutes, with off, def and rapm standardized to their season (raw: RAPM before that)."""
     out, c = [], 5
     for name, stamp in files:
         d, season = json.loads((DATA / "rapm" / name).read_text(encoding="utf-8")), int(name[:4])
@@ -154,9 +157,11 @@ def rapm_all(files, now, least):
         for k in ("off", "def", "rapm"):         # possession-weighted mean and standard deviation of everyone who played
             m = sum(r[c][at[k]] * x for r, x in zip(rows, w)) / sum(w)
             norm[k] = m, (sum((r[c][at[k]] - m) ** 2 * x for r, x in zip(rows, w)) / sum(w)) ** .5
+        g, m = (d["stats"].index(k) for k in ("g", "mins"))
+        least = minutes_needed(r[c + 2][g] for r in rows if r[c + 2])
         for r, poss in zip(rows, w):
-            if poss >= least and r[2] in ts:
-                v = r[c + 2] if "stats" in d else None
+            v = r[c + 2]
+            if v and v[m] >= least and r[2] in ts:
                 out.append({"name": r[1], "team": ts[r[2]], "cls": r[3], "pos": r[4], "season": season, "year": f"{season - 1}-{season % 100:02d}", "poss": poss, "raw": r[c][at["rapm"]],
                             **{k: (r[c][at[k]] - m) / sd for k, (m, sd) in norm.items()},
                             **(box_stats.line(dict(zip(d["stats"], v))) if v else {"g": r[c][at["games"]], "few": set(box_stats.SHOTS)})})
@@ -453,7 +458,7 @@ def register(input, output, session):
 
     # ---------------------------------------------------------------- player rankings
     # as on the NBA page, it opens on Model value, by Impact, with the RAPM breakdown
-    rapm_sort, rapm_span, rapm_min = reactive.value(("impact", True)), reactive.value("model"), reactive.value({})
+    rapm_sort, rapm_span = reactive.value(("impact", True)), reactive.value("model")
     rapm_level, rapm_conf, rapm_view = reactive.value("all"), reactive.value(""), reactive.value("detail")
 
     @reactive.effect
@@ -492,11 +497,6 @@ def register(input, output, session):
             if rapm_span() == "model" and input.cbb_rapm_season() != str(meta()["season"]):       # this season only
                 rapm_span.set("one")
                 rapm_resort()
-
-    @reactive.effect
-    @reactive.event(input.cbb_rapm_min)
-    def _rapm_min():
-        rapm_min.set({**rapm_min(), input.cbb_rapm_season() == team_seasons.ALL: int(input.cbb_rapm_min())})
 
     @reactive.effect
     @reactive.event(input.cbb_rapm_level)
@@ -538,15 +538,13 @@ def register(input, output, session):
         years, ts, both, has = rapm_file(f.name, f.stat().st_mtime_ns)
         season, so_far = int(f.stem), int(f.stem) == now
         span, view = rapm_span() if so_far and not ever else "one", rapm_view() if has else "detail"
-        choices = RAPM_ALL_MIN if ever else RAPM_MIN
         lev, find = rapm_level(), (input.cbb_rapm_find() or "").lower().split()
         if ever:
-            least = rapm_min().get(True) or choices[1]
-            pool = rapm_all(tuple((x.name, x.stat().st_mtime_ns) for x in files), now, least)
+            pool = rapm_all(tuple((x.name, x.stat().st_mtime_ns) for x in files), now)
             so_far = any(r["season"] == now for r in pool)
         else:
-            least = rapm_min().get(False) or max((n for n in choices if sum(r["poss"] >= n for r in both["one"]) >= 500), default=choices[0])
-            pool = [{**r, "season": season} for r in both["one"] if r["poss"] >= least]
+            least = minutes_needed(r["g"] for r in both["one"]) if has else 0
+            pool = [{**r, "season": season} for r in both["one"] if not least or r["g"] * r.get("mpg", 0) >= least]
             if span == "model":
                 pool = model_values(pool, both["multi"], teams())
             else:
@@ -606,12 +604,11 @@ def register(input, output, session):
             note = ("This season only, so expect big swings from week to week." if so_far else "This season only.") + " It uses no recruiting grades and nothing from earlier years."
             if years > 1:
                 note += f" 3-yr RAPM adds the {'season' if years == 2 else 'two seasons'} before, which predicted held-out games better in tests."
-        shown = f"{n:,} {'player-seasons' if ever else 'players'} qualify" + (f"; {len(rows):,} match" if find or skill != "Any" else "") + (f"; showing {RAPM_ROWS}." if len(rows) > RAPM_ROWS else ".")
+        shown = f"{n:,} {'player-seasons' if ever else 'players'} qualify, with {box_stats.MIN_MPG} minutes for every game of the season" + ("" if ever else f" ({least:,} {'so far' if so_far else 'that season'})") + (f"; {len(rows):,} match" if find or skill != "Any" else "") + (f"; showing {RAPM_ROWS}." if len(rows) > RAPM_ROWS else ".")
         return ui.div(
             ui.div(filters("cbb_rapm_level", [("all", "All"), ("power", "Power conferences")], lev, "cbb_rapm_conf", confs, rapm_conf()),
                    segs("cbb_rapm_view", RAPM_VIEWS, view, "Show:") if has else None,
                    segs("cbb_rapm_span", RAPM_SPANS, span, "Years:") if so_far and not ever else None,
-                   segs("cbb_rapm_min", [(k, f"{k:,} poss") for k in choices], least, "At least:"),
                    ui.p("Off., Def. and RAPM are standardized to their season: how many standard deviations better he was than that season's average player. The spread between players "
                         "changes a little from year to year (one standard deviation has been anywhere from 3.9 to 4.3 points). Per 100, in the RAPM breakdown, is his RAPM before that.", class_="muted") if ever else None,
                    ui.p("Regularized adjusted plus-minus: how many points per 100 possessions better than the average Division I player he is, given the nine others on the floor. Each player "

@@ -11,6 +11,8 @@ COLS = [   # key, label, format, tooltip, cell class
 SHOTS = {"fg": ("fgm", "fga", 4), "tp": ("tpm", "tpa", 2), "ft": ("ftm", "fta", 2)}       # made, tried, tries a game to be ranked
 FEW_NOTE = "Shooting percentages in gray come from too few tries to rank (under 4 shots, 2 threes or 2 free throws a game)."
 
+MIN_MPG = 5              # Player Rankings lists players with this many minutes for every game of the season so far
+
 
 def line(t):
     """A player's averages and percentages from his totals; "few" holds the percentages with too few tries to rank."""
