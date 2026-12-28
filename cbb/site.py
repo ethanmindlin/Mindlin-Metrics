@@ -73,6 +73,7 @@ def main():
     c = np.array([m["stage1"][k] for k in M.STAGE1])
     cur = cur.with_columns(my=pl.Series(cur.with_columns(out=pl.col("exp")).select(M.STAGE1).to_numpy() @ c))
     _, bias = M.bias(cur.filter(pl.col("fin")))
+    _, past = M.past(cur.filter(pl.col("fin")))
     info, conf = names(now)
     off, de, _ = sides(st)
     ros = {p: x for p, *x in s.roster.select("pid", "clean_name", "class", "position", "ht_inches", "grade").iter_rows()}
@@ -100,7 +101,7 @@ def main():
         teams[str(t)] = {
             "id": t, **{k: x[k] for k in ("name", "mascot", "abbr", "color", "color2", "logo")}, "conf": conf.get(x["conf_id"]) or "Independent",
             "record": f"{w}-{len(res) - w}", "conf_record": f"{sum(cw)}-{len(cw) - sum(cw)}", "n": int(st["ng"][i]), "net": r(st["r"][i]), "off": r(off[i]), "def": r(de[i]),
-            "sos": r(st["sos"][i]), "mom": r(np.mean(q[-5:]) if len(q) >= 5 else 0.0), "tempo": r(st["pace"][i], 2), "bias": r(bias.get(t, 0.0)),
+            "sos": r(st["sos"][i]), "mom": r(np.mean(q[-5:]) if len(q) >= 5 else 0.0), "tempo": r(st["pace"][i], 2), "bias": r(bias.get(t, 0.0)), "past": r(past.get(t, 0.0)),
             "pre": r(st["prior"][i]), "luck": r(np.mean(three_luck(luck, tg, i)) if st["ng"][i] else 0.0, 2), "games": res,
             "players": [{"name": ros[int(s.pids[j])][0], "cls": ros[int(s.pids[j])][1], "pos": ros[int(s.pids[j])][2], "grade": r(ros[int(s.pids[j])][4], 0),
                          "val": r(st["val"][j], 2), "share": r(st["share"][j], 4), **({"full": r(usual[j], 4)} if usual[j] > st["share"][j] else {}), "mpg": r(st["min"][j] / max(st["seen"][j], 1), 1), "gp": int(st["seen"][j]), "missed": int(st["gone"][j]),
@@ -110,13 +111,14 @@ def main():
     odds = {x["game_id"]: x for x in o.filter(pl.col("season") == now, pl.col("fin")).select("game_id", "spread", "sd", "p_win").iter_rows(named=True)}
     s2 = m["stage2"]
     done = cur.filter(pl.col("fin"))
-    bi = dict(zip(done["game_id"].to_list(), M.bias(done)[0].tolist()))
+    bi, pa = (dict(zip(done["game_id"].to_list(), f(done)[0].tolist())) for f in (M.bias, M.past))
     rank = {x[0]: list(x[1:]) for x in pl.read_parquet(RAW / f"sched_{now}.parquet").select(pl.col("game_id").cast(pl.Int64), "home_current_rank", "away_current_rank").iter_rows()}
     games = []
     for x in cur.iter_rows(named=True):
         pre = None
         if x["fin"]:
-            parts = [m["stage1"][k] * x[k] * s2["my"] for k in ("home", "net", "roster", "sos", "momentum")] + [m["stage1"]["out"] * x["exp"] * s2["my"], s2["bias"] * bi[x["game_id"]]]
+            parts = [m["stage1"][k] * x[k] * s2["my"] for k in ("home", "net", "roster", "sos", "momentum")]
+            parts += [m["stage1"]["out"] * x["exp"] * s2["my"], s2["bias"] * bi[x["game_id"]], s2["past"] * pa[x["game_id"]]]
             z = odds[x["game_id"]]
             pre = {"spread": r(z["spread"], 2), "sd": r(z["sd"], 2), "p": r(z["p_win"], 4), "parts": [r(v, 2) for v in parts]}
         when = datetime_et(x["date"])
@@ -133,16 +135,16 @@ def main():
     through = fin["game_date"].max().isoformat() if len(fin) else None
     live.write(live.STATE / "state.json", {"season": now, "through": through, "model": m, "games": []})
     live.write(live.OUT / "teams.json", teams)
-    past = o.filter(pl.col("season") < now)
-    seasons = [{"season": y, **M.accuracy(o.filter(pl.col("season") == y))} for y in range(past["season"].min(), now + 1)]
+    before = o.filter(pl.col("season") < now)
+    seasons = [{"season": y, **M.accuracy(o.filter(pl.col("season") == y))} for y in range(before["season"].min(), now + 1)]
     f = o.filter(pl.col("season") == now, pl.col("fin"))
-    k = M.walk(g, know_outs=True).filter(pl.col("season") < now, pl.col("season") >= past["season"].min())
-    cal = past.filter(pl.col("fin"))
+    k = M.walk(g, know_outs=True).filter(pl.col("season") < now, pl.col("season") >= before["season"].min())
+    cal = before.filter(pl.col("fin"))
     pw = cal["p_win"].to_numpy()
     pf = np.maximum(pw, 1 - pw)
     win = ((cal["p_win"] > .5) == (cal["margin"] > 0)).to_numpy()
     bins = [{"lo": lo, "n": int(z.sum()), "said": r(pf[z].mean()), "won": r(win[z].mean())} for lo in (.5, .6, .7, .8, .9) for z in [(pf >= lo) & (pf < lo + .1 + 1e-9)]]
-    live.write(live.OUT / "about.json", {"season": now, "total": M.accuracy(past), "seasons": seasons, "know_outs": M.accuracy(k),
+    live.write(live.OUT / "about.json", {"season": now, "total": M.accuracy(before), "seasons": seasons, "know_outs": M.accuracy(k),
                                          "pairs": [[r(a, 1), int(b)] for a, b in f.select("spread", "margin").iter_rows()], "calibration": bins,
                                          "teams": len(teams)})
     print(f"state: {len(teams)} teams, {len(games)} games ({len(done)} played, through {through}); this season {M.accuracy(f)}")

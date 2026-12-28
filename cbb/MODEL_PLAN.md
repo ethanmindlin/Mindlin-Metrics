@@ -30,6 +30,8 @@ A linear regression of the home margin, for every game between two Division I me
 - A player out since before the season counts at his projected minutes when he returns.
 - **Healthy** is the rating with everyone on the injury list back at his usual minutes; a player's **addback** is what the rating gains if he alone returns.
 - **Vegas bias**: earlier closing lines this season minus our lines, solved by team and shrunk. The game's own line is never an input.
+- **Over/under expected**: a team's average margin above or below our own (stage 1) line this season, sum / (games + 8). Its weight is negative (-.136,
+  standard error .021): teams that have beaten our lines are then slightly overrated.
 
 Volatility: log variance on expected tempo, size of the spread and games played.
 
@@ -72,8 +74,8 @@ Nobody known to be out, every game from 2014-15 to 2025-26: 11.145. Expecting re
 
 Results against similar opponents (past misses against our line, weighted by how alike that opponent and this one are in style and net rating), 2016-17 on: error
 falls by up to .005, but with a negative sign, and it falls as much with opponents matched at random or with a plain average of every past game. On top of
-that average, similarity is worth less than .001, no more than random matches. Not used. The plain average itself (weight -.135: teams that have beaten our lines are then slightly
-overrated) lowers error by .005 in early seasons and .004 since 2021-22, better in 10 of 11 seasons; not in the model either.
+that average, similarity is worth less than .001, no more than random matches. Not used. The plain average is (Over/under expected, above): it lowers
+error by .005 in 2016-17 to 2020-21 and .004 since, better in 9 of 11 seasons.
 
 Rest days added nothing. Teams' 3-point share doesn't predict volatility (t = 0.25), unlike in the NBA.
 
