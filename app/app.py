@@ -22,6 +22,7 @@ import history_view
 import player_comp as PC
 import player_history_view
 import nfl_pages
+import skill_view
 import team_seasons
 from history_view import fmt_stat
 
@@ -56,7 +57,7 @@ RANK_GROUPS = {
 RANK_STAT_KEYS = [k for _, cols in RANK_GROUPS.values() for k, *_ in cols]
 RANK_ASC = {"team", "drtg", "tov_pct"}   # columns whose first click sorts low to high
 LUCK_ADJ = {"ortg", "drtg", "net"}       # Ratings columns taken from rankings.json season_x
-PLAYER_VIEWS = [("rapm", "RAPM"), ("threes", "3 Point")]   # Player Rankings: what to rank by
+PLAYER_VIEWS = [("rapm", "RAPM"), ("threes", "3 Point"), ("skills", "Skills")]   # Player Rankings: what to rank by
 RAPM_ASC = {"name", "team"}               # RAPM columns whose first click sorts low to high
 RAPM_VIEWS = [("detail", "RAPM breakdown"), ("stats", "Box score")]
 RAPM_SPANS = [("season", "This season"), ("model", "Model value")]
@@ -1140,7 +1141,7 @@ def server(input, output, session):
 
     @render.ui
     def players_body():
-        return {"rapm": rapm_page, "threes": threes_page}[player_view()]()
+        return {"rapm": rapm_page, "threes": threes_page, "skills": skills_page}[player_view()]()
 
     players_season = reactive.value(None)    # None: this season
 
@@ -1466,6 +1467,19 @@ def server(input, output, session):
                        th("skill", "3P talent", TALENT_TIP, " stat"),
                        *heads))
         return head, rows
+
+    # ---- Skills
+    skill_table = skill_view.register(input, "skill", lambda: skill_league(), {
+        "player": lambda L, i, ever: ui.div(headshot(int(L.c["id"][i])), ui.div(L.c["name"][i], ui.span(f"{L.c['abbr'][i]} · " + (f"{L.c['season'][i]} · " if ever else "") + PC.POSITIONS[L.pos[i]], class_="m-only")), class_="aw-player"),
+        "team": lambda L, i: ui.div(badge({"abbr": L.c["abbr"][i], "id": int(L.c["team"][i])}, "sm"), ui.span(L.c["abbr"][i]), class_="side-head"),
+        "who": "12 minutes a game in at least 30% of the season's games", "enough": team_seasons.ENOUGH["nba"]})
+
+    def skills_page():
+        season, want, words = players_season() or rapm()["season"], input.players_skill(), (input.players_find() or "").lower().split()
+
+        def keep(L, i):
+            return (want == "Any" or want in L.skill_names(i)) and all(w in f"{L.c['name'][i]} {L.c['abbr'][i]} {L.c['season'][i]}".lower() for w in words)
+        return skill_table(None if season == team_seasons.ALL else season, keep=keep if words or want != "Any" else None)
 
     # ---------------------------------------------------------------- about page
     def about_page():
