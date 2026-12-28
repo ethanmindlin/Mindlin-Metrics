@@ -8,6 +8,7 @@ import player_comp as C
 from history_view import CLOSE, MODES, VERY_CLOSE, fmt_stat, level_choice, map_svg
 
 DOTS = 1500              # most players on the map
+FOUND = 8                # most players listed under the search box
 
 
 def stat(v, fmt):
@@ -45,6 +46,7 @@ def register(input, output, p, league, cfg):
                photo(league, i), as above)
     """
     picked, sorted_ = reactive.value(None), reactive.value("distance")
+    who = reactive.value(None)          # the player clicked in the search results, until one of his seasons is
 
     def value(name, default=None):
         return (input[f"{p}_{name}"]() if f"{p}_{name}" in input else None) or default
@@ -92,6 +94,7 @@ def register(input, output, p, league, cfg):
         season, team = L.c["season"][i], str(int(L.c["team"][i]))
         return ui.TagList(
             ui.div(ui.div(ui.h1("Historical Comps"), ui.output_ui(f"{p}_from_ui") if "other" in cfg else None, class_="card-head col"),
+                   ui.div(ui.input_text(f"{p}_find", "Find a player", placeholder="Type a name"), ui.output_ui(f"{p}_found"), class_="comp-find"),
                    ui.div(ui.input_select(f"{p}_season", "Season", {s: s + (" (so far)" if s == L.current else "") for s in L.seasons}, selected=season),
                           ui.input_select(f"{p}_team", "Team", teams(L, season), selected=team),
                           ui.input_select(f"{p}_player", "Player", players(L, season, team), selected=L.key[i]),
@@ -151,6 +154,54 @@ def register(input, output, p, league, cfg):
         L = league()
         if value("pick") in L.at:
             show(L, L.at[value("pick")])
+            ui.update_text(f"{p}_find", value="")
+
+    @reactive.calc
+    def everyone():
+        """Every player for the search box: [(his name to match, his most impact in a season, his seasons, newest first)]."""
+        L, by = league(), {}
+        for i, n in enumerate(L.person.tolist()):
+            by.setdefault(n, []).append(i)
+        return [(C.plain(L.c["name"][ix[0]]), max(L.c["impact"][i] for i in ix), sorted(ix, key=lambda i: L.c["season"][i], reverse=True)) for ix in by.values()]
+
+    @output(id=f"{p}_found")
+    @render.ui
+    def _found():
+        """The players whose names match, then the seasons of the one clicked."""
+        words = C.plain(value("find", "")).split()
+        if not words:
+            return None
+        L = league()
+        c = L.c
+        if who() is not None:
+            ix = next((ix for _, _, ix in everyone() if L.key[ix[0]] == who()), None)
+            if ix:
+                def season(i):
+                    js, attr = send("pick", L.key[i])
+                    return ui.tags.a(f"{c['season'][i]} {c['abbr'][i]}", attr, class_="seg", onclick=js)
+                return ui.div(ui.span(f"Pick a season for {c['name'][ix[0]]}:", class_="muted"), *[season(i) for i in ix], class_="segs")
+        hits = [x for x in everyone() if all(w in x[0] for w in words)]
+        # names with a word that starts with each one typed come first, then the better players
+        hits.sort(key=lambda x: (not all(any(n.startswith(w) for n in x[0].split()) for w in words), -x[1]))
+        if not hits:
+            return ui.p(f"No player since {cfg['since']} matches.", class_="muted small")
+
+        def player(ix):
+            js, attr = send("name", L.key[ix[0]])
+            a, b = c["season"][ix[-1]], c["season"][ix[0]]
+            return ui.tags.a(c["name"][ix[0]], ui.span(f" {c['abbr'][ix[0]]}, {a if a == b else f'{a} to {b}'}", class_="when"), attr, class_="seg", onclick=js)
+        more = len(hits) - FOUND
+        return ui.div(*[player(ix) for *_, ix in hits[:FOUND]], ui.span(f"and {more:,} more: keep typing", class_="muted small") if more > 0 else None, class_="segs")
+
+    @reactive.effect
+    @reactive.event(input[f"{p}_name"])
+    def _who_clicked():
+        who.set(value("name"))
+
+    @reactive.effect
+    @reactive.event(input[f"{p}_find"])
+    def _find():
+        who.set(None)             # typing again starts over
 
     @reactive.effect
     @reactive.event(input[f"{p}_sort"])

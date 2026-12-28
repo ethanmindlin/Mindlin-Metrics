@@ -4,6 +4,7 @@ Stage 1  margin ~ home court + team rating + roster + the situational variables 
          and the roster points lost to regulars who sat out
 Stage 2  margin ~ stage 1's line + Vegas bias: how far this season's earlier closing lines sat from ours for the two teams.
          The line of the game itself is never used.
+         + past: each team's average margin over or under stage 1's line this season, shrunk toward zero (negative: it evens out)
 Volatility: the error's standard deviation grows with tempo, with the size of the spread, and early in the season.
 
 There is no archive of injury reports, so the backtest's lines only expect a regular who missed his team's last games to miss more
@@ -24,7 +25,9 @@ FIRST_TRAIN = 2013
 FIRST_TEST = 2015
 STAGE1 = ["home", "net", "roster", "sos", "momentum", "out"]
 VOL = ["tempo", "big", "few"]
+STAGE2 = ["my", "bias", "past"]
 BIAS_K = 4.0             # games of weight pulling a team's Vegas bias toward zero
+PAST_K = 8.0             # the same for its average result against our line
 
 
 def norm_cdf(z):
@@ -83,13 +86,32 @@ def bias(g, line="my", k=BIAS_K):
     return out, dict(zip(ids.tolist(), r.tolist()))
 
 
+def past(g, line="my", k=PAST_K):
+    """Over/under expected before every game: the sum of this season's (margin - our line) over games played + k. One season's games."""
+    H, A = g["home_id"].to_numpy(), g["away_id"].to_numpy()
+    ids = np.unique(np.r_[H, A])
+    h, a = np.searchsorted(ids, H), np.searchsorted(ids, A)
+    e = (g["margin"] - g[line]).to_numpy().astype(float)
+    ok = g["fin"].fill_null(False).to_numpy() & ~np.isnan(e)
+    day = g["game_date"].to_numpy()
+    s, n, out = np.zeros(len(ids)), np.zeros(len(ids)), np.zeros(len(g))
+    for d in np.unique(day):
+        t = np.flatnonzero(day == d)
+        out[t] = s[h[t]] / (n[h[t]] + k) - s[a[t]] / (n[a[t]] + k)
+        t = t[ok[t]]
+        for i, sign in ((h[t], 1), (a[t], -1)):
+            np.add.at(s, i, sign * e[t])
+            np.add.at(n, i, 1)
+    return out, dict(zip(ids.tolist(), (s / (n + k)).tolist()))
+
+
 def fit(g, cols, upto):
     tr = g.filter(pl.col("fin"), pl.col("season") < upto, pl.col("season") >= FIRST_TRAIN)
     return ols(tr.select(cols).to_numpy(), tr["margin"].to_numpy())
 
 
 def walk(g, cols=STAGE1, first=FIRST_TEST, k=BIAS_K, know_outs=False):
-    """Out-of-sample lines: `my` (stage 1) and `spread` (with the Vegas bias) for every game from `first` on."""
+    """Out-of-sample lines: `my` (stage 1) and `spread` (stage 2) for every game from `first` on."""
     out = []
     last = g["season"].max()
     for y in range(first, last + 1):
@@ -98,14 +120,14 @@ def walk(g, cols=STAGE1, first=FIRST_TEST, k=BIAS_K, know_outs=False):
         if not know_outs:
             t = t.with_columns(out=pl.col("exp"))
         t = t.with_columns(my=pl.Series(t.select(cols).to_numpy() @ c))
-        out.append(t.with_columns(bias=pl.Series(bias(t, k=k)[0])))
+        out.append(t.with_columns(bias=pl.Series(bias(t, k=k)[0]), past=pl.Series(past(t)[0])))
     o = pl.concat(out)
     res = []
     for y in range(first, last + 1):
         tr = o.filter(pl.col("fin"), pl.col("season") < y, pl.col("bias") != 0)
         t = o.filter(pl.col("season") == y)
-        c = ols(tr.select("my", "bias").to_numpy(), tr["margin"].to_numpy())[0] if tr["season"].n_unique() >= 2 else np.array([1.0, .5])
-        res.append(t.with_columns(spread=pl.Series(t.select("my", "bias").to_numpy() @ c)))
+        c = ols(tr.select(STAGE2).to_numpy(), tr["margin"].to_numpy())[0] if tr["season"].n_unique() >= 2 else np.array([1.0, .5, 0.0])
+        res.append(t.with_columns(spread=pl.Series(t.select(STAGE2).to_numpy() @ c)))
     return pl.concat(res)
 
 
@@ -151,12 +173,12 @@ def final_model(g, o, season):
     c, se = fit(g, STAGE1, season)
     tr = g.filter(pl.col("fin"), pl.col("season") < season, pl.col("season") >= FIRST_TRAIN)
     lines = o.filter(pl.col("fin"), pl.col("season") < season, pl.col("bias") != 0)
-    c2, se2 = ols(lines.select("my", "bias").to_numpy(), lines["margin"].to_numpy())
+    c2, se2 = ols(lines.select(STAGE2).to_numpy(), lines["margin"].to_numpy())
     past = o.filter(pl.col("fin"), pl.col("season") < season)
     shown = past.filter(pl.col("season") >= FIRST_TEST + 2)
     return {"stage1": dict(zip(STAGE1, c.tolist())), "stage1_se": dict(zip(STAGE1, se.tolist())),
-            "x_sd": {**{k: float(tr[k].std()) for k in STAGE1}, "bias": float(lines["bias"].std())},
-            "stage2": {"my": float(c2[0]), "bias": float(c2[1])}, "stage2_se": {"my": float(se2[0]), "bias": float(se2[1])},
+            "x_sd": {**{k: float(tr[k].std()) for k in STAGE1}, **{k: float(lines[k].std()) for k in STAGE2[1:]}},
+            "stage2": dict(zip(STAGE2, c2.tolist())), "stage2_se": dict(zip(STAGE2, se2.tolist())),
             "vol": fit_vol(past), "sd": rmse(shown, "spread"), "n": len(tr), "seasons": [FIRST_TRAIN, season - 1]}
 
 

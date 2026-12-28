@@ -29,7 +29,7 @@ MODEL = "SHAQ"
 PAGES = [("games", "Game Slate"), ("rankings", "Team Rankings"), ("players", "Player Rankings"), ("compare", "Comparisons"), ("history", "Historical Comps"), ("about", "About")]
 SLATE = [("top25", "Top 25"), ("power", "Power conferences"), ("all", "All")]
 POWER = {"ACC", "Big 12", "Big East", "Big Ten", "SEC"}
-PARTS = ["Home court", "Net rating", "Roster strength", "Strength of schedule", "Momentum", "Injuries", "Vegas bias"]
+PARTS = ["Home court", "Net rating", "Roster strength", "Strength of schedule", "Momentum", "Injuries", "Vegas bias", "Over/under expected"]
 STARS = {1: "Reached the Final Four", 2: "Lost the national championship game", 3: "Won the national championship"}
 NBA_HEADSHOT = "https://cdn.nba.com/headshots/nba/latest/260x190/{}.png"
 HEADSHOT = "https://a.espncdn.com/combiner/i?img=/i/headshots/mens-college-basketball/players/full/{}.png&w=260&h=190"
@@ -59,13 +59,15 @@ VARIABLES = {
     "roster": ("Roster strength", "Each player's value (RAPM), weighted by the minutes he's expected to play."),
     "home": ("Home court", "1 when a team is at home, 0 at a neutral site."),
     "bias": ("Vegas bias", f"How far the closing lines of a team's earlier games this season sat from {MODEL}'s. The line on the game itself is never used."),
+    "past": ("Over/under expected", f"A team's average margin above or below {MODEL}'s own line in its earlier games this season. The weight is negative: "
+             "teams that have beaten their lines have usually been a little lucky, so they're marked down slightly."),
     "out": ("Injuries", "Roster points lost to the players who are out, with their minutes going mostly to the bench. A player in doubt counts by his chance of missing the game."),
     "sos": ("Strength of schedule", "The average net rating of the opponents played. Net rating already adjusts for them, so this is only a small correction."),
     "momentum": ("Momentum", "How a team did against expectations over its last five games."),
 }
 # change in the backtest's error (points) from each idea, one at a time (cbb/MODEL_PLAN.md)
 TESTS = [("Removing half of the 3-point luck", -.026, "Used"), ("Vegas bias", -.025, "Used"), ("Knowing who is out", -.02, "Used"), ("Expecting absences from games already missed", -.008, "Used"),
-         ("Recruiting grades for new players", -.006, "Used"), ("Removing half of the free-throw luck", -.004, "Used"),
+         ("Recruiting grades for new players", -.006, "Used"), ("Over/under expected", -.005, "Used"), ("Removing half of the free-throw luck", -.004, "Used"),
          ("A 1-point bonus for winning", -.001, "Too small to use"), ("A 3-point bonus for winning", 0.0, "Left out"),
          ("Counting garbage time in full, not 30%", 0.0, "Left out"), ("Rest days", 0.0, "Left out"), ("Counting mismatches a little less", .001, "Left out"),
          ("Counting mismatches much less", .007, "Left out"), ("Counting margins past 25 half", .008, "Left out"),
@@ -908,7 +910,7 @@ def register(input, output, session):
         acc = [[label, f"{s['n']:,}", v(s["rmse"]), v(s["rmse_line"]), v(s["rmse_vegas"]), v(s["picked_line"], "%"), v(s["picked_vegas"], "%")]
                for label, s in [(f"{yr(a['season'])} so far", cur)] * bool(cur) + [("All before it", tot)]
                + [(yr(s["season"]), s) for s in reversed(a["seasons"]) if s["season"] != a["season"]]]
-        coef = {**m["stage1"], "bias": m["stage2"]["bias"]}
+        coef = {**m["stage1"], **{k: c for k, c in m["stage2"].items() if k != "my"}}
         imp = sorted(((k, coef[k], m["x_sd"][k]) for k in coef), key=lambda t: -abs(t[1] * t[2]))
         return ui.TagList(
             ui.div(

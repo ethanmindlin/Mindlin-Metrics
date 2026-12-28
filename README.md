@@ -108,7 +108,7 @@ click a game to toggle players in or out and see the chance of covering every sp
 +30 to -30; past games also mark the final result), **Team Rankings** (predicted margin against
 a league-average team on a neutral court with today's injuries and healthy, sortable team ratings, four factors and shot mix, and
 the rotation players out with the points each adds back when he returns; past seasons and All Time from `team_history.py`), **Player Rankings** (box scores,
-RAPM, 3-point shooting and each of the ten skills plus Stretch Big (`app/skill_view.py`), by season since 1996-97 and All Time, each with his two primary skills and a filter for them), **Comparisons** (any two teams or players
+RAPM and each of the ten skills plus Stretch Big (`app/skill_view.py`), by season since 1996-97 and All Time, each with his two primary skills and a filter for them), **Comparisons** (any two teams or players
 since 1996-97, raw or standardized: neutral-court win probability, players side by side, four factors on both ends and style; two teams from
 this season get the game simulator instead, home, away or neutral, back-to-backs and players out, with the spread broken down by input:
 `app/compare_view.py`, opponents' four factors from `history.py` in `app/data/factors.json`), **Historical Comps** (any team since 1996-97 and its nearest neighbors by play
@@ -240,7 +240,7 @@ nflverse data is licensed CC-BY 4.0.
 ## College basketball (`cbb/`)
 
 The CBB tab's model is also called SHAQ (the NBA method, rebuilt on college games): a linear regression on net rating, roster strength
-(multi-season RAPM with recruiting and class-year priors), home court, strength of schedule, momentum, injuries and Vegas bias.
+(multi-season RAPM with recruiting and class-year priors), home court, strength of schedule, momentum, injuries, Vegas bias and how far the team has finished over or under SHAQ's lines so far.
 Pages: Game Slate, Team Rankings, Player Rankings (box scores and RAPM by season since 2010-11 and All Time, and the value SHAQ predicts with: `cbb/rapm.py`), Comparisons (with the game simulator) and Historical Comps (teams and players, with NBA comps for college players: `cbb/comp.py`, with ESPN's headshots since about 2018-19) and
 About. Method, tests and limits are in `cbb/MODEL_PLAN.md`. Injury news the list misses goes in `cbb/injury_notes.csv`.
 

@@ -1,6 +1,6 @@
 """SHAQ's college basketball math, shared by the site (Game Simulator) and the updaters (cbb/site.py, cbb/live.py).
 
-A team is a dict with net, sos, mom (points per 100 possessions), tempo, n (games played), bias (points) and players
+A team is a dict with net, sos, mom (points per 100 possessions), tempo, n (games played), bias and past (points) and players
 [{"val": points per 100, "share": share of a game he plays, ...}]. A regular who has missed games also has "full", the share he played before;
 "share" shrinks with every game he misses, because the team's other numbers already come from games without him. A player who may miss the
 next game has "miss", from 0 (plays) to 1 (out), set by cbb/live.py. The coefficients come from cbb/models.py.
@@ -65,6 +65,7 @@ def predict(home, away, neutral, m, loss_h=0.0, loss_a=0.0):
              ("Strength of schedule", c["sos"] * d("sos")), ("Momentum", c["momentum"] * d("mom")),
              ("Injuries", c["out"] * (loss_h - loss_a) * pace)]
     rows = [(k, v * s["my"]) for k, v in parts] + [("Vegas bias", s["bias"] * (home["bias"] - away["bias"]))]
+    rows.append(("Over/under expected", s.get("past", 0.0) * (home.get("past", 0.0) - away.get("past", 0.0))))
     spread = sum(v for _, v in rows)
     sd = spread_sd(m, spread, pace * 100, min(home["n"], away["n"]))
     return spread, sd, ncdf(spread / sd), rows
@@ -84,5 +85,5 @@ def addbacks(team, m, out):
 
 def rating(team, m, loss_=0.0):
     """Predicted margin against an average Division I team on a neutral court."""
-    avg = {"net": 0.0, "sos": 0.0, "mom": 0.0, "tempo": AVG_POSS, "n": team["n"], "bias": 0.0, "players": [{"val": 0.0, "share": 1.0}]}
+    avg = {"net": 0.0, "sos": 0.0, "mom": 0.0, "tempo": AVG_POSS, "n": team["n"], "bias": 0.0, "past": 0.0, "players": [{"val": 0.0, "share": 1.0}]}
     return predict(team, avg, True, m, loss_)[0]
