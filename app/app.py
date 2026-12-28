@@ -72,7 +72,7 @@ _IMPACT = ("impact", "Impact", "+.1f", "Points a game above a replacement-level 
 _THREE = ("rapm3", "3-yr RAPM", "+.1f", "RAPM over that season and the two before it, each season back counting 80% as much", " stat")
 _OFF, _DEF = "Points per 100 possessions he adds on offense", "Points per 100 possessions he takes away on defense: higher is better"
 _SIDES = [("off", "Offense", "+.1f", _OFF, " stat first"), ("def", "Defense", "+.1f", _DEF, " stat")]
-_SKILLS = ("skills", "Primary skills", "", "The two skills he is furthest above others at his position in, as on Historical Comps. Players with few minutes have none", "")
+_SKILLS = ("skills", "Primary skills", "", "First his best skill against others at his position, then his best against all players, as on Historical Comps. Players with few minutes have none", "")
 _BOX = [_SKILLS, ("g", "G", "d", "Regular-season games played", ""), *box_stats.COLS]
 RAPM_COLS = {   # (view, model value or not): key, label, format, tooltip, cell class
     ("stats", True): [*_BOX, ("off", "Off.", "+.1f", _OFF, " stat first"), ("def", "Def.", "+.1f", _DEF, " stat"), _RAPM, _IMPACT],

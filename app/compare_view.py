@@ -483,7 +483,7 @@ def register(input, output, p, hist, league, cfg):
             return ui.div(cfg["face"](c["season"][k], int(c["team"][k]), c["name"][k], int(c["id"][k]), None), ui.div(c["name"][k], class_="strong cmp-name", style=f"border-color:{color}"),
                           ui.div(f"{c['season'][k]} {c['abbr'][k]}, {C.POSITIONS[L.pos[k]]}{cls}, {ft}'{inch}\"", class_="muted"),
                           ui.div(ui.tags.b(f"{c['impact'][k]:+.1f}"), f" Impact ({L.z['impact'][k]:+.1f} SD)"),
-                          ui.div(*[ui.span(n, class_="skill" + (" same" if n in other else ""), title=f"{z:+.1f} standard deviations from the average {C.POSITIONS[L.pos[k]]}") for n, z in L.skills(k)], class_="skills"),
+                          ui.div(*[ui.span(n, class_="skill" + (" same" if n in other else ""), title=tip) for n, tip in L.skills(k)], class_="skills"),
                           class_=f"cmp-tile {side}")
 
         def rows(stats):
@@ -511,7 +511,7 @@ def register(input, output, p, hist, league, cfg):
             ui.div(ui.div(ui.h2("Advanced"), class_="card-head"), versus(rows(ADVANCED), heads, u, "Impact is points a game he adds, from RAPM and minutes. The better side of each row is bold."), class_="card"),
             ui.div(ui.div(ui.h2("Style"), class_="card-head"), style_table(style, heads, u, [skills]),
                    ui.p("Green means they play alike and red means they don't. Gaps are in standard deviations " + ("within each player's era." if era else "over every season.")
-                        + " Primary skills are the two he's furthest above others at his position in.", class_="muted small"), class_="card"))
+                        + " The first primary skill is his best against others at his position and the second is his best against all players.", class_="muted small"), class_="card"))
 
     page.pair = pair
     return page

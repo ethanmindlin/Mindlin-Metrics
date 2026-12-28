@@ -7,7 +7,8 @@ they share a primary skill; the distance between them is explained in distance()
 Position: PG 1 to C 5. Rosters only list G, F and C, so players are ordered by listed position, height, assists, rebounds and blocks,
 and each fifth of the league's minutes, smallest to biggest, is a position.
 
-Primary skills: the two skills a player is furthest above average in, against players of his position in the same three seasons.
+Primary skills, against the players of the same three seasons: first the skill a player has his highest percentile in among players of his
+position, then the one he has his highest percentile in among all players (his next one if that's the same skill).
 """
 import json
 import re
@@ -20,7 +21,7 @@ POSITIONS = ["PG", "SG", "SF", "PF", "C"]
 LISTED = {"G": 1.0, "G-F": 2.0, "F-G": 2.5, "F": 3.3, "F-C": 4.2, "C-F": 4.6, "C": 5.0}
 SKILLS = [   # key, name, what it's made of
     ("play", "Playmaking", "assists per turnover and assists per game"),
-    ("three", "3-Point Talent", "3-point talent and threes made per 36 minutes (Stretch Big for power forwards and centers)"),
+    ("three", "3-Point Talent", "3-point talent and threes made per 36 minutes (Stretch Big for centers)"),
     ("perimeter", "Perimeter Defense", "steals per 36 minutes and defensive RAPM"),
     ("interior", "Interior Defense", "blocks per 36 minutes and defensive RAPM"),
     ("volume", "Volume Scoring", "shots per game and offensive RAPM"),
@@ -56,6 +57,11 @@ def spread(v, w, near):
     k = near & w & ~np.isnan(v)
     sd = v[k].std() if k.any() else 0
     return (v - v[k].mean()) / sd if sd else np.zeros(len(v))
+
+
+def percentile(v, near):
+    """Share of the players in `near` below each v."""
+    return np.searchsorted(np.sort(v[near]), v) / max(near.sum(), 1)
 
 
 class League:
@@ -102,7 +108,8 @@ class League:
         size = {"ast": c["ast_pct"], "reb": c["reb_pct"], "blk": c["blk"] * m36}
         lst = np.array([LISTED.get(p, 3.3) for p in c["listed"]])
         self.z = {k: np.zeros(self.n) for k, *_ in STATS}
-        self.skill = np.zeros((self.n, len(SKILLS)))
+        self.pct = np.zeros((2, self.n, len(SKILLS)))                         # percentile in each skill at his position, and among everyone
+        rank = np.zeros((2, self.n, len(SKILLS)))
         # seasons are standardized together with the ones beside them; the one in progress doesn't count for the others
         near = {s: (np.abs(si - s) <= 1) & ((si != now) | (s == now)) for s in np.unique(si)}
         self.near = {self.seasons[::-1][int(s)]: pool for s, pool in near.items()}
@@ -117,16 +124,20 @@ class League:
             for k, *_ in STATS:
                 self.z[k][mine] = spread(c[k], every, pool)[mine]
         for s, pool in near.items():
-            for p in range(5):
-                mine, group = (si == s) & (self.pos == p), pool & (self.pos == p)
+            for p in (None, *range(5)):
+                whole = p is None
+                at = every if whole else self.pos == p
+                mine, group, w = (si == s) & at, pool & at, int(whole)
                 for j, (k, *_) in enumerate(SKILLS):
                     v = sum(spread(x, every, group) for x in parts[k])
-                    self.skill[mine, j] = spread(v, every, group)[mine]       # averages of two stats vary less than one stat, so put them back on one scale
-        self.top = np.argsort(-self.skill, axis=1, kind="stable")[:, :2]
+                    self.pct[w][mine, j] = percentile(v, group)[mine]
+                    rank[w][mine, j] = (self.pct[w][:, j] + 1e-6 * spread(v, every, group))[mine]      # standard deviations break ties at the top
+        first = rank[0].argmax(1)
+        np.put_along_axis(rank[1], first[:, None], -np.inf, axis=1)
+        self.top = np.stack([first, rank[1].argmax(1)], axis=1)
         self.has = np.zeros((self.n, len(SKILLS) + 1), bool)
-        big = self.pos >= 3
-        self.tag = self.top.copy()                                            # a big man's 3-point talent is a skill of its own
-        self.tag[big[:, None] & (self.top == 1)] = len(SKILLS)
+        self.tag = self.top.copy()                                            # a center's 3-point talent is a skill of its own
+        self.tag[(self.pos == 4)[:, None] & (self.top == 1)] = len(SKILLS)
         np.put_along_axis(self.has, self.tag, True, axis=1)
         self.key = [f"{c['season'][i]}|{int(c['team'][i])}|{c['name'][i]}" for i in range(self.n)]
         self.at = {k: i for i, k in enumerate(self.key)}
@@ -164,8 +175,10 @@ class League:
         return [n for n, _ in self.skills(i)]
 
     def skills(self, i):
-        """[(name, standard deviations above his position)]"""
-        return [("Stretch Big" if t == len(SKILLS) else SKILLS[t][1], self.skill[i, j]) for t, j in zip(self.tag[i], self.top[i])]
+        """[(name, what it's based on)], the one for his position first."""
+        who = (f"{POSITIONS[self.pos[i]]}s", "all players")
+        return [("Stretch Big" if t == len(SKILLS) else SKILLS[t][1], f"Better than {min(int(100 * self.pct[w][i, j]), 99)}% of {who[w]}")
+                for w, (t, j) in enumerate(zip(self.tag[i], self.top[i]))]
 
     def distance(self, i, mode, custom=(), pool=None):
         """Every player-season's gap to player-season i in standard deviations. Play style is the root mean square of six gaps: offensive lean,
