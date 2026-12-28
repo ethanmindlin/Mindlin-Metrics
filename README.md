@@ -96,6 +96,11 @@ less weight on garbage time in team ratings (13.244 to 13.251 / 13.467 to 13.484
 or on weak opponents (none better in both halves). Dropping the 3-point luck adjustment is worse (13.267 / 13.488), so it stays.
 Volatility (used since Dec 2026 for win and cover odds, `site_model.py`): games between teams that shoot more threes than the league do miss by more (top fifth 14.1 points, bottom 13.3).
 
+Results against similar opponents (Dec 2026, NBA and CBB; not used): each past game's miss against my line, weighted by how alike that opponent and
+tonight's are (the Historical Comps distance: play style, net rating or both, 60 versions, plus versions with last season's games and with opponents
+rated as of today). NBA: no version of the main 60 lowered error in both 2019-20 to 2022-23 and 2023-24 on. CBB: `cbb/MODEL_PLAN.md`. In both,
+opponents matched at random did as well as similar ones.
+
 ## Website (Shiny for Python, hosted on Posit Connect Cloud)
 
 `app/` is the site: **Game Slate** (scoreboard by date, predicted spread, win probability;
@@ -103,7 +108,7 @@ click a game to toggle players in or out and see the chance of covering every sp
 +30 to -30; past games also mark the final result), **Team Rankings** (predicted margin against
 a league-average team on a neutral court with today's injuries and healthy, sortable team ratings, four factors and shot mix, and
 the rotation players out with the points each adds back when he returns; past seasons and All Time from `team_history.py`), **Player Rankings** (box scores,
-RAPM and 3-point shooting, by season since 1996-97 and All Time, each with his two primary skills and a filter for them), **Comparisons** (any two teams or players
+RAPM, 3-point shooting and each of the ten skills plus Stretch Big (`app/skill_view.py`), by season since 1996-97 and All Time, each with his two primary skills and a filter for them), **Comparisons** (any two teams or players
 since 1996-97, raw or standardized: neutral-court win probability, players side by side, four factors on both ends and style; two teams from
 this season get the game simulator instead, home, away or neutral, back-to-backs and players out, with the spread broken down by input:
 `app/compare_view.py`, opponents' four factors from `history.py` in `app/data/factors.json`), **Historical Comps** (any team since 1996-97 and its nearest neighbors by play

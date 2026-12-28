@@ -96,7 +96,9 @@ class League:
         c.update({k: c[t] / g for k, t in (("ppg", "pts"), ("rpg", "reb"), ("apg", "ast"), ("spg", "stl"), ("bpg", "blk"), ("topg", "tov"))},
                  ts=c["pts"] / (2 * (shots + .44 * c["fta"])), efg=(c["fgm"] + .5 * c["tpm"]) / shots, fg=c["fgm"] / shots, ftr=c["fta"] / shots,
                  ato=c["ast"] / np.maximum(c["tov"], 1), tp=np.where(c["tpa"] >= FEW_THREES, c["tpm"] / np.maximum(c["tpa"], 1), np.nan),
-                 ft=np.where(c["fta"] >= 10, c["ftm"] / np.maximum(c["fta"], 1), np.nan))
+                 ft=np.where(c["fta"] >= 10, c["ftm"] / np.maximum(c["fta"], 1), np.nan), fgapg=c["fga"] / g,
+                 **{f"{k}36": c[k] * m36 for k in ("stl", "blk", "tpm", "ftm")},
+                 **{f"{k}_pct": np.where(v >= 10, c[f"{k}_m"] / np.maximum(v, 1), np.nan) for k, v in (("rim", rim), ("mid", mid))})
         parts = {"play": [np.log((c["ast"] + 5) / (c["tov"] + 5)), c["ast"] / c["g"]], "three": [np.where(c["tpa"] >= FEW_THREES, tal, np.minimum(tal, 0)), c["tpm"] * m36],
                  "perimeter": [c["stl"] * m36, c["def"]], "interior": [c["blk"] * m36, c["def"]], "volume": [c["fga"] / c["g"], c["off"]],
                  "rebound": [c["orb_pct"], c["drb_pct"]], "rim": [c["rim_sh"], pct(np.nan_to_num(c["rim_m"]), rim)],
@@ -109,7 +111,7 @@ class League:
         lst = np.array([LISTED.get(p, 3.3) for p in c["listed"]])
         self.z = {k: np.zeros(self.n) for k, *_ in STATS}
         self.pct = np.zeros((2, self.n, len(SKILLS)))                         # percentile in each skill at his position, and among everyone
-        rank = np.zeros((2, self.n, len(SKILLS)))
+        self.score = np.zeros((2, self.n, len(SKILLS)))                       # the same in standard deviations, for the Skills rankings
         # seasons are standardized together with the ones beside them; the one in progress doesn't count for the others
         near = {s: (np.abs(si - s) <= 1) & ((si != now) | (s == now)) for s in np.unique(si)}
         self.near = {self.seasons[::-1][int(s)]: pool for s, pool in near.items()}
@@ -131,7 +133,8 @@ class League:
                 for j, (k, *_) in enumerate(SKILLS):
                     v = sum(spread(x, every, group) for x in parts[k])
                     self.pct[w][mine, j] = percentile(v, group)[mine]
-                    rank[w][mine, j] = (self.pct[w][:, j] + 1e-6 * spread(v, every, group))[mine]      # standard deviations break ties at the top
+                    self.score[w][mine, j] = spread(v, every, group)[mine]
+        rank = self.pct + 1e-6 * self.score                                   # standard deviations break ties at the top
         first = rank[0].argmax(1)
         np.put_along_axis(rank[1], first[:, None], -np.inf, axis=1)
         self.top = np.stack([first, rank[1].argmax(1)], axis=1)

@@ -9,6 +9,7 @@ from functools import lru_cache
 from pathlib import Path
 from statistics import NormalDist
 
+import numpy as np
 from shiny import reactive, render, ui
 
 import box_stats
@@ -18,6 +19,7 @@ import compare_view
 import history_view
 import player_comp as PC
 import player_history_view
+import skill_view
 import team_seasons
 from cfb_pages import shared_opponents
 from nfl_pages import badge, colors, cover_chart, donut_svg, injured_cell, ordinal, spread_text, vegas_text
@@ -523,15 +525,56 @@ def register(input, output, session):
             ui.div(ui.div(ui.h1("Player Rankings"),
                           ui.div(ui.input_text("cbb_rapm_find", "Find a player or team", placeholder="Name"),
                                  ui.input_select("cbb_rapm_skill", "Primary skill", ["Any", *PC.SKILL_CHOICES]),
-                                 ui.input_select("cbb_rapm_season", "Season", seasons, selected=str(years[0])), class_="rapm-pick"), class_="card-head aw-head rapm-head"), class_="card"),
+                                 ui.input_select("cbb_rapm_season", "Season", seasons, selected=str(years[0])), class_="rapm-pick"), class_="card-head aw-head rapm-head"), ui.output_ui("cbb_player_views"), class_="card"),
             ui.output_ui("cbb_rapm"))
 
     def segs(name, choices, now, label):
         return ui.div(ui.span(label, class_="muted"), *[ui.tags.a(text, class_="seg" + (" active" if v == now else ""),
                       onclick=f"Shiny.setInputValue('{name}', '{v}', {{priority: 'event'}})") for v, text in choices], class_="segs")
 
+    player_view = reactive.value("rapm")
+
+    @reactive.effect
+    @reactive.event(input.cbb_player_view)
+    def _player_view():
+        player_view.set("skills" if input.cbb_player_view() == "skills" else "rapm")
+
+    @render.ui
+    def cbb_player_views():
+        return segs("cbb_player_view", [("rapm", "RAPM"), ("skills", "Skills")], player_view(), "Rank by:")
+
+    @reactive.calc
+    def skill_league():
+        return comp_league()
+
+    skill_table = skill_view.register(input, "cbb_skill", lambda: skill_league(), {
+        "player": lambda L, i, ever: ui.TagList(L.c["name"][i], ui.span(f" {L.c['cls'][i]}", class_="muted small m-hide"),
+                                                ui.span(L.c["abbr"][i] + (f" · {L.c['season'][i]}" if ever else "") + f" · {PC.POSITIONS[L.pos[i]]}", class_="m-only")),
+        "team": lambda L, i: ui.div(badge(comp_team(L, i), "sm"), ui.div(comp_team(L, i)["name"], ui.div(comp_team(L, i)["conf"], class_="muted small city"), class_="side-name"), class_="side-head"),
+        "who": "12 minutes a game in at least 40% of the season's games", "enough": RAPM_ENOUGH})
+
+    def skills_page():
+        s, want, words, lev = input.cbb_rapm_season(), input.cbb_rapm_skill(), (input.cbb_rapm_find() or "").lower().split(), rapm_level()
+        season = None if s == team_seasons.ALL else f"{int(s) - 1}-{int(s) % 100:02d}"
+        L = skill_league()
+        look = {(y, i): (SAME_CONF.get(t[5], t[5]) if season is None else t[5], t[5], int(y[:4]) + 1, t[0]) for y, ts in L.teams.items() if season in (None, y) for i, t in ts.items()} if L else {}
+        inside = {k for k, (_, conf, y, _) in look.items() if lev == "all" or power_conf(conf, y)}
+        confs = sorted({look[k][0] for k in inside if look[k][0]})
+        if rapm_conf() in confs:
+            inside = {k for k in inside if look[k][0] == rapm_conf()}
+
+        def rank(L):
+            return np.fromiter(((y, int(t)) in inside for y, t in zip(L.c["season"], L.c["team"])), bool, L.n)
+
+        def keep(L, i):
+            return (want == "Any" or want in L.skill_names(i)) and all(w in f"{L.c['name'][i]} {look[L.c['season'][i], int(L.c['team'][i])][3]} {L.c['season'][i]}".lower() for w in words)
+        return skill_table(season, rank if lev != "all" or rapm_conf() in confs else None, keep if words or want != "Any" else None,
+                           filters("cbb_rapm_level", [("all", "All"), ("power", "Power conferences")], lev, "cbb_rapm_conf", confs, rapm_conf()))
+
     @render.ui
     def cbb_rapm():
+        if player_view() == "skills":
+            return skills_page()
         ever, now = input.cbb_rapm_season() == team_seasons.ALL, meta()["season"]        # meta: new data, so the files are read again
         files = sorted((DATA / "rapm").glob("*.json"))
         f = files[-1] if ever else DATA / "rapm" / f"{int(input.cbb_rapm_season())}.json"

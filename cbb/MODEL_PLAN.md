@@ -70,6 +70,11 @@ Injured players' minutes, on 2016-17 to 2025-26 with the absences known:
 Nobody known to be out, every game from 2014-15 to 2025-26: 11.145. Expecting regulars who missed the last games to miss more: 11.137, better in all
 10 seasons from 2016-17 on.
 
+Results against similar opponents (past misses against our line, weighted by how alike that opponent and this one are in style and net rating), 2016-17 on: error
+falls by up to .005, but with a negative sign, and it falls as much with opponents matched at random or with a plain average of every past game. On top of
+that average, similarity is worth less than .001, no more than random matches. Not used. The plain average itself (weight -.135: teams that have beaten our lines are then slightly
+overrated) lowers error by .005 in early seasons and .004 since 2021-22, better in 10 of 11 seasons; not in the model either.
+
 Rest days added nothing. Teams' 3-point share doesn't predict volatility (t = 0.25), unlike in the NBA.
 
 ## Limits
