@@ -40,7 +40,7 @@ SAME_CONF = {"A 10": "A10", "A-10": "A10", "C-USA": "CUSA", "ASUN": "Atlantic Su
 RAPM_VIEWS = [("detail", "RAPM breakdown"), ("stats", "Box score")]
 RAPM_COLS = [   # key, label, format, tooltip, cell class, views
     ("g", "G", "d", "Games played", "", "stats"),
-    ("skills", "Primary skills", "", "The two skills he is furthest above others at his position in, as on Historical Comps. Players with few minutes have none", "", "stats detail"),
+    ("skills", "Primary skills", "", "First his best skill against others at his position, then his best against all players, as on Historical Comps. Players with few minutes have none", "", "stats detail"),
     *[(*c, "stats") for c in box_stats.COLS],
     ("poss", "Poss", ",d", "His team's possessions on offense with him on the floor, in games between Division I teams", "", "detail"),
     ("off", "Off.", "+.1f", "Points per 100 possessions he adds on offense", " stat first", "stats detail"),

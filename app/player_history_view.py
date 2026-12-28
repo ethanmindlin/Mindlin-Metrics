@@ -114,7 +114,7 @@ def register(input, output, p, league, cfg):
                        ui.tags.li(cfg["impact"]),
                        ui.tags.li(f"{cfg['other']['name']} comps use the same steps. Each player is measured against his own league, so a match stood out there the way he does here. "
                                   f"It isn't a prediction of how he'd do in the {cfg['other']['name']}.") if "other" in cfg else None, class_="muted"),
-                   ui.p("Primary skills are the two a player is furthest above others at his position in:", class_="muted"),
+                   ui.p("The first primary skill is the one a player ranks highest in against others at his position, and the second is the one he ranks highest in against all players (his next best if that's the same skill):", class_="muted"),
                    ui.tags.ul(*[ui.tags.li(ui.tags.b(name), f": {what}") for _, name, what in C.SKILLS], class_="muted"), class_="card"))
 
     @reactive.effect
@@ -162,8 +162,8 @@ def register(input, output, p, league, cfg):
         return ", ".join(f"{L.c[k][i] / g:.1f} {t}" for k, t in (("pts", "pts"), ("reb", "reb"), ("ast", "ast")))
 
     def chips(L, i, mine=None):
-        return [ui.span(name, class_="skill" + (" same" if mine and name in mine else ""), title=f"{z:+.1f} standard deviations from the average {C.POSITIONS[L.pos[i]]}")
-                for name, z in L.skills(i)]
+        return [ui.span(name, class_="skill" + (" same" if mine and name in mine else ""), title=tip)
+                for name, tip in L.skills(i)]
 
     @output(id=f"{p}_who")
     @render.ui
