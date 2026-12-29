@@ -59,20 +59,20 @@
   },
   {
    "team": "NYG",
-   "off_plays": 99,
-   "off_clutch": 0.149,
-   "off_other": -0.003,
-   "off_change": 0.152,
-   "def_plays": 119,
-   "def_clutch": -0.078,
-   "def_other": 0.036,
-   "def_change": -0.114,
-   "net": 0.266,
-   "total": 0.227,
+   "off_plays": 110,
+   "off_clutch": 0.113,
+   "off_other": -0.013,
+   "off_change": 0.126,
+   "def_plays": 125,
+   "def_clutch": -0.104,
+   "def_other": 0.033,
+   "def_change": -0.138,
+   "net": 0.264,
+   "total": 0.217,
    "close_record": "7-3-1",
    "qb": "J.J. McCarthy",
-   "qb_change": 0.244,
-   "qb_clutch_dropbacks": 53.4
+   "qb_change": 0.19,
+   "qb_clutch_dropbacks": 60.4
   },
   {
    "team": "CAR",
@@ -330,23 +330,6 @@
    "qb_clutch_dropbacks": 178.3
   },
   {
-   "team": "DET",
-   "off_plays": 91,
-   "off_clutch": -0.013,
-   "off_other": 0.138,
-   "off_change": -0.151,
-   "def_plays": 110,
-   "def_clutch": 0.043,
-   "def_other": 0.034,
-   "def_change": 0.009,
-   "net": -0.16,
-   "total": -0.056,
-   "close_record": "8-2",
-   "qb": "Jared Goff",
-   "qb_change": -0.078,
-   "qb_clutch_dropbacks": 276.0
-  },
-  {
    "team": "NO",
    "off_plays": 126,
    "off_clutch": 0.129,
@@ -362,6 +345,23 @@
    "qb": "Spencer Rattler",
    "qb_change": -0.061,
    "qb_clutch_dropbacks": 60.2
+  },
+  {
+   "team": "DET",
+   "off_plays": 97,
+   "off_clutch": -0.051,
+   "off_other": 0.129,
+   "off_change": -0.18,
+   "def_plays": 121,
+   "def_clutch": 0.02,
+   "def_other": 0.022,
+   "def_change": -0.002,
+   "net": -0.178,
+   "total": -0.071,
+   "close_record": "8-2",
+   "qb": "Jared Goff",
+   "qb_change": -0.088,
+   "qb_clutch_dropbacks": 278.0
   },
   {
    "team": "DAL",
@@ -588,13 +588,13 @@
   {
    "qb": "J.J. McCarthy",
    "team": "NYG",
-   "dropbacks": 277,
-   "clutch_dropbacks": 53.4,
-   "clutch": 0.221,
-   "other": -0.023,
-   "change": 0.244,
-   "season_clutch_dropbacks": 27,
-   "season_change": 0.216
+   "dropbacks": 310,
+   "clutch_dropbacks": 60.4,
+   "clutch": 0.155,
+   "other": -0.035,
+   "change": 0.19,
+   "season_clutch_dropbacks": 34,
+   "season_change": 0.114
   },
   {
    "qb": "Michael Penix Jr.",
@@ -828,17 +828,6 @@
    "season_change": 0.177
   },
   {
-   "qb": "Kirk Cousins",
-   "team": "MIN",
-   "dropbacks": 605,
-   "clutch_dropbacks": 275.0,
-   "clutch": 0.012,
-   "other": 0.065,
-   "change": -0.052,
-   "season_clutch_dropbacks": 59,
-   "season_change": 0.077
-  },
-  {
    "qb": "Dak Prescott",
    "team": "DAL",
    "dropbacks": 597,
@@ -848,6 +837,17 @@
    "change": -0.052,
    "season_clutch_dropbacks": 97,
    "season_change": 0.027
+  },
+  {
+   "qb": "Kirk Cousins",
+   "team": "MIN",
+   "dropbacks": 605,
+   "clutch_dropbacks": 275.0,
+   "clutch": 0.012,
+   "other": 0.065,
+   "change": -0.052,
+   "season_clutch_dropbacks": 59,
+   "season_change": 0.077
   },
   {
    "qb": "Jalen Hurts",
@@ -883,6 +883,17 @@
    "season_change": -0.223
   },
   {
+   "qb": "Jameis Winston",
+   "team": "NYG",
+   "dropbacks": 194,
+   "clutch_dropbacks": 149.1,
+   "clutch": -0.04,
+   "other": 0.036,
+   "change": -0.076,
+   "season_clutch_dropbacks": 27,
+   "season_change": 0.231
+  },
+  {
    "qb": "Joe Milton III",
    "team": "PHI",
    "dropbacks": 190,
@@ -896,24 +907,13 @@
   {
    "qb": "Jared Goff",
    "team": "DET",
-   "dropbacks": 494,
-   "clutch_dropbacks": 276.0,
-   "clutch": 0.059,
+   "dropbacks": 529,
+   "clutch_dropbacks": 278.0,
+   "clutch": 0.049,
    "other": 0.137,
-   "change": -0.078,
-   "season_clutch_dropbacks": 42,
-   "season_change": -0.289
-  },
-  {
-   "qb": "Jameis Winston",
-   "team": "NYG",
-   "dropbacks": 191,
-   "clutch_dropbacks": 146.1,
-   "clutch": -0.044,
-   "other": 0.036,
-   "change": -0.08,
-   "season_clutch_dropbacks": 24,
-   "season_change": 0.229
+   "change": -0.088,
+   "season_clutch_dropbacks": 44,
+   "season_change": -0.34
   },
   {
    "qb": "Andy Dalton",
