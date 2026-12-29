@@ -2,11 +2,12 @@
 
 Runs every ~30 minutes (GitHub Actions or Windows Task Scheduler). It only uses nba.com's
 CDN endpoints (live odds, live scoreboard, injury report PDFs), not stats.nba.com, so it
-works from cloud servers. Inputs: site_data/state.json and model.json (daily build).
+works from cloud servers, plus ESPN's team rosters for trades. Inputs: site_data/state.json and model.json (daily build).
 
 Kept between runs (tracked in git):
   site_data/lines.csv      latest line per game, frozen at tip-off (= closing line)
   site_data/injuries.csv   latest pre-tip injury report rows per game and team
+  site_data/rosters.json   ESPN's rosters: a traded player moves before he plays for his new team
 Output:
   app/data/meta.json, rankings.json and games/<date>.json (one file per game date, so a
   run that changes only today's games commits only today's file)
@@ -26,6 +27,9 @@ Usage:
 import argparse
 import json
 import math
+import re
+import unicodedata
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
@@ -40,6 +44,7 @@ ET = ZoneInfo("America/New_York")
 REPLACEMENT = -2.0  # replacement-level value, as in features.py
 DEFAULT_OUT = {"Out", "Doubtful"}
 BACK = {"Available", "Probable"}   # statuses that clear a long-absent player
+ESPN = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/"
 SEASON_START = f"{season_start(CURRENT_SEASON)}-08-01"
 
 
@@ -96,6 +101,78 @@ def update_injuries(games, teams, reports):
     both = both[both.report_time == latest].drop_duplicates(["game_id", "team_id", "player_name"])
     both.to_csv(path, index=False)
     return both
+
+
+def name_key(name):
+    """A name without accents, punctuation or suffix: spellings differ between sources."""
+    s = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower()
+    return re.sub(r"[^a-z]", "", re.sub(r"\b(jr|sr|ii|iii|iv)\b", "", s))
+
+
+def fetch_rosters(teams):
+    """{team id: player names} from ESPN. Raises unless all 30 teams come back complete."""
+    import requests
+
+    def get(path):
+        r = requests.get(ESPN + path, timeout=20)
+        r.raise_for_status()
+        return r.json()
+
+    ids = {t["name"]: tid for tid, t in teams.items()}
+    espn = [t["team"] for t in get("teams")["sports"][0]["leagues"][0]["teams"]]
+    with ThreadPoolExecutor(6) as ex:
+        lists = list(ex.map(lambda t: get(f"teams/{t['id']}/roster")["athletes"], espn))
+    out = {ids[t["name"]]: sorted(a["fullName"] for a in ps) for t, ps in zip(espn, lists)}
+    if set(out) != set(teams) or min(map(len, out.values())) < 10:
+        raise ValueError("incomplete rosters")
+    return dict(sorted(out.items()))
+
+
+def current_teams(rosters):
+    """{name_key: team id}, leaving out any name on two rosters."""
+    where = {}
+    for tid, names in rosters.items():
+        for n in names:
+            where.setdefault(name_key(n), set()).add(int(tid))
+    return {k: next(iter(v)) for k, v in where.items() if len(v) == 1}
+
+
+def move_players(state, where):
+    """Put every player on the team that has him now. The daily build knows only the team he last played
+    for. Players on no roster stay where they are. Returns {player id: new team id}."""
+    teams, moved = state["teams"], {}
+    for tid, t in teams.items():
+        for p in list(t["players"]):
+            new = where.get(name_key(p["name"]), int(tid))
+            if new != int(tid) and p["id"] not in moved:
+                t["players"].remove(p)
+                teams[str(new)]["players"].append({**p, "gp": 0})   # gp: games for this team
+                moved[p["id"]] = new
+                print(f"  {p['name']}: {t['abbr']} -> {teams[str(new)]['abbr']}")
+    for tid in set(moved.values()):
+        teams[str(tid)]["players"].sort(key=lambda p: (not p.get("recent", True), -p["mpg"]))
+    return moved
+
+
+def move_rankings(moved):
+    """The same in the Player Rankings files the daily build wrote."""
+    for f in (OUT / "rapm.json", OUT / "threes.json"):
+        d = json.loads(f.read_text(encoding="utf-8"))
+        for r in d["players"]:
+            r["team_id"] = moved.get(r["id"], r["team_id"])
+        _write(f, d)
+
+
+def latest_reports(injuries, where):
+    """Each team's most recent injury report. A traded player's status goes with him until his new team reports."""
+    if not len(injuries):
+        return injuries
+    last = injuries.groupby("team_id").report_time.max()
+    rows = injuries[injuries.report_time == injuries.team_id.map(last)].copy()
+    new = [where.get(name_key(n), int(t)) for n, t in zip(rows.player_name, rows.team_id)]
+    keep = [n == t or n not in last.index or last[n] < when for n, t, when in zip(new, rows.team_id, rows.report_time)]
+    rows["team_id"] = new
+    return rows[keep]
 
 
 def fetch_live():
@@ -165,7 +242,7 @@ def record_str(rec, final_result=None):
     return f"{w}-{l}", f"{sw}-{sl}"
 
 
-def predict(state, model, lines, injuries, scoreboard=None):
+def predict(state, model, lines, injuries, scoreboard=None, where=None):
     teams = state["teams"]
     coef_r = state["coef_roster"]
     c, d = model["no_line"]["coef"]["my_line"], model["no_line"]["coef"]["bias_diff"]
@@ -185,15 +262,14 @@ def predict(state, model, lines, injuries, scoreboard=None):
     # each team's most recent report (whatever game it was for): the default for games whose own
     # report is not out yet, e.g. tomorrow's slate
     team_last = {}
-    if len(injuries):
-        last_time = injuries.groupby("team_id").report_time.transform("max")
-        for r in injuries[injuries.report_time == last_time].itertuples():
-            val = (r.status, r.reason if isinstance(r.reason, str) else "",
-                   int(r.player_id) if pd.notna(r.player_id) else None)
-            tid = int(r.team_id)
-            team_last[(tid, r.player_name)] = val
-            if pd.notna(r.player_id):
-                team_last[(tid, int(r.player_id))] = val
+    recent_reports = latest_reports(injuries, where or {})
+    for r in recent_reports.itertuples():
+        val = (r.status, r.reason if isinstance(r.reason, str) else "",
+               int(r.player_id) if pd.notna(r.player_id) else None)
+        tid = int(r.team_id)
+        team_last[(tid, r.player_name)] = val
+        if pd.notna(r.player_id):
+            team_last[(tid, int(r.player_id))] = val
     # when each (team, player) first appeared on an injury report, to spot returns from long absences
     listed = {}
     for r in injuries.itertuples():
@@ -293,12 +369,11 @@ def predict(state, model, lines, injuries, scoreboard=None):
     # everyone on the team plays, long absences included.
     latest, cleared = {}, set()
     last_time = injuries.groupby("team_id").report_time.max() if len(injuries) else pd.Series(dtype=str)
-    for r in injuries.itertuples():
-        if r.report_time == last_time[r.team_id]:
-            if r.status in DEFAULT_OUT:
-                latest.setdefault(int(r.team_id), []).append(r)
-            elif r.status in BACK:
-                cleared.add((int(r.team_id), r.player_name))
+    for r in recent_reports.itertuples():
+        if r.status in DEFAULT_OUT:
+            latest.setdefault(int(r.team_id), []).append(r)
+        elif r.status in BACK:
+            cleared.add((int(r.team_id), r.player_name))
     rows = []
     for tid, t in teams.items():
         tid = int(tid)
@@ -431,7 +506,16 @@ def main():
     lines = update_lines(state["games"], odds)
     injuries = update_injuries(state["games"], state["teams"], reports)
 
-    pred = predict(state, model, lines, injuries, live.get("scoreboard"))
+    path = SITE / "rosters.json"
+    if not args.offline:
+        try:
+            _write(path, fetch_rosters(state["teams"]))
+        except Exception as e:  # noqa: BLE001
+            print(f"rosters failed, using the last saved ones: {type(e).__name__}: {e}")
+    where = current_teams(json.loads(path.read_text(encoding="utf-8"))) if path.exists() else {}
+    move_rankings(move_players(state, where))
+
+    pred = predict(state, model, lines, injuries, live.get("scoreboard"), where)
     write_site(pred)
     today = [g for g in pred["games"] if g["date"] == pred["today"]]
     print(f"{len(lines)} lines, {injuries.game_id.nunique() if len(injuries) else 0} games with injury rows; "
