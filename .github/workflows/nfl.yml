@@ -13,7 +13,7 @@ permissions:
   contents: write
 
 # Its own group: the NBA jobs share "site-data", where a queued run is cancelled by a newer one.
-# NFL pushes only touch app/data/nfl and site_data/nfl_*, so commit_data.sh's rebase handles a race with them.
+# NFL pushes only touch app/data/nfl and site_data/nfl_*, so data_branch.py merges them after a race with them.
 concurrency:
   group: nfl-data
   cancel-in-progress: false
@@ -24,6 +24,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      - name: Load the newest data
+        run: python3 data_branch.py load
       - uses: actions/setup-python@v5
         with:
           python-version: "3.15"
@@ -51,4 +53,4 @@ jobs:
       - name: Add finished seasons to Team Rankings
         run: python team_history.py nfl
       - name: Commit changed data
-        run: bash .github/commit_data.sh "NFL data update" "python -m nfl.site && python -m nfl.awards build && python -m nfl.history && python -m nfl.player_rankings && python team_history.py nfl"
+        run: python3 data_branch.py publish "NFL data update" "python -m nfl.site && python -m nfl.awards build && python -m nfl.history && python -m nfl.player_rankings && python team_history.py nfl"

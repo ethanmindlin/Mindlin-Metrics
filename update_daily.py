@@ -14,6 +14,7 @@ import json
 import subprocess
 import sys
 from datetime import datetime
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from config import CURRENT_SEASON, ROOT
@@ -37,39 +38,20 @@ def main():
     ap.add_argument("--force", action="store_true")
     args = ap.parse_args()
     run("git", "pull", "--rebase", "--autostash")
-    if built_today() and not args.force:
-        print("today's update is already on GitHub; nothing to do")
-        return
-    run(PY, "pull_data.py", "--seasons", CURRENT_SEASON, "--refresh-current")
-    for attempt in range(3):
-        run(PY, "nba_threes.py")
-        run(PY, "nba_rapm.py")
-        run(PY, "site_build.py")
-        run(PY, "site_live.py")
-        run(PY, "history.py", "shots")
-        run(PY, "history.py", "build")
-        run(PY, "awards.py", "build")
-        run(PY, "nba_clutch.py")
-        run(PY, "nba_player_comp.py")
-        run(PY, "team_history.py", "nba")
-        run("git", "add", "site_data", "app/data")
-        if run("git", "diff", "--cached", "--quiet", "--", "site_data", "app/data", check=False) == 0:
-            print("no data changes")
+    run(PY, "data_branch.py", "load")
+    try:
+        if built_today() and not args.force:
+            print("today's update is already on GitHub; nothing to do")
             return
-        stamp = datetime.now(ZoneInfo("America/New_York")).strftime("%Y-%m-%d %H:%M")
-        # commit only the data folders, whatever else is staged or edited in this checkout
-        run("git", "commit", "-q", "-m", f"Daily update {stamp} ET (home PC)", "--", "site_data", "app/data")
-        if (run("git", "pull", "--rebase", "--autostash", check=False) == 0
-                and run("git", "push", "-q", check=False) == 0):
-            print("pushed")
-            return
-        # a cloud update landed meanwhile: drop our data commit (files stay as they are),
-        # take the cloud's saved lines and injuries, and rebuild on top of it
-        run("git", "rebase", "--abort", check=False)
-        run("git", "fetch", "-q", "origin")
-        run("git", "reset", "-q", "--mixed", "@{u}")
-        run("git", "checkout", "@{u}", "--", "site_data/lines.csv", "site_data/injuries.csv")
-    raise SystemExit("could not push after 3 attempts")
+        run(PY, "pull_data.py", "--seasons", CURRENT_SEASON, "--refresh-current")
+        steps = [["nba_threes.py"], ["nba_rapm.py"], ["site_build.py"], ["site_live.py"], ["history.py", "shots"], ["history.py", "build"],
+                 ["awards.py", "build"], ["nba_clutch.py"], ["nba_player_comp.py"], ["team_history.py", "nba"]]
+        for step in steps:
+            run(PY, *step)
+        rebuild = " && ".join(" ".join([f"'{Path(PY).as_posix()}'", *step]) for step in steps)
+        run(PY, "data_branch.py", "publish", "Daily update (home PC)", rebuild)
+    finally:
+        run(PY, "data_branch.py", "reset")      # leave the checkout as it was
 
 
 if __name__ == "__main__":

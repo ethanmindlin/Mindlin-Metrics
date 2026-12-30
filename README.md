@@ -173,7 +173,11 @@ points (possessions are estimated, about 1.5 per game).
 score within 5). Its points, FGA, FTA, turnovers and offensive rebounds match stats.nba.com's clutch
 dashboard exactly (checked on Dec 10-14, 2026); clutch minutes are within about 0.1 a game.
 
-Each push to GitHub makes Connect Cloud republish the app with the new data.
+Connect Cloud republishes the app on every push to `main`, which uses the plan's credits, so the update jobs push the data to a separate
+`data` branch instead (`data_branch.py`; `manifest.json` there lists every file). The app downloads the files that changed as it starts and every
+2.5 minutes while someone has it open (`app/live_data.py`), so only merges and the yearly refits republish it. `main` keeps an older copy of the
+data to start from; `python data_branch.py load` puts the newest in a checkout and `reset` takes it out again. When a merge changes a data file,
+main's version wins (`publish-data.yml`). To try the download on Windows, set `MM_LIVE=1` and `MM_DATA_DIR` to an empty folder.
 
 Run the site locally:
 
@@ -195,9 +199,8 @@ uv pip install --python .venv\Scripts\python.exe -r nfl\requirements.txt
 GitHub Actions (`.github/workflows/nfl.yml`) runs the update at about 7:20 a.m. and 6:20 p.m. ET, so
 the PC doesn't need to be on: the pull (finished seasons come from the Actions cache), then
 `nfl.features` (ratings and the injury report for upcoming games), then `nfl.site` (LAMAR's
-predictions -> `app/data/nfl`), then `nfl.awards build` (this season's award ladders), `nfl.history` (Historical Comps) and `nfl.player_rankings` (Player Rankings), `team_history.py nfl` (past seasons of Team Rankings), then `.github/commit_data.sh` pushes the data to main so the site
-republishes. Run it by hand from the repo's Actions tab ("nfl-update", Run workflow). On the PC,
-`python -m nfl.daily` does the same chain, with `nfl.publish` pushing from its own worktree (`.site-publish`).
+predictions -> `app/data/nfl`), then `nfl.awards build` (this season's award ladders), `nfl.history` (Historical Comps) and `nfl.player_rankings` (Player Rankings), `team_history.py nfl` (past seasons of Team Rankings), then `data_branch.py` pushes the data to the `data` branch. Run it by hand from the repo's Actions tab ("nfl-update", Run workflow). On the PC,
+`python -m nfl.daily` does the same chain.
 Each run re-pulls the current season. nflverse rebuilds play-by-play and stats overnight, and the
 NFL's stat corrections arrive by Thursday, so a morning run has the previous day's games. Other
 options: `--first-season`, `--only <datasets>`, and `--no-refresh`, which skips the current season if it is already cached.

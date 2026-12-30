@@ -20,6 +20,8 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
+      - name: Load the newest data
+        run: python3 data_branch.py load --only app/data/cfb site_data/cfb
       - uses: actions/setup-python@v5
         with:
           python-version: "3.15"

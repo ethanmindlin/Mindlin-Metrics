@@ -9,15 +9,15 @@ on simulated margins stored for every home/away pairing.
 import json
 import math
 from datetime import datetime
-from pathlib import Path
 
 from shiny import reactive, render, ui
 
 import history_view
+import live_data
 import nfl_players
 import team_seasons
 
-DATA = Path(__file__).parent / "data" / "nfl"
+DATA = live_data.DATA / "nfl"
 MODEL = "LAMAR"
 PAGES = [("games", "Game Slate"), ("rankings", "Team Rankings"), ("players", "Player Rankings"),
          ("awards", "Award Leaders"), ("sim", "Game Simulator"), ("history", "Historical Comps"), ("about", "About")]

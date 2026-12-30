@@ -19,6 +19,7 @@ import cbb_pages
 import cfb_pages
 import compare_view
 import history_view
+import live_data
 import player_comp as PC
 import player_history_view
 import nfl_pages
@@ -27,7 +28,7 @@ import team_seasons
 from history_view import fmt_stat
 
 HERE = Path(__file__).parent
-DATA = HERE / "data"
+DATA = live_data.DATA
 
 SPORTS = ["NBA", "CBB", "WNBA", "NFL", "CFB"]
 LIVE_SPORTS = {"NBA", "CBB", "NFL", "CFB"}
@@ -613,7 +614,12 @@ app_ui = ui.page_fluid(
 )
 
 
+live_data.start()
+
+
 def server(input, output, session):
+    live_data.visitor(session)
+
     @reactive.file_reader(DATA / "meta.json", interval_secs=60)
     def meta():
         return json.loads((DATA / "meta.json").read_text(encoding="utf-8"))

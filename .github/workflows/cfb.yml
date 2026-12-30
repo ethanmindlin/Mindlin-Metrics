@@ -10,7 +10,7 @@ on:
 permissions:
   contents: write
 
-# Its own group; pushes only touch app/data/cfb, so commit_data.sh's rebase handles a race with the NBA and NFL jobs.
+# Its own group; pushes only touch app/data/cfb, so data_branch.py merges them after a race with the NBA and NFL jobs.
 concurrency:
   group: cfb-data
   cancel-in-progress: false
@@ -21,6 +21,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - name: Load the newest data
+        run: python3 data_branch.py load
       - uses: actions/setup-python@v5
         with:
           python-version: "3.15"
@@ -40,4 +42,4 @@ jobs:
       - name: Add finished seasons to Team Rankings
         run: python team_history.py cfb
       - name: Commit changed data
-        run: bash .github/commit_data.sh "CFB data update" "python -m cfb.site && python team_history.py cfb"
+        run: python3 data_branch.py publish "CFB data update" "python -m cfb.site && python team_history.py cfb"

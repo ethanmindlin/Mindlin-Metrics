@@ -8,16 +8,16 @@ import json
 from collections import defaultdict
 from datetime import date, datetime
 from functools import lru_cache
-from pathlib import Path
 
 import numpy as np
 from shiny import reactive, render, ui
 
 import cfb_sim
+import live_data
 import team_seasons
 from nfl_pages import badge, colors, cover_chart, dist_svg, donut_svg, epa, ordinal, spread_text, vegas_text
 
-DATA = Path(__file__).parent / "data" / "cfb"
+DATA = live_data.DATA / "cfb"
 MODEL = "LAMAR"
 PAGES = [("games", "Game Slate"), ("rankings", "Team Rankings"), ("sim", "Game Simulator"), ("playoff", "Playoff"), ("about", "About")]
 SLATE_LEVELS = [("top25", "Top 25"), ("FBS", "FBS"), ("FCS", "FCS"), ("all", "All")]
