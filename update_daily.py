@@ -45,7 +45,7 @@ def main():
             return
         run(PY, "pull_data.py", "--seasons", CURRENT_SEASON, "--refresh-current")
         steps = [["nba_threes.py"], ["nba_rapm.py"], ["site_build.py"], ["site_live.py"], ["history.py", "shots"], ["history.py", "build"],
-                 ["awards.py", "build"], ["nba_clutch.py"], ["nba_player_comp.py"], ["team_history.py", "nba"]]
+                 ["awards.py", "build"], ["nba_clutch.py"], ["nba_contracts.py", "build"], ["nba_player_comp.py"], ["team_history.py", "nba"]]
         for step in steps:
             run(PY, *step)
         rebuild = " && ".join(" ".join([f"'{Path(PY).as_posix()}'", *step]) for step in steps)

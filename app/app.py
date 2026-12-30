@@ -14,6 +14,7 @@ from pathlib import Path
 
 from shiny import App, reactive, render, ui
 
+import balance_view
 import box_stats
 import cbb_pages
 import cfb_pages
@@ -90,6 +91,7 @@ VOL_TIP = ("How far its games typically land from the spread against an average 
            "deviation). Teams that take and give up more threes are more volatile")
 CLUTCH_ASC = {"team", "drtg_clutch", "drtg_other", "drtg_change"}   # same, for the clutch table
 PAGES = [("compare", "Comparisons") if page[0] == "sim" else page for page in nfl_pages.PAGES]     # the NFL's tabs, with its simulator part of Comparisons
+PAGES.insert([k for k, _ in PAGES].index("players") + 1, ("balance", "Balance Sheet"))
 TEAM_COLORS = {
     "ATL": "#C8102E", "BOS": "#007A33", "BKN": "#000000", "CHA": "#1D1160", "CHI": "#CE1141",
     "CLE": "#860038", "DAL": "#00538C", "DEN": "#0E2240", "DET": "#C8102E", "GSW": "#1D428A",
@@ -773,8 +775,11 @@ def server(input, output, session):
         if sport() == "CBB":
             return cbb_page()
         return {"games": games_page, "rankings": rankings_page, "players": players_page,
-                "history": history_page, "compare": compare_page,
+                "history": history_page, "compare": compare_page, "balance": balance_page,
                 "awards": awards_page, "about": about_page}[current_page()]()
+
+    balance_page = balance_view.register(input, output, session, DATA, {
+        "badge": badge, "headshot": headshot, "teams": lambda: {t["abbr"]: t for t in sim_teams().values()}})
 
     # ---------------------------------------------------------------- games page
     def games_page():
