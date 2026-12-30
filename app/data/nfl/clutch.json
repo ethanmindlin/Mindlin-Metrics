@@ -828,17 +828,6 @@
    "season_change": 0.177
   },
   {
-   "qb": "Dak Prescott",
-   "team": "DAL",
-   "dropbacks": 597,
-   "clutch_dropbacks": 306.9,
-   "clutch": 0.075,
-   "other": 0.127,
-   "change": -0.052,
-   "season_clutch_dropbacks": 97,
-   "season_change": 0.027
-  },
-  {
    "qb": "Kirk Cousins",
    "team": "MIN",
    "dropbacks": 605,
@@ -848,6 +837,17 @@
    "change": -0.052,
    "season_clutch_dropbacks": 59,
    "season_change": 0.077
+  },
+  {
+   "qb": "Dak Prescott",
+   "team": "DAL",
+   "dropbacks": 597,
+   "clutch_dropbacks": 306.9,
+   "clutch": 0.075,
+   "other": 0.127,
+   "change": -0.052,
+   "season_clutch_dropbacks": 97,
+   "season_change": 0.027
   },
   {
    "qb": "Jalen Hurts",
