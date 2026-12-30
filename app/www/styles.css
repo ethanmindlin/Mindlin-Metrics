@@ -701,3 +701,49 @@ h3.cmp-h3 { font-size: 21px; text-align: center; margin: 18px 0 8px; }
   .picks-team td.bs-draft { font-size: 15px; }
   .pick-line .small { font-size: 12px; }
 }
+
+/* Balance Sheet scatter charts (balance_view.scatter) */
+.sc { margin: 18px 0 14px; }
+.sc h2 { margin-bottom: 4px; padding-top: 14px; border-top: 1px solid var(--line); }
+.sc-title { font-size: 13px; color: var(--muted); margin: 14px 0 6px; }
+.sc-title.x { text-align: center; margin: 30px 0 10px; }
+.sc-plot { position: relative; height: 460px; margin: 26px 8px 0 34px; border-bottom: 1px solid #b9bfcb; }
+.sc-plot > * { position: absolute; }
+.sc-grid { left: 0; right: 0; border-top: 1px solid #eceef3; }
+.sc-grid.zero { border-color: #b9bfcb; }
+.sc-y { right: calc(100% + 7px); transform: translateY(50%); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sc-x { top: calc(100% + 7px); transform: translateX(-50%); font-size: 12px; color: var(--muted); }
+.sc-line { top: 0; bottom: 0; border-left: 2px solid; }
+.sc-line span { position: absolute; bottom: 100%; left: 0; transform: translateX(-50%); font-size: 12px; color: var(--ink); white-space: nowrap; padding-bottom: 3px; }
+.sc-line.cap { border-color: #111827; }
+.sc-line.tax { border-color: #111827; border-left-style: dashed; }
+.sc-line.ap1 { border-color: #b3322b; border-left-style: dashed; }
+.sc-line.ap2 { border-color: #b3322b; }
+.sc-trend { inset: 0; width: 100%; height: 100%; overflow: hidden; }
+.sc-trend line { stroke: var(--ink); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.sc-point { transform: translate(-50%, 50%); }
+.sc-point.vet, .sc-point.rookie { width: 10px; height: 10px; border-radius: 50%; border: 1px solid #fff; background: #1b64be; }
+.sc-point.rookie { background: #f47230; }
+.sc-point.vet::before, .sc-point.rookie::before { content: ""; position: absolute; inset: -6px; }
+.sc-point.dim { opacity: .22; }
+.sc-point.team.me .logo { width: 46px; height: 46px; }
+.sc-point:hover { z-index: 6; opacity: 1; }
+.sc-point:hover::after { content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); background: var(--ink); color: #fff; padding: 6px 10px; border-radius: 6px; font-size: 13px; white-space: nowrap; pointer-events: none; }
+.sc-point.left:hover::after { left: 0; transform: none; }
+.sc-point.right:hover::after { left: auto; right: 0; transform: none; }
+.sc-label { transform: translate(9px, 50%); font-size: 12px; color: var(--ink); white-space: nowrap; pointer-events: none; text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff; }
+.sc-label.flip { transform: translate(calc(-100% - 9px), 50%); }
+.sc-key { width: 11px; height: 11px; border-radius: 50%; background: #1b64be; }
+.sc-key.rookie { background: #f47230; }
+.sc-key.trend { width: 22px; height: 2px; border-radius: 0; background: var(--ink); }
+@media (max-width: 600px) {
+  .sc-plot { height: 380px; margin: 40px 4px 0 26px; }
+  .sc-point.team .logo { width: 24px; height: 24px; }
+  .sc-point.team.me .logo { width: 34px; height: 34px; }
+  .sc-point.vet, .sc-point.rookie { width: 8px; height: 8px; }
+  .sc-label.more, .sc-x:nth-of-type(even) { display: none; }
+  .sc-line span { font-size: 10.5px; }
+  .sc-line.tax span { transform: translateX(-85%); }
+  .sc-line.ap1 span { bottom: calc(100% + 14px); transform: translateX(-60%); }
+  .sc-line.ap2 span { transform: translateX(-70%); }
+}
