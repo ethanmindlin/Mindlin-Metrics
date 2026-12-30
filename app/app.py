@@ -779,7 +779,8 @@ def server(input, output, session):
                 "awards": awards_page, "about": about_page}[current_page()]()
 
     balance_page = balance_view.register(input, output, session, DATA, {
-        "badge": badge, "headshot": headshot, "teams": lambda: {t["abbr"]: t for t in sim_teams().values()}})
+        "badge": badge, "headshot": headshot, "teams": lambda: {t["abbr"]: t for t in sim_teams().values()},
+        "ratings": lambda: {t["abbr"]: t["rating_healthy"] for t in rankings()}})
 
     # ---------------------------------------------------------------- games page
     def games_page():

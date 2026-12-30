@@ -1,6 +1,7 @@
 """The NBA's Balance Sheet: each team's salaries against the cap, its future draft picks, and what every contract buys.
 Data: contracts.json (nba_contracts.py) and picks.json (nba_picks.py)."""
 import json
+import math
 from datetime import date
 
 from shiny import reactive, ui
@@ -32,8 +33,35 @@ def short(name):
     return " ".join(parts[1:]) or name
 
 
+def steps(lo, hi, by):
+    """Round numbers between two values, for an axis."""
+    return [i * by for i in range(math.ceil(lo / by - 1e-9), math.floor(hi / by + 1e-9) + 1)]
+
+
+def scatter(points, xs, ys, labels, xlines=(), trend=None):
+    """A scatter chart whose text and marks keep their size on a phone. points: (x, y, tag, tooltip, class), later ones on top;
+    xs, ys: (low, high, tick step, tick format); labels: (x, y, words, class); xlines: (x, words, class); trend: (start, slope)."""
+    def px(x):
+        return 100 * (x - xs[0]) / (xs[1] - xs[0])
+
+    def py(y):
+        return 100 * (y - ys[0]) / (ys[1] - ys[0])
+    marks = [ui.div(class_="sc-grid" + (" zero" if y == 0 else ""), style=f"bottom:{py(y):.2f}%") for y in steps(*ys[:3])]
+    marks += [ui.span(ys[3](y), class_="sc-y", style=f"bottom:{py(y):.2f}%") for y in steps(*ys[:3])]
+    marks += [ui.span(xs[3](x), class_="sc-x", style=f"left:{px(x):.2f}%") for x in steps(*xs[:3])]
+    marks += [ui.div(ui.span(words), class_=f"sc-line {cls}", style=f"left:{px(x):.2f}%") for x, words, cls in xlines]
+    if trend:
+        a, b = (100 - py(trend[0] + trend[1] * x) for x in xs[:2])
+        marks.append(ui.HTML(f'<svg class="sc-trend" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="{a:.2f}" x2="100" y2="{b:.2f}"/></svg>'))
+    for x, y, tag, tip, cls in points:
+        side = " left" if px(x) < 18 else " right" if px(x) > 82 else ""
+        marks.append(ui.div(tag, class_=f"sc-point {cls}{side}", style=f"left:{px(x):.2f}%;bottom:{py(y):.2f}%", data_tip=tip))
+    marks += [ui.span(words, class_=f"sc-label {cls}", style=f"left:{px(x):.2f}%;bottom:{py(y):.2f}%") for x, y, words, cls in labels]
+    return ui.div(*marks, class_="sc-plot")
+
+
 def register(input, output, session, folder, cfg):
-    """Returns the page. cfg: badge(team, size), teams() -> {abbr: team}, headshot(id), color(abbr)."""
+    """Returns the page. cfg: badge(team, size), teams() -> {abbr: team}, headshot(id), ratings() -> {abbr: healthy rating}."""
     def reader(name):
         path = folder / name
 
@@ -174,8 +202,56 @@ def register(input, output, session, folder, cfg):
                                                                                      for i in range(len(d["years"]))], ui.tags.td())),
                 class_="rank-table bs-table"), class_="table-scroll"))
 
+    def rating_chart(d):
+        """This season's salaries against how good each team is healthy."""
+        rating, teams, now = cfg["ratings"](), cfg["teams"](), team()
+        spent = {a: total(d, a, 0) for a in d["teams"] if a in rating}
+        if not spent:
+            return None
+        lines = d["lines"][0]
+        xs = (5 * math.floor(min([*spent.values(), lines[0]]) / 5 - .4), 5 * math.ceil(max([*spent.values(), lines[3]]) / 5 + .4), 10, lambda x: f"${x:.0f}M")
+        ys = (math.floor(min(rating[a] for a in spent) - .8), math.ceil(max(rating[a] for a in spent) + .8), 2, lambda y: f"{y:+.0f}" if y else "0")
+        points = [(x, rating[a], cfg["badge"](teams[a], "sm"), f"{teams[a]['name']}: ${x:.1f}M, {rating[a]:+.1f}", "team" + (" dim" if now and a != now else " me" if now else ""))
+                  for a, x in sorted(spent.items(), key=lambda i: i[0] == now)]
+        return ui.div(ui.h2(f"What the money buys: {d['season']}"),
+                      ui.p("Each team's salaries this season against its healthy rating from Team Rankings: points better or worse than an average team on a neutral court, with nobody hurt. "
+                           "Higher is better, further left is cheaper.", class_="muted"),
+                      ui.div("Healthy team rating", class_="sc-title"),
+                      scatter(points, xs, ys, [], [(x, label, key) for (label, key), x in zip(LINES, lines)]),
+                      ui.div("Total salary", class_="sc-title x"), class_="sc")
+
+    def value_chart(d, keep):
+        """Salary against Impact, with the veterans' trendline."""
+        v, now = d["value"], team()
+        if not keep:
+            return None
+
+        def gap(r):
+            return r["impact"] - v["start"] - v["slope"] * r["pay"]
+        xs = (0, 5 * math.ceil(max(r["pay"] for r in v["players"]) / 5 + .2), 10, lambda x: f"${x:.0f}M")
+        ys = (math.floor(min(r["impact"] for r in v["players"]) - .3), math.ceil(max(r["impact"] for r in v["players"]) + .3), 2, lambda y: f"{y:+.0f}" if y else "0")
+        mine = [r for r in keep if r["team"] == now] if now else keep
+        points = [(r["pay"], r["impact"], None, f"{r['name']}, {r['team']}: ${r['pay']:.1f}M, {r['impact']:+.1f}", ("rookie" if r["rookie"] else "vet") + (" dim" if now and r["team"] != now else ""))
+                  for r in sorted(keep, key=lambda r: r["team"] == now)]
+        # names for the players furthest from the line, where there is room for them (sized for a 1000 x 460 plot)
+        labels, taken = [], []
+        for r in sorted(mine, key=lambda r: -abs(gap(r))):
+            x, y, name = r["pay"] / xs[1] * 1000, (r["impact"] - ys[0]) / (ys[1] - ys[0]) * 460, short(r["name"])
+            wide = 7.2 * len(name) + 14
+            left = x + wide > 1000
+            box = (x - wide if left else x, y - 9, x if left else x + wide, y + 9)
+            if len(labels) == (15 if now else 16):
+                break
+            if all(box[2] < o[0] or box[0] > o[2] or box[3] < o[1] or box[1] > o[3] for o in taken):
+                taken.append(box)
+                labels.append((r["pay"], r["impact"], name, ("flip" if left else "") + ("" if len(labels) < 5 else " more")))
+        return ui.div(ui.div(*[ui.span(ui.span(class_=f"sc-key {k}"), words) for k, words in (("vet", "Veteran"), ("rookie", "Rookie scale"), ("trend", "Trendline, veterans only"))
+                               if k == "trend" or any(bool(r["rookie"]) == (k == "rookie") for r in keep)], class_="bs-legend"),
+                      ui.div("Impact", class_="sc-title"), scatter(points, xs, ys, labels, trend=(v["start"], v["slope"])), ui.div(f"{d['season']} salary", class_="sc-title x"),
+                      ui.p(f"Each $10M of salary goes with {10 * v['slope']:.2f} more points of Impact. Above the line, a player gives more than his pay usually buys.", class_="muted"), class_="sc")
+
     def cap_page(d):
-        return ui.TagList(cap_team(d, team()) if team() in d["teams"] else cap_all(d),
+        return ui.TagList(cap_team(d, team()) if team() in d["teams"] else cap_all(d), rating_chart(d),
                           source(f"Contracts from Basketball-Reference, checked weekly (last {day(d['pulled'])}), so a trade can take a while to show. Cap holds and unlikely bonuses "
                                  "aren't counted, so a team's official number can differ by a few million."))
 
@@ -255,6 +331,7 @@ def register(input, output, session, folder, cfg):
                  f"starting value by {fits['line']:.2f}, a curve by {fits['curve']:.2f} ({better:.0f}% better) and a log fit by {fits['log']:.2f}.", class_="muted"),
             ui.p("Rookie-scale pay is set by draft slot, so those deals are ranked but left out of the rate. Second-round picks and minimum deals are also cheap by rule and do count.", class_="muted"),
             segs("bs_who", WHO, who(), "Contracts:"),
+            value_chart(d, keep),
             ui.p(f"{len(keep)} players with at least {v['least']} minutes and a full-season contract. This season only: injuries and later years aren't counted.", class_="muted small"),
             ui.div(ui.tags.table(
                 ui.tags.thead(ui.tags.tr(ui.tags.th("#"), head("name", "Player"), head("team", "Team"), *[head(k, label, tip, cls.replace(" strong", "").replace(" num", "")) for k, label, tip, _, cls in cols])),
