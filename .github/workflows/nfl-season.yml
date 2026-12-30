@@ -26,6 +26,8 @@ jobs:
     timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
+      - name: Load the newest data
+        run: python3 data_branch.py load --only app/data/nfl site_data/nfl
       - uses: actions/setup-python@v5
         with:
           python-version: "3.15"

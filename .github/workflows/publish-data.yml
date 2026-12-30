@@ -1,0 +1,25 @@
+# A merge to main that changes the site's data files: bring the `data` branch, which the site downloads from, up to date with
+# it now rather than at the next update. Run it by hand once to create the branch.
+name: publish-data
+
+on:
+  push:
+    branches: [main]
+    paths: ["app/data/**", "site_data/**", "cbb/recruits.csv", "data_branch.py"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-data
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 data_branch.py load
+      - run: python3 data_branch.py publish "Data from main"

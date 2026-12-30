@@ -6,7 +6,6 @@ with the same code as the updaters (cbb_model.py).
 import json
 from datetime import date, datetime, timedelta
 from functools import lru_cache
-from pathlib import Path
 from statistics import NormalDist
 
 import numpy as np
@@ -17,6 +16,7 @@ import cbb_history
 import cbb_model as K
 import compare_view
 import history_view
+import live_data
 import player_comp as PC
 import player_history_view
 import skill_view
@@ -24,7 +24,7 @@ import team_seasons
 from cfb_pages import shared_opponents
 from nfl_pages import badge, colors, cover_chart, donut_svg, injured_cell, ordinal, spread_text, vegas_text
 
-DATA = Path(__file__).parent / "data" / "cbb"
+DATA = live_data.DATA / "cbb"
 MODEL = "SHAQ"
 PAGES = [("games", "Game Slate"), ("rankings", "Team Rankings"), ("players", "Player Rankings"), ("compare", "Comparisons"), ("history", "Historical Comps"), ("about", "About")]
 SLATE = [("top25", "Top 25"), ("power", "Power conferences"), ("all", "All")]

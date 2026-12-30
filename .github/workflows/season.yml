@@ -30,6 +30,8 @@ jobs:
       MODE: ${{ inputs.mode || 'start' }}
     steps:
       - uses: actions/checkout@v4
+      - name: Load the newest data
+        run: python3 data_branch.py load --skip app/data/nfl app/data/cfb app/data/cbb site_data/nfl site_data/cfb site_data/cbb cbb
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -50,4 +52,7 @@ jobs:
       - name: Commit changed data
         if: env.MODE != 'check'
         # a clash with another push is not rebuilt here: this stops, and the next run starts over
-        run: bash .github/commit_data.sh "Season update" "false" "config.py results"
+        # the refit is code as much as data, so it goes to main and the site republishes; a morning with nothing to do doesn't
+        run: |
+          if git diff --quiet HEAD -- config.py site_data/model.json; then echo "nothing to publish"; exit 0; fi
+          bash .github/commit_data.sh "Season update" "false" "config.py results"

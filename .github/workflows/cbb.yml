@@ -11,7 +11,7 @@ on:
 permissions:
   contents: write
 
-# Its own group; pushes touch only the CBB files, so commit_data.sh's rebase handles a race with the other sports' jobs.
+# Its own group; pushes touch only the CBB files, so data_branch.py merges them after a race with the other sports' jobs.
 concurrency:
   group: cbb-data
   cancel-in-progress: false
@@ -22,6 +22,8 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+      - name: Load the newest data
+        run: python3 data_branch.py load
       - uses: actions/setup-python@v5
         with:
           python-version: "3.15"
@@ -43,4 +45,4 @@ jobs:
       - name: Add finished seasons to Team Rankings
         run: python team_history.py cbb
       - name: Commit changed data
-        run: bash .github/commit_data.sh "CBB update" "python -m cbb.site && python team_history.py cbb" "cbb/recruits.csv"
+        run: python3 data_branch.py publish "CBB update" "python -m cbb.site && python team_history.py cbb"

@@ -22,6 +22,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - name: Load the newest data
+        run: python3 data_branch.py load
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -31,4 +33,4 @@ jobs:
       - name: Refresh lines, injuries and predictions
         run: python site_live.py
       - name: Commit changed data
-        run: bash .github/commit_data.sh "Live update" "python site_live.py"
+        run: python3 data_branch.py publish "Live update" "python site_live.py"

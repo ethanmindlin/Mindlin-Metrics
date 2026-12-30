@@ -14,11 +14,13 @@ from pathlib import Path
 
 from shiny import App, reactive, render, ui
 
+import balance_view
 import box_stats
 import cbb_pages
 import cfb_pages
 import compare_view
 import history_view
+import live_data
 import player_comp as PC
 import player_history_view
 import nfl_pages
@@ -27,7 +29,7 @@ import team_seasons
 from history_view import fmt_stat
 
 HERE = Path(__file__).parent
-DATA = HERE / "data"
+DATA = live_data.DATA
 
 SPORTS = ["NBA", "CBB", "WNBA", "NFL", "CFB"]
 LIVE_SPORTS = {"NBA", "CBB", "NFL", "CFB"}
@@ -89,6 +91,7 @@ VOL_TIP = ("How far its games typically land from the spread against an average 
            "deviation). Teams that take and give up more threes are more volatile")
 CLUTCH_ASC = {"team", "drtg_clutch", "drtg_other", "drtg_change"}   # same, for the clutch table
 PAGES = [("compare", "Comparisons") if page[0] == "sim" else page for page in nfl_pages.PAGES]     # the NFL's tabs, with its simulator part of Comparisons
+PAGES.insert([k for k, _ in PAGES].index("players") + 1, ("balance", "Balance Sheet"))
 TEAM_COLORS = {
     "ATL": "#C8102E", "BOS": "#007A33", "BKN": "#000000", "CHA": "#1D1160", "CHI": "#CE1141",
     "CLE": "#860038", "DAL": "#00538C", "DEN": "#0E2240", "DET": "#C8102E", "GSW": "#1D428A",
@@ -613,7 +616,12 @@ app_ui = ui.page_fluid(
 )
 
 
+live_data.start()
+
+
 def server(input, output, session):
+    live_data.visitor(session)
+
     @reactive.file_reader(DATA / "meta.json", interval_secs=60)
     def meta():
         return json.loads((DATA / "meta.json").read_text(encoding="utf-8"))
@@ -767,8 +775,11 @@ def server(input, output, session):
         if sport() == "CBB":
             return cbb_page()
         return {"games": games_page, "rankings": rankings_page, "players": players_page,
-                "history": history_page, "compare": compare_page,
+                "history": history_page, "compare": compare_page, "balance": balance_page,
                 "awards": awards_page, "about": about_page}[current_page()]()
+
+    balance_page = balance_view.register(input, output, session, DATA, {
+        "badge": badge, "headshot": headshot, "teams": lambda: {t["abbr"]: t for t in sim_teams().values()}})
 
     # ---------------------------------------------------------------- games page
     def games_page():

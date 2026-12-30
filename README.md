@@ -108,7 +108,9 @@ click a game to toggle players in or out and see the chance of covering every sp
 +30 to -30; past games also mark the final result), **Team Rankings** (predicted margin against
 a league-average team on a neutral court with today's injuries and healthy, sortable team ratings, four factors and shot mix, and
 the rotation players out with the points each adds back when he returns; past seasons and All Time from `team_history.py`), **Player Rankings** (box scores,
-RAPM and each of the ten skills plus Stretch Big (`app/skill_view.py`), by season since 1996-97 and All Time, each with his two primary skills and a filter for them), **Comparisons** (any two teams or players
+RAPM and each of the ten skills plus Stretch Big (`app/skill_view.py`), by season since 1996-97 and All Time, each with his two primary skills and a filter for them), **Balance Sheet** (`app/balance_view.py`: salaries by season against the cap, tax and aprons, future picks and swaps, and contract value:
+Impact divided by salary, as Impact rises with veterans' pay in close to a straight line through zero; on left-out players in Dec 2026 the ratio missed by 1.36 points,
+a line by 1.36, a quadratic by 1.34, a log by 1.46; rookie-scale deals are ranked but not fitted), **Comparisons** (any two teams or players
 since 1996-97, raw or standardized: neutral-court win probability, players side by side, four factors on both ends and style; two teams from
 this season get the game simulator instead, home, away or neutral, back-to-backs and players out, with the spread broken down by input:
 `app/compare_view.py`, opponents' four factors from `history.py` in `app/data/factors.json`), **Historical Comps** (any team since 1996-97 and its nearest neighbors by play
@@ -157,6 +159,8 @@ change in roster edge.
 | Daily: clutch ratings (Team Rankings, Clutch) | `nba_clutch.py`: play-by-play from cdn.nba.com, cached in `data/raw/cdn_pbp/` | GitHub Actions `daily.yml`, and the PC when it runs | `app/data/clutch.json` |
 | Daily: box scores for Player Rankings, and past seasons for Team Rankings | `nba_player_history.py` (from `site_build.py`), `team_history.py nba`: SportsDataverse game logs, ESPN's scores before 1996-97 | GitHub Actions `daily.yml`, and the PC when it runs | `app/data/players/`, `app/data/team_seasons.json`, `team_season.json` |
 | Daily: players for Historical Comps | `nba_player_comp.py`: SportsDataverse shots and rosters, this season's box scores | GitHub Actions `daily.yml`, and the PC when it runs | `app/data/comp/` |
+| Weekly: contracts for the Balance Sheet | `nba_contracts.py pull`: Basketball-Reference's team contract pages; `build` (daily, too) adds this season's Impact. The cap lines are in the script: update them each June | GitHub Actions `contracts.yml` (Mondays) | `site_data/contracts.json`, `app/data/contracts.json` |
+| After trades, by hand: future picks for the Balance Sheet | edit `site_data/nba_picks.txt`, run `nba_picks.py`, then `nba_picks.py check <file>` with RealGM's detailed list pasted into the file (RealGM blocks automated access) | by hand | `app/data/picks.json` |
 | Every 30 min: Vegas lines, injury report, scores, predictions | `site_live.py` | GitHub Actions `live.yml` | `site_data/lines.csv`, `site_data/injuries.csv`, `app/data/` |
 
 To refit by hand, run "season-update" from the repo's Actions tab: `check` refits and prints the difference
@@ -173,7 +177,11 @@ points (possessions are estimated, about 1.5 per game).
 score within 5). Its points, FGA, FTA, turnovers and offensive rebounds match stats.nba.com's clutch
 dashboard exactly (checked on Dec 10-14, 2026); clutch minutes are within about 0.1 a game.
 
-Each push to GitHub makes Connect Cloud republish the app with the new data.
+Connect Cloud republishes the app on every push to `main`, which uses the plan's credits, so the update jobs push the data to a separate
+`data` branch instead (`data_branch.py`; `manifest.json` there lists every file). The app downloads the files that changed as it starts and every
+2.5 minutes while someone has it open (`app/live_data.py`), so only merges and the yearly refits republish it. `main` keeps an older copy of the
+data to start from; `python data_branch.py load` puts the newest in a checkout and `reset` takes it out again. When a merge changes a data file,
+main's version wins (`publish-data.yml`). To try the download on Windows, set `MM_LIVE=1` and `MM_DATA_DIR` to an empty folder.
 
 Run the site locally:
 
@@ -195,9 +203,8 @@ uv pip install --python .venv\Scripts\python.exe -r nfl\requirements.txt
 GitHub Actions (`.github/workflows/nfl.yml`) runs the update at about 7:20 a.m. and 6:20 p.m. ET, so
 the PC doesn't need to be on: the pull (finished seasons come from the Actions cache), then
 `nfl.features` (ratings and the injury report for upcoming games), then `nfl.site` (LAMAR's
-predictions -> `app/data/nfl`), then `nfl.awards build` (this season's award ladders), `nfl.history` (Historical Comps) and `nfl.player_rankings` (Player Rankings), `team_history.py nfl` (past seasons of Team Rankings), then `.github/commit_data.sh` pushes the data to main so the site
-republishes. Run it by hand from the repo's Actions tab ("nfl-update", Run workflow). On the PC,
-`python -m nfl.daily` does the same chain, with `nfl.publish` pushing from its own worktree (`.site-publish`).
+predictions -> `app/data/nfl`), then `nfl.awards build` (this season's award ladders), `nfl.history` (Historical Comps) and `nfl.player_rankings` (Player Rankings), `team_history.py nfl` (past seasons of Team Rankings), then `data_branch.py` pushes the data to the `data` branch. Run it by hand from the repo's Actions tab ("nfl-update", Run workflow). On the PC,
+`python -m nfl.daily` does the same chain.
 Each run re-pulls the current season. nflverse rebuilds play-by-play and stats overnight, and the
 NFL's stat corrections arrive by Thursday, so a morning run has the previous day's games. Other
 options: `--first-season`, `--only <datasets>`, and `--no-refresh`, which skips the current season if it is already cached.
