@@ -1,0 +1,13801 @@
+{
+"pulled": "2026-12-30",
+"years": [
+"2026-27",
+"2027-28",
+"2028-29",
+"2029-30",
+"2030-31",
+"2031-32"
+],
+"teams": {
+"ATL": [
+{
+"name": "Jalen Johnson",
+"bref": "johnsja05",
+"age": 25,
+"pay": [
+30000000,
+30000000,
+30000000,
+30000000,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 120000000,
+"waived": false,
+"notes": "Notes Jalen Johnson Signed 5-yr/$150M contract extension October 21, 2024."
+},
+{
+"name": "Dyson Daniels",
+"bref": "daniedy01",
+"age": 23,
+"pay": [
+25000000,
+25000000,
+25000000,
+25000000,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 100000000,
+"waived": false,
+"notes": "Signed 4-yr/$100M contract extension October 20, 2025."
+},
+{
+"name": "CJ McCollum",
+"bref": "mccolcj01",
+"age": 35,
+"pay": [
+21000000,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 21000000,
+"waived": false,
+"notes": "Signed 1-yr/$21M veteran extension June 22, 2026."
+},
+{
+"name": "Luguentz Dort",
+"bref": "dortlu01",
+"age": 27,
+"pay": [
+18222222,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+"team",
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 18222222,
+"waived": false,
+"notes": "Traded from OKC to ATL July 19, 2026. Option exercised June 29, 2026. 2026-27 is a team option. Signed 5-yr/$82.5M contract July 6, 2022."
+},
+{
+"name": "Onyeka Okongwu",
+"bref": "okongon01",
+"age": 26,
+"pay": [
+16120000,
+16880000,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 33000000,
+"waived": false,
+"notes": "Signed 4-yr/$62M contract extension October 23, 2023."
+},
+{
+"name": "Nickeil Alexander-Walker",
+"bref": "alexani01",
+"age": 28,
+"pay": [
+14403710,
+15161800,
+15919890,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+"player",
+null,
+null,
+null
+],
+"gtd": 29565510,
+"waived": false,
+"notes": "2028-29 is a player option. Signed 4-yr/$62M contract July 6, 2025 with MIN and immediately traded to ATL."
+},
+{
+"name": "Jock Landale",
+"bref": "landajo01",
+"age": 31,
+"pay": [
+14100000,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 14100000,
+"waived": false,
+"notes": "Signed 1-yr/$14M contract July 10, 2026."
+},
+{
+"name": "Corey Kispert",
+"bref": "kispeco01",
+"age": 27,
+"pay": [
+13975000,
+13050000,
+13050000,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+"team",
+null,
+null,
+null
+],
+"gtd": 27025000,
+"waived": false,
+"notes": "Traded from WAS to ATL January 9, 2026. 2028-29 is a team option. Signed 4-yr/$54M contract extension October 21, 2024."
+},
+{
+"name": "Dorian Finney-Smith",
+"bref": "finnedo01",
+"age": 33,
+"pay": [
+13335000,
+13335000,
+13335000,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+"player",
+null,
+null,
+null
+],
+"gtd": 26670000,
+"waived": false,
+"notes": "Traded from CHO to ATL September 22, 2026. Traded from HOU to CHO July 6, 2026. 2028-29 is a player option. 2027-28 is not guaranteed. Signed 4-yr/$53M contract July 6, 2025."
+},
+{
+"name": "Aaron Wiggins",
+"bref": "wiggiaa01",
+"age": 27,
+"pay": [
+9224300,
+8345797,
+8345797,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+"team",
+null,
+null,
+null
+],
+"gtd": 17570097,
+"waived": false,
+"notes": "Traded from OKC to ATL July 6, 2026. 2028-29 is a team option. Signed 5-yr/$47M contract July 7, 2024."
+},
+{
+"name": "Kingston Flemings",
+"bref": "flemiki01",
+"age": 19,
+"pay": [
+7348680,
+7716120,
+8083680,
+10282441,
+null,
+null
+],
+"opt": [
+null,
+null,
+"team",
+"team",
+null,
+null
+],
+"gtd": 15064800,
+"waived": false,
+"notes": "2028-29 and 2029-30 are team options. Signed 4-yr/$33M contract July 2, 2026."
+},
+{
+"name": "Zuby Ejiofor",
+"bref": "ejiofzu01",
+"age": 22,
+"pay": [
+3453360,
+3626160,
+3798360,
+6445818,
+null,
+null
+],
+"opt": [
+null,
+null,
+"team",
+"team",
+null,
+null
+],
+"gtd": 7079520,
+"waived": false,
+"notes": "2028-29 and 2029-30 are team options. Signed 4-yr/$17M contract July 1, 2026."
+},
+{
+"name": "Asa Newell",
+"bref": "newelas01",
+"age": 21,
+"pay": [
+3399480,
+3560880,
+6042814,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+"team",
+null,
+null,
+null
+],
+"gtd": 6960360,
+"waived": false,
+"notes": "Option exercised November 1, 2026. 2027-28 and 2028-29 are team options. Signed rookie scale contract on July 3, 2025."
+},
+{
+"name": "Mouhamed Gueye",
+"bref": "gueyemo02",
+"age": 24,
+"pay": [
+2406205,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+"team",
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 2406205,
+"waived": false,
+"notes": "Option exercised June 25, 2026. 2026-27 is a team option. 2025-26 is not guaranteed. Signed 4-yr/$7.6M contract July 3, 2023."
+},
+{
+"name": "Henri Veesaar",
+"bref": "veesahe01",
+"age": 22,
+"pay": [
+1357763,
+2294370,
+2694363,
+2918152,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+"team",
+null,
+null
+],
+"gtd": 3652133,
+"waived": false,
+"notes": "2029-30 is a team option. 2028-29 is not guaranteed. Signed 4-yr/$9M contract July 1, 2026."
+},
+{
+"name": "Jalen Wilson",
+"bref": "wilsoja03",
+"age": 26,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract July 22, 2026."
+},
+{
+"name": "RayJ Dennis",
+"bref": "dennira01",
+"age": 25,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract December 31, 2025."
+},
+{
+"name": "Rafael Castro",
+"bref": "castrra01",
+"age": 23,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract November 16, 2026."
+},
+{
+"name": "Devin Carter",
+"bref": "cartede02",
+"age": 24,
+"pay": [
+5158080,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+"team",
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 5158080,
+"waived": true,
+"notes": "Waived September 11, 2026. Traded from SAC to ATL June 30, 2026. Option exercised October 14, 2025. 2026-27 and 2027-28 are team options. Signed rookie scale contract on July 9, 2024."
+},
+{
+"name": "Keshon Gilbert",
+"bref": "gilbeke01",
+"age": 23,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": true,
+"notes": "Ended November 16, 2026. Signed two-way contract March 4, 2026."
+}
+],
+"BOS": [
+{
+"name": "Jayson Tatum",
+"bref": "tatumja01",
+"age": 28,
+"pay": [
+58456566,
+62786682,
+67116798,
+71446914,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+"player",
+null,
+null
+],
+"gtd": 188360046,
+"waived": false,
+"notes": "Notes Jayson Tatum 2029-30 is a player option. Signed 5-yr/$314M contract extension July 6, 2024."
+},
+{
+"name": "Paul George",
+"bref": "georgpa01",
+"age": 36,
+"pay": [
+54126380,
+56586670,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"player",
+null,
+null,
+null,
+null
+],
+"gtd": 54126380,
+"waived": false,
+"notes": "Traded from PHI to BOS July 6, 2026. 2027-28 is a player option. Signed 4-yr/$212M contract July 6, 2024."
+},
+{
+"name": "Derrick White",
+"bref": "whitede01",
+"age": 32,
+"pay": [
+30348000,
+32596000,
+34844000,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+"player",
+null,
+null,
+null
+],
+"gtd": 62944000,
+"waived": false,
+"notes": "2028-29 is a player option. Signed 4-yr/$118M contract July 6, 2024."
+},
+{
+"name": "Mitchell Robinson",
+"bref": "robinmi01",
+"age": 28,
+"pay": [
+15044000,
+15796200,
+16548400,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 47388600,
+"waived": false,
+"notes": "Signed 3-yr/$47M contract July 6, 2026."
+},
+{
+"name": "Sam Hauser",
+"bref": "hausesa01",
+"age": 29,
+"pay": [
+10848215,
+11651785,
+12455356,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 34955356,
+"waived": false,
+"notes": "Signed 4-yr/$45M contract extension July 23, 2024."
+},
+{
+"name": "Payton Pritchard",
+"bref": "pritcpa01",
+"age": 28,
+"pay": [
+7767857,
+8303571,
+21228200,
+22926456,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 37299628,
+"waived": false,
+"notes": "Signed extension October 16, 2026. Signed 4-yr/$30M rookie scale extension October 10, 2023."
+},
+{
+"name": "Ron Harper Jr.",
+"bref": "harpero02",
+"age": 26,
+"pay": [
+3150752,
+3308290,
+3465828,
+3779359,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+"team",
+null,
+null
+],
+"gtd": 6459042,
+"waived": false,
+"notes": "2029-30 is a team option. 2028-29 is not guaranteed. Signed 4-yr/$14M contract July 6, 2026."
+},
+{
+"name": "Chris Cenac Jr.",
+"bref": "cenacch01",
+"age": 19,
+"pay": [
+2988120,
+3137640,
+3287400,
+5930470,
+null,
+null
+],
+"opt": [
+null,
+null,
+"team",
+"team",
+null,
+null
+],
+"gtd": 6125760,
+"waived": false,
+"notes": "2028-29 and 2029-30 are team options. Signed 4-yr/$15M contract July 5, 2026."
+},
+{
+"name": "Hugo González",
+"bref": "gonzahu01",
+"age": 20,
+"pay": [
+2923560,
+3062640,
+5528065,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+"team",
+null,
+null,
+null
+],
+"gtd": 5986200,
+"waived": false,
+"notes": "Option exercised October 29, 2026. 2027-28 and 2028-29 are team options. Signed rookie scale contract on July 1, 2025."
+},
+{
+"name": "Luka Garza",
+"bref": "garzalu01",
+"age": 28,
+"pay": [
+2801346,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 2801346,
+"waived": false,
+"notes": "Signed 2-yr/$5M contract July 7, 2025."
+},
+{
+"name": "Baylor Scheierman",
+"bref": "scheiba01",
+"age": 26,
+"pay": [
+2744040,
+4952993,
+null,
+null,
+null,
+null
+],
+"opt": [
+"team",
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 7697033,
+"waived": false,
+"notes": "Option exercised October 29, 2026. Option exercised October 30, 2025. 2026-27 and 2027-28 are team options. Signed rookie scale contract on July 6, 2024."
+},
+{
+"name": "Neemias Queta",
+"bref": "quetane01",
+"age": 27,
+"pay": [
+2667944,
+12500000,
+13500000,
+14500000,
+15500000,
+null
+],
+"opt": [
+"team",
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 58667944,
+"waived": false,
+"notes": "Signed extension July 6, 2026. Team option exercised June 29, 2026. Signed 3-yr/$7M contract July 6, 2024 /2025-26 and 2026-27 are partially guaranteed."
+},
+{
+"name": "Mike Conley",
+"bref": "conlemi01",
+"age": 39,
+"pay": [
+2449421,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 2449421,
+"waived": false,
+"notes": "Signed 1-yr minimum contract July 6, 2026."
+},
+{
+"name": "Jordan Walsh",
+"bref": "walshjo01",
+"age": 22,
+"pay": [
+2406205,
+4629630,
+5000000,
+5370370,
+null,
+null
+],
+"opt": [
+"team",
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 17406205,
+"waived": false,
+"notes": "Signed veteran extension July 23, 2026. Option exercised June 29, 2026. 2026-27 is a team option. 2025-26 is partially guaranteed. Signed 4-yr/$7.6M contract July 6, 2023."
+},
+{
+"name": "Amari Williams",
+"bref": "william01",
+"age": 24,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract July 1, 2026."
+},
+{
+"name": "Devin Carter",
+"bref": "cartede02",
+"age": 24,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract October 17, 2026."
+},
+{
+"name": "Dillon Mitchell",
+"bref": "mitchdi01",
+"age": 23,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract August 5, 2026."
+}
+],
+"BKN": [
+{
+"name": "Jordan Poole",
+"bref": "poolejo01",
+"age": 27,
+"pay": [
+34044642,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 34044642,
+"waived": false,
+"notes": "Notes Jordan Poole Traded from NOP to BRK December 11, 2026. Traded from WAS to NOP July 6, 2025. Traded from GSW to WAS July 6, 2023. Signed 4-yr/$140M rookie scale extension October 15, 2022."
+},
+{
+"name": "Julius Randle",
+"bref": "randlju01",
+"age": 32,
+"pay": [
+33333334,
+35802468,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"player",
+null,
+null,
+null,
+null
+],
+"gtd": 33333334,
+"waived": false,
+"notes": "Traded from MIN to BRK July 10, 2026. 2027-28 is a player option. Signed 3-yr/$100M contract July 15, 2025."
+},
+{
+"name": "Trey Murphy III",
+"bref": "murphtr02",
+"age": 26,
+"pay": [
+27000000,
+29000000,
+31000000,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 87000000,
+"waived": false,
+"notes": "Traded from NOP to BRK December 11, 2026. Signed 4-yr/$112M contract extension October 21, 2024."
+},
+{
+"name": "Day'Ron Sharpe",
+"bref": "sharpda01",
+"age": 25,
+"pay": [
+10000000,
+10000000,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 10000000,
+"waived": false,
+"notes": "2027-28 is a team option. Signed 2-yr/$20M contract July 6, 2026."
+},
+{
+"name": "Moritz Wagner",
+"bref": "wagnemo01",
+"age": 29,
+"pay": [
+9268293,
+9731707,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 9268293,
+"waived": false,
+"notes": "2027-28 is a mutual option. Signed 2-yr/$19M contract July 31, 2026."
+},
+{
+"name": "Mikel Brown Jr.",
+"bref": "brownmi02",
+"age": 20,
+"pay": [
+8787000,
+9226440,
+9666000,
+12256488,
+null,
+null
+],
+"opt": [
+null,
+null,
+"team",
+"team",
+null,
+null
+],
+"gtd": 18013440,
+"waived": false,
+"notes": "2028-29 and 2029-30 are team options. Signed 4-yr/$40M contract July 2, 2026."
+},
+{
+"name": "Keon Ellis",
+"bref": "elliske01",
+"age": 26,
+"pay": [
+8780488,
+9219512,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 8780488,
+"waived": false,
+"notes": "2027-28 is a mutual option. Signed 2-yr/$18M contract July 6, 2026."
+},
+{
+"name": "Egor Dëmin",
+"bref": "demineg01",
+"age": 20,
+"pay": [
+7233720,
+7578240,
+9639522,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+"team",
+null,
+null,
+null
+],
+"gtd": 14811960,
+"waived": false,
+"notes": "Option exercised October 29, 2026. 2027-28 and 2028-29 are team options. Signed rookie scale contract on July 3, 2025."
+},
+{
+"name": "Noah Clowney",
+"bref": "clownno01",
+"age": 22,
+"pay": [
+5414034,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+"team",
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 5414034,
+"waived": false,
+"notes": "Option exercised October 22, 2025. Option exercised October 28, 2024. 2025-26 and 2026-27 are team options. Signed 4-yr/$15M rookie scale contract July 11, 2023."
+},
+{
+"name": "Josh Minott",
+"bref": "minotjo01",
+"age": 24,
+"pay": [
+4500000,
+4500000,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 4500000,
+"waived": false,
+"notes": "2027-28 is a team option. Signed 2-yr/$9M contract July 6, 2026."
+},
+{
+"name": "Nolan Traoré",
+"bref": "traorno01",
+"age": 20,
+"pay": [
+4002000,
+4193040,
+6457282,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+"team",
+null,
+null,
+null
+],
+"gtd": 8195040,
+"waived": false,
+"notes": "Option exercised October 29, 2026. 2027-28 and 2028-29 are team options. Signed rookie scale contract on July 4, 2025."
+},
+{
+"name": "Drake Powell",
+"bref": "poweldr01",
+"age": 21,
+"pay": [
+3540600,
+3709320,
+6101832,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+"team",
+null,
+null,
+null
+],
+"gtd": 7249920,
+"waived": false,
+"notes": "Option exercised October 29, 2026. 2027-28 and 2028-29 are team options. Signed rookie scale contract on July 8, 2025."
+},
+{
+"name": "Ben Saraf",
+"bref": "sarafbe01",
+"age": 20,
+"pay": [
+3028560,
+3172920,
+5720776,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+"team",
+null,
+null,
+null
+],
+"gtd": 6201480,
+"waived": false,
+"notes": "Option exercised October 29, 2026. 2027-28 and 2028-29 are team options. Signed rookie scale contract on July 3, 2025."
+},
+{
+"name": "Joshua Jefferson",
+"bref": "jeffejo01",
+"age": 23,
+"pay": [
+2969520,
+3118560,
+3266880,
+5896718,
+null,
+null
+],
+"opt": [
+null,
+null,
+"team",
+"team",
+null,
+null
+],
+"gtd": 6088080,
+"waived": false,
+"notes": "2028-29 and 2029-30 are team options. Signed 4-yr/$15M contract July 10, 2026."
+},
+{
+"name": "Danny Wolf",
+"bref": "wolfda01",
+"age": 22,
+"pay": [
+2941440,
+3081840,
+5559640,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+"team",
+null,
+null,
+null
+],
+"gtd": 6023280,
+"waived": false,
+"notes": "Option exercised October 29, 2026. 2027-28 and 2028-29 are team options. Signed rookie scale contract on July 3, 2025."
+},
+{
+"name": "Grant Nelson",
+"bref": "nelsogr02",
+"age": 24,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract September 4, 2026."
+},
+{
+"name": "Chaney Johnson",
+"bref": "johnsch06",
+"age": 24,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract December 26, 2025."
+},
+{
+"name": "Tyler Bilodeau",
+"bref": "bilodty01",
+"age": 22,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract July 2, 2026."
+}
+],
+"CHI": [
+{
+"name": "Josh Giddey",
+"bref": "giddejo01",
+"age": 24,
+"pay": [
+25000000,
+25000000,
+25000000,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 75000000,
+"waived": false,
+"notes": "Notes Josh Giddey Signed 4-yr/$100M contract September 24, 2025."
+},
+{
+"name": "Nic Claxton",
+"bref": "claxtni01",
+"age": 27,
+"pay": [
+23147727,
+20943184,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 44090911,
+"waived": false,
+"notes": "Traded from BRK to CHI July 10, 2026. Signed 4-yr/$97M contract July 6, 2024."
+},
+{
+"name": "Norman Powell",
+"bref": "powelno01",
+"age": 33,
+"pay": [
+21500000,
+22575000,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 21500000,
+"waived": false,
+"notes": "2027-28 is a team option. Signed 2-yr/$44M contract July 10, 2026."
+},
+{
+"name": "Patrick Williams",
+"bref": "willipa01",
+"age": 25,
+"pay": [
+18000000,
+18000000,
+18000000,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+"player",
+null,
+null,
+null
+],
+"gtd": 36000000,
+"waived": false,
+"notes": "2028-29 is a player option. Signed 5-yr/$90M contract July 6, 2024."
+},
+{
+"name": "Isaac Okoro",
+"bref": "okorois01",
+"age": 25,
+"pay": [
+11814814,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 11814814,
+"waived": false,
+"notes": "Traded from CLE to CHI July 6, 2025. Signed 3-yr/$38M contract September 17, 2024."
+},
+{
+"name": "Caleb Wilson",
+"bref": "wilsoca01",
+"age": 20,
+"pay": [
+10683720,
+11217960,
+11752320,
+14866685,
+null,
+null
+],
+"opt": [
+null,
+null,
+"team",
+"team",
+null,
+null
+],
+"gtd": 21901680,
+"waived": false,
+"notes": "2028-29 and 2029-30 are team options. Signed 4-yr/$49M contract July 3, 2026."
+},
+{
+"name": "Buddy Hield",
+"bref": "hieldbu01",
+"age": 34,
+"pay": [
+9658536,
+10097560,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"player",
+null,
+null,
+null,
+null
+],
+"gtd": 9658536,
+"waived": false,
+"notes": "Traded from CHO to CHI September 27, 2026. Traded from ATL to CHO September 22, 2026. Traded from GSW to ATL February 5, 2026. 2027-28 is a player option. Traded from PHI to GSW July 6, 2024. Signed 4-yr/$38M contract July 6, 2024."
+},
+{
+"name": "Jalen Smith",
+"bref": "smithja04",
+"age": 26,
+"pay": [
+9428571,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 9428571,
+"waived": false,
+"notes": "Signed 3-yr/$27M contract July 8, 2024."
+},
+{
+"name": "Zach Collins",
+"bref": "colliza01",
+"age": 29,
+"pay": [
+8292683,
+8707317,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 17000000,
+"waived": false,
+"notes": "Signed 2-yr/$17M contract extension June 30, 2026."
+},
+{
+"name": "Tre Jones",
+"bref": "jonestr01",
+"age": 26,
+"pay": [
+8000000,
+8000000,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 8000000,
+"waived": false,
+"notes": "2027-28 is a team option. Signed 3-yr/$24M contract July 6, 2025."
+},
+{
+"name": "Matas Buzelis",
+"bref": "buzelma01",
+"age": 22,
+"pay": [
+5715360,
+7584283,
+null,
+null,
+null,
+null
+],
+"opt": [
+"team",
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 13299643,
+"waived": false,
+"notes": "Option exercised October 20, 2026. Option exercised October 2, 2025. 2026-27 and 2027-28 are team options. Signed rookie scale contract on July 2, 2024."
+},
+{
+"name": "Noa Essengue",
+"bref": "essenno01",
+"age": 20,
+"pay": [
+5701200,
+5972760,
+8230464,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+"team",
+null,
+null,
+null
+],
+"gtd": 11673960,
+"waived": false,
+"notes": "Option exercised October 20, 2026. 2027-28 and 2028-29 are team options. Signed rookie scale contract on July 4, 2025."
+},
+{
+"name": "Dailyn Swain",
+"bref": "swainda01",
+"age": 21,
+"pay": [
+4965480,
+5213760,
+5461920,
+8373124,
+null,
+null
+],
+"opt": [
+null,
+null,
+"team",
+"team",
+null,
+null
+],
+"gtd": 10179240,
+"waived": false,
+"notes": "2028-29 and 2029-30 are team options. Signed 4-yr/$24M contract July 3, 2026."
+},
+{
+"name": "Leonard Miller",
+"bref": "millele01",
+"age": 23,
+"pay": [
+2406205,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+"team",
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 2406205,
+"waived": false,
+"notes": "Team option exercised June 26, 2026. Traded from MIN to CHI February 5, 2026. 2025-26 and 2026-27 are not guaranteed. Signed 4-yr contract July 8, 2023."
+},
+{
+"name": "Jaylin Sellers",
+"bref": "selleja01",
+"age": 23,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract July 3, 2026."
+},
+{
+"name": "Jordan Hawkins",
+"bref": "hawkijo01",
+"age": 24,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract October 5, 2026."
+},
+{
+"name": "Tobe Awaka",
+"bref": "awakato01",
+"age": 22,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract July 3, 2026."
+},
+{
+"name": "Drew Peterson",
+"bref": "peterdr01",
+"age": 27,
+"pay": [
+204169,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 204169,
+"waived": true,
+"notes": "Waived December 24, 2026. 2027-28 is a team option. 2026-27 is not guaranteed. Signed 2-yr/$4.5M contract December 13, 2026."
+}
+],
+"CHA": [
+{
+"name": "Naz Reid",
+"bref": "reidna01",
+"age": 27,
+"pay": [
+23275862,
+25000000,
+26724138,
+28448276,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+"player",
+null,
+null
+],
+"gtd": 75000000,
+"waived": false,
+"notes": "Notes Naz Reid Traded from MIN to CHO July 10, 2026. 2029-30 is a player option. Signed 5-yr/$125M contract July 14, 2025."
+},
+{
+"name": "Coby White",
+"bref": "whiteco01",
+"age": 26,
+"pay": [
+22839506,
+24666667,
+26493827,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 74000000,
+"waived": false,
+"notes": "Signed 3-yr/$74M contract July 6, 2026."
+},
+{
+"name": "Grayson Allen",
+"bref": "allengr01",
+"age": 31,
+"pay": [
+18125000,
+19375000,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"player",
+null,
+null,
+null,
+null
+],
+"gtd": 18125000,
+"waived": false,
+"notes": "Traded from PHO to CHO July 13, 2026. 2027-28 is a player option. Signed 4-yr/$70M contract extension April 15, 2024."
+},
+{
+"name": "Brandon Miller",
+"bref": "millebr02",
+"age": 24,
+"pay": [
+15104626,
+36034483,
+38917241,
+41800000,
+44682759,
+47565517
+],
+"opt": [
+"team",
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 224104626,
+"waived": false,
+"notes": "Signed extension October 19, 2026. Option exercised October 31, 2025. Option exercised October 30, 2024. 2025-26 and 2026-27 are team options. Signed 4-yr/$49M rookie scale contract July 2, 2023."
+},
+{
+"name": "Dennis Schröder",
+"bref": "schrode01",
+"age": 33,
+"pay": [
+14809200,
+15514400,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 14809200,
+"waived": false,
+"notes": "Traded from CLE to CHO from August 20, 2026. Traded from SAC to CLE February 1, 2026. 2027-28 is partially guaranteed. Signed 3-yr/$44M contract July 7, 2025 with DET and immediately traded to SAC."
+},
+{
+"name": "Grant Williams",
+"bref": "willigr01",
+"age": 28,
+"pay": [
+14265750,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 14265750,
+"waived": false,
+"notes": "Traded from DAL to CHO February 8, 2024. Traded from BOS to DAL July 12, 2023. Signed 4-yr/$53M contract July 11, 2023."
+},
+{
+"name": "Royce O'Neale",
+"bref": "onealro01",
+"age": 33,
+"pay": [
+10875000,
+11625000,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 22500000,
+"waived": false,
+"notes": "Traded from PHO to CHO July 13, 2026. Signed 4-yr/$42M contract July 6, 2024."
+},
+{
+"name": "Kon Knueppel",
+"bref": "knuepko01",
+"age": 21,
+"pay": [
+10516560,
+11017560,
+13937214,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+"team",
+null,
+null,
+null
+],
+"gtd": 21534120,
+"waived": false,
+"notes": "Option exercised November 1, 2026. 2027-28 and 2028-29 are team options. Signed rookie scale contract on July 3, 2025."
+},
+{
+"name": "Tidjane Salaün",
+"bref": "salauti01",
+"age": 21,
+"pay": [
+8237880,
+10445633,
+null,
+null,
+null,
+null
+],
+"opt": [
+"team",
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 8237880,
+"waived": false,
+"notes": "Option exercised October 31, 2025. 2026-27 and 2027-28 are team options. Signed rookie scale contract on July 3, 2024."
+},
+{
+"name": "Hannes Steinbach",
+"bref": "steinha02",
+"age": 20,
+"pay": [
+5227200,
+5488560,
+5750160,
+8515987,
+null,
+null
+],
+"opt": [
+null,
+null,
+"team",
+"team",
+null,
+null
+],
+"gtd": 10715760,
+"waived": false,
+"notes": "2028-29 and 2029-30 are team options. Signed 4-yr/$25M contract July 6, 2026."
+},
+{
+"name": "Christian Anderson Jr.",
+"bref": "anderch02",
+"age": 20,
+"pay": [
+4257480,
+4470000,
+4683120,
+7202639,
+null,
+null
+],
+"opt": [
+null,
+null,
+"team",
+"team",
+null,
+null
+],
+"gtd": 8727480,
+"waived": false,
+"notes": "2028-29 and 2029-30 are team options. Signed 4-yr/$21M contract July 6, 2026."
+},
+{
+"name": "Liam McNeeley",
+"bref": "mcneeli01",
+"age": 21,
+"pay": [
+2902080,
+3040320,
+5487778,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+"team",
+null,
+null,
+null
+],
+"gtd": 5942400,
+"waived": false,
+"notes": "Option exercised November 1, 2026. 2027-28 and 2028-29 are team options. Signed rookie scale contract on July 3, 2025."
+},
+{
+"name": "Moussa Diabaté",
+"bref": "diabamo01",
+"age": 24,
+"pay": [
+2461462,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "2025-26 and 2026-27 are not guaranteed. Signed 3-yr/$5.5M contract February 8, 2025."
+},
+{
+"name": "Sion James",
+"bref": "jamessi01",
+"age": 24,
+"pay": [
+2411090,
+2525901,
+2735698,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+"team",
+null,
+null,
+null
+],
+"gtd": 2411090,
+"waived": false,
+"notes": "2028-29 is a team option. 2027-28 is not guaranteed. Signed 4-yr/$10M contract July 3, 2025."
+},
+{
+"name": "Ryan Kalkbrenner",
+"bref": "kalkbry01",
+"age": 24,
+"pay": [
+2411090,
+2525901,
+2735698,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+"team",
+null,
+null,
+null
+],
+"gtd": 2411090,
+"waived": false,
+"notes": "2028-29 is a team option. 2027-28 is not guaranteed. Signed 4-yr/$10M contract July 3, 2025."
+},
+{
+"name": "PJ Hall",
+"bref": "hallpj01",
+"age": 24,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract December 24, 2025."
+},
+{
+"name": "Kylan Boswell",
+"bref": "bosweky01",
+"age": 21,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract July 6, 2026."
+},
+{
+"name": "Michael Ajayi",
+"bref": "ajayimi01",
+"age": 23,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract July 6, 2026."
+},
+{
+"name": "Rob Dillingham",
+"bref": "dilliro01",
+"age": 21,
+"pay": [
+6889320,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+"team",
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 6889320,
+"waived": true,
+"notes": "Waived September 28, 2026. Traded from CHI to CHO September 27, 2026. Traded from MIN to CHI February 5, 2026. Option exercised October 17, 2025. 2026-27 and 2027-28 are team options. Signed rookie scale contract on July 8, 2024."
+},
+{
+"name": "Pat Connaughton",
+"bref": "connapa01",
+"age": 33,
+"pay": [
+3815861,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 3815861,
+"waived": true,
+"notes": "Waived October 16, 2026. Team option exercised June 29, 2026. Signed for remainder of season February 9, 2026."
+},
+{
+"name": "Ryan Nembhard",
+"bref": "nembhry01",
+"age": 23,
+"pay": [
+2150917,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 2150917,
+"waived": true,
+"notes": "Waived September 26, 2026. Traded from ATL to CHO September 22, 2026. Traded from DAL to ATL July 19, 2026. Team option exercised June 29, 2026. Signed 2-yr contract February 28, 2026."
+}
+],
+"CLE": [
+{
+"name": "Donovan Mitchell",
+"bref": "mitchdo01",
+"age": 30,
+"pay": [
+50105628,
+60911900,
+65784852,
+70657804,
+75530756,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+"player",
+null
+],
+"gtd": 247460184,
+"waived": false,
+"notes": "Notes Donovan Mitchell Option voided and extension signed July 8, 2026. 2027-28 is a player option. Signed 3-yr/$150M contract extension July 7, 2024."
+},
+{
+"name": "Evan Mobley",
+"bref": "mobleev01",
+"age": 25,
+"pay": [
+50105628,
+53817156,
+57528684,
+61240212,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 222691680,
+"waived": false,
+"notes": "Signed 5-yr/$224M contract extension July 22, 2024."
+},
+{
+"name": "James Harden",
+"bref": "hardeja01",
+"age": 37,
+"pay": [
+30647619,
+32180000,
+33712381,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+"player",
+null,
+null,
+null
+],
+"gtd": 62827619,
+"waived": false,
+"notes": "2028-29 is a player option. Signed 3-yr/$96.5M contract September 8, 2026."
+},
+{
+"name": "Jarrett Allen",
+"bref": "allenja01",
+"age": 28,
+"pay": [
+28000000,
+30240000,
+32480000,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 90720000,
+"waived": false,
+"notes": "Signed 3-yr/$91M contract extension August 2, 2024."
+},
+{
+"name": "Peyton Watson",
+"bref": "watsope01",
+"age": 24,
+"pay": [
+20465116,
+21488372,
+22511628,
+23534884,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+"player",
+null,
+null
+],
+"gtd": 64465116,
+"waived": false,
+"notes": "2029-30 is a player option. Traded from DEN to CLE August 20, 2026. Signed 4-yr/$88M contract August 20, 2026."
+},
+{
+"name": "Sam Merrill",
+"bref": "merrisa01",
+"age": 30,
+"pay": [
+9160715,
+9839285,
+10517856,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 29517856,
+"waived": false,
+"notes": "Signed 4-yr/$38M contract July 6, 2025."
+},
+{
+"name": "Jaylon Tyson",
+"bref": "tysonja01",
+"age": 24,
+"pay": [
+3658560,
+5641500,
+null,
+null,
+null,
+null
+],
+"opt": [
+"team",
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 9300060,
+"waived": false,
+"notes": "Option exercised October 20, 2026. Option exercised October 22, 2025. 2026-27 and 2027-28 are team options. Signed rookie scale contract on July 2, 2024."
+},
+{
+"name": "Thomas Bryant",
+"bref": "bryanth01",
+"age": 29,
+"pay": [
+2449421,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 2449421,
+"waived": false,
+"notes": "Signed 1-yr minimum contract July 7, 2026."
+},
+{
+"name": "Mario Hezonja",
+"bref": "hezonma01",
+"age": 31,
+"pay": [
+2449421,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 2449421,
+"waived": false,
+"notes": "Signed 1-yr minimum contract July 31, 2026."
+},
+{
+"name": "Nae'Qwan Tomlin",
+"bref": "tomlina01",
+"age": 26,
+"pay": [
+2411090,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 2411090,
+"waived": false,
+"notes": "Signed 2-yr contract February 11, 2026."
+},
+{
+"name": "Craig Porter Jr.",
+"bref": "portecr01",
+"age": 26,
+"pay": [
+2406205,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+"team",
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 2406205,
+"waived": false,
+"notes": "team option exercised June 22, 2026. Signed 4-yr/$8M contract February 14, 2024."
+},
+{
+"name": "Tyrese Proctor",
+"bref": "proctty01",
+"age": 22,
+"pay": [
+2150917,
+2525901,
+2735698,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+"team",
+null,
+null,
+null
+],
+"gtd": 2150917,
+"waived": false,
+"notes": "2028-29 is a team option. 2027-28 is partially guaranteed. Signed 4-yr/$8.7M contract July 1, 2025."
+},
+{
+"name": "Khalifa Diop",
+"bref": "diopkh01",
+"age": 24,
+"pay": [
+1357763,
+2294370,
+2694363,
+2918152,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+"team",
+null,
+null
+],
+"gtd": 1357763,
+"waived": false,
+"notes": "2029-30 is a team option. 2027-28 and 2028-29 are not guaranteed. Signed 4-yr/$9M contract September 2, 2026."
+},
+{
+"name": "Meleek Thomas",
+"bref": "thomame01",
+"age": 20,
+"pay": [
+1357763,
+2294370,
+2694363,
+2918152,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+"team",
+null,
+null
+],
+"gtd": 6346496,
+"waived": false,
+"notes": "2029-30 is a team option. Signed 4-yr/$9M contract July 1, 2026."
+},
+{
+"name": "Zack Austin",
+"bref": "austiza01",
+"age": 25,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract November 18, 2026."
+},
+{
+"name": "Ernest Udeh Jr.",
+"bref": "udehjer01",
+"age": 22,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract July 1, 2026."
+},
+{
+"name": "Norchad Omier",
+"bref": "omierno01",
+"age": 25,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract November 5, 2026."
+},
+{
+"name": "Cam Whitmore",
+"bref": "whitmca01",
+"age": 22,
+"pay": [
+1819437,
+1819437,
+1819437,
+null,
+null,
+null
+],
+"opt": [
+"team",
+"team",
+"team",
+null,
+null,
+null
+],
+"gtd": 5458311,
+"waived": true,
+"notes": "Waived August 28, 2026. Traded from WAS to CLE August 20, 2026. Option exercised October 29, 2025. Traded from HOU to WAS July 6, 2025. Option exercised October 30, 2024. 2025-26 and 2026-27 are team options. Signed 4-yr/$16M rookie scale contract July 3, 2023."
+},
+{
+"name": "Ricky Rubio",
+"bref": "rubiori01",
+"age": 36,
+"pay": [
+424672,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 424672,
+"waived": true,
+"notes": "Retired January 4, 2024. 2024-25 is partially guaranteed. Signed 3-yr/$18M contract July 7, 2022."
+},
+{
+"name": "Riley Minix",
+"bref": "minixri01",
+"age": 26,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": true,
+"notes": "Ended November 18, 2026. Signed two-way contract November 7, 2026."
+}
+],
+"DAL": [
+{
+"name": "Kyrie Irving",
+"bref": "irvinky01",
+"age": 34,
+"pay": [
+39491282,
+42416562,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"player",
+null,
+null,
+null,
+null
+],
+"gtd": 39491282,
+"waived": false,
+"notes": "Notes Kyrie Irving 2027-28 is a player option. Signed 3-yr/$119M contract July 6, 2025."
+},
+{
+"name": "P.J. Washington",
+"bref": "washipj01",
+"age": 28,
+"pay": [
+19813044,
+21398088,
+22983132,
+24568176,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 88762440,
+"waived": false,
+"notes": "Signed 4-yr/$89M contract extension September 10, 2025."
+},
+{
+"name": "Daniel Gafford",
+"bref": "gaffoda01",
+"age": 28,
+"pay": [
+17263584,
+18126763,
+18989942,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 54380289,
+"waived": false,
+"notes": "Signed 3-yr/$54M contract extension July 12, 2025."
+},
+{
+"name": "Santi Aldama",
+"bref": "aldamsa01",
+"age": 25,
+"pay": [
+17007043,
+17007043,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 17007043,
+"waived": false,
+"notes": "Traded from MEM to DAL July 8, 2026. 2027-28 is a team option. Signed 3-yr/$52.5M contract July 15, 2025."
+},
+{
+"name": "Cooper Flagg",
+"bref": "flaggco01",
+"age": 20,
+"pay": [
+14517480,
+15208680,
+19178146,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+"team",
+null,
+null,
+null
+],
+"gtd": 29726160,
+"waived": false,
+"notes": "Option exercised October 17, 2026. 2027-28 and 2028-29 are team options. Signed rookie scale contract on July 2, 2025."
+},
+{
+"name": "Zaccharie Risacher",
+"bref": "risacza01",
+"age": 21,
+"pay": [
+13826040,
+17434637,
+null,
+null,
+null,
+null
+],
+"opt": [
+"team",
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 31260677,
+"waived": false,
+"notes": "Option exercised October 28, 2026. Traded from ATL to DAL July 19, 2026. Option exercised October 30, 2025. 2026-27 and 2027-28 are team options. Signed rookie scale contract on July 6, 2024."
+},
+{
+"name": "Caleb Martin",
+"bref": "martica02",
+"age": 31,
+"pay": [
+10001493,
+9371351,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"player",
+null,
+null,
+null,
+null
+],
+"gtd": 10001493,
+"waived": false,
+"notes": "Traded from PHI to DAL February 4, 2025. 2027-28 is a player option. Signed 4-yr/$35M contract July 6, 2024."
+},
+{
+"name": "Naji Marshall",
+"bref": "marshna01",
+"age": 28,
+"pay": [
+9428571,
+18195600,
+17285820,
+16376040,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 61286031,
+"waived": false,
+"notes": "Signed extension August 2, 2026. Signed 3-yr/$27M contract July 6, 2024."
+},
+{
+"name": "Max Christie",
+"bref": "chrisma02",
+"age": 23,
+"pay": [
+8285714,
+8857143,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"player",
+null,
+null,
+null,
+null
+],
+"gtd": 8285714,
+"waived": false,
+"notes": "Traded from LAL to DAL February 2, 2025. 2027-28 is a player option. Signed 4-yr/$32M contract July 6, 2024."
+},
+{
+"name": "Dereck Lively II",
+"bref": "livelde01",
+"age": 22,
+"pay": [
+7239131,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+"team",
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 7239131,
+"waived": false,
+"notes": "Option exercised October 20, 2025. Option exercised October 23, 2024. 2025-26 and 2026-27 are team options. Signed rookie scale contract on July 8, 2023."
+},
+{
+"name": "Morez Johnson Jr.",
+"bref": "johnsmo01",
+"age": 20,
+"pay": [
+6754800,
+7093080,
+7430640,
+9466636,
+null,
+null
+],
+"opt": [
+null,
+null,
+"team",
+"team",
+null,
+null
+],
+"gtd": 13847880,
+"waived": false,
+"notes": "2028-29 and 2029-30 are team options. Signed 4-yr/$31M contract July 2, 2026."
+},
+{
+"name": "Marcus Sasser",
+"bref": "sassema01",
+"age": 26,
+"pay": [
+5198983,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+"team",
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 5198983,
+"waived": false,
+"notes": "Traded from DET to DAL July 8, 2026. Option exercised October 21, 2025. Option exercised October 21, 2024. 2025-26 and 2026-27 are team options. Signed 4-yr/$13M rookie scale contract July 5, 2023."
+},
+{
+"name": "Sergio de Larrea",
+"bref": "delarse01",
+"age": 21,
+"pay": [
+3182280,
+3341280,
+3500880,
+6305086,
+null,
+null
+],
+"opt": [
+null,
+null,
+"team",
+"team",
+null,
+null
+],
+"gtd": 6523560,
+"waived": false,
+"notes": "2028-29 and 2029-30 are team options. Signed 4-yr/$16M contract July 3, 2026."
+},
+{
+"name": "Tarik Biberovic",
+"bref": "biberta01",
+"age": 25,
+"pay": [
+3000000,
+3000000,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 3000000,
+"waived": false,
+"notes": "2027-28 is a team option. Signed 2-yr/$6M contract July 10, 2026."
+},
+{
+"name": "Moussa Cissé",
+"bref": "cissemo01",
+"age": 24,
+"pay": [
+2185116,
+2571895,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 2185116,
+"waived": false,
+"notes": "2026-27 is partially guaranteed and 2027-28 is not guaranteed. Signed 2-yr/$5M contract July 19, 2026."
+},
+{
+"name": "Tobi Lawal",
+"bref": "lawalto01",
+"age": 23,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract July 3, 2026."
+},
+{
+"name": "Jett Howard",
+"bref": "howarje01",
+"age": 23,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract July 20, 2026."
+},
+{
+"name": "Walter Clayton",
+"bref": "claytwa01",
+"age": 23,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract October 21, 2026."
+},
+{
+"name": "Klay Thompson",
+"bref": "thompkl01",
+"age": 36,
+"pay": [
+7660317,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 7660317,
+"waived": true,
+"notes": "Waived and agreed to buyout August 21, 2026. Traded from GSW to DAL July 6, 2024. Signed 3-yr/$50M contract July 6, 2024."
+},
+{
+"name": "JaVale McGee",
+"bref": "mcgeeja01",
+"age": 38,
+"pay": [
+2208856,
+2208856,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 4417712,
+"waived": true,
+"notes": "Waived and contract stretched August 29, 2023. Signed 3-yr/$17M contract July 9, 2022."
+},
+{
+"name": "Olivier-Maxence Prosper",
+"bref": "prospol01",
+"age": 24,
+"pay": [
+1002360,
+1002360,
+null,
+null,
+null,
+null
+],
+"opt": [
+"team",
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 2004720,
+"waived": true,
+"notes": "Waived August 29, 2025 and contract stretched. Option exercised October 23, 2024. 2025-26 and 2026-27 are team options. Signed 4-yr/$14M rookie scale contract July 16, 2023."
+}
+],
+"DEN": [
+{
+"name": "Nikola Jokić",
+"bref": "jokicni01",
+"age": 31,
+"pay": [
+59033114,
+62841702,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"player",
+null,
+null,
+null,
+null
+],
+"gtd": 59033114,
+"waived": false,
+"notes": "Notes Nikola Jokić 2027-28 is a player option. Signed 5-yr/$270M extension July 8, 2022."
+},
+{
+"name": "Jamal Murray",
+"bref": "murraja01",
+"age": 29,
+"pay": [
+50105628,
+53817156,
+57528684,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 161451468,
+"waived": false,
+"notes": "Signed 4-yr/$208M contract extension September 11, 2024."
+},
+{
+"name": "Cameron Johnson",
+"bref": "johnsca02",
+"age": 30,
+"pay": [
+23062500,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 23062500,
+"waived": false,
+"notes": "Traded from BRK to DEN July 8, 2025. Signed 4-yr/$108M contract July 6, 2023."
+},
+{
+"name": "Christian Braun",
+"bref": "braunch01",
+"age": 25,
+"pay": [
+21551726,
+23275863,
+25000000,
+26724137,
+28448274,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 125000000,
+"waived": false,
+"notes": "Signed 5-yr/$125M contract extension October 20, 2025."
+},
+{
+"name": "Rui Hachimura",
+"bref": "hachiru01",
+"age": 28,
+"pay": [
+14000000,
+14000000,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 14000000,
+"waived": false,
+"notes": "Traded from LAC to DEN December 17, 2026. 2027-28 is a team option. Signed 2-yr/$28M contract July 6, 2026."
+},
+{
+"name": "Derrick Jones Jr.",
+"bref": "jonesde02",
+"age": 29,
+"pay": [
+10476190,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 10476190,
+"waived": false,
+"notes": "Traded from LAC to DEN December 17, 2026. Signed 3-yr/$30M contract July 9, 2024."
+},
+{
+"name": "Spencer Jones",
+"bref": "jonessp01",
+"age": 25,
+"pay": [
+6000000,
+5750000,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 11750000,
+"waived": false,
+"notes": "Signed 2-yr/$12M contract July 31, 2026."
+},
+{
+"name": "Kris Dunn",
+"bref": "dunnkr01",
+"age": 32,
+"pay": [
+5684800,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 5684800,
+"waived": false,
+"notes": "Traded from LAC to DEN December 17, 2026. Traded from UTA to LAC July 18, 2024. Signed 3-yr/$17M contract July 18, 2024."
+},
+{
+"name": "Julian Strawther",
+"bref": "strawju01",
+"age": 24,
+"pay": [
+4826931,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+"team",
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 4826931,
+"waived": false,
+"notes": "Option exercised October 22, 2025. Option exercised October 9, 2024. 2025-26 and 2026-27 are team options. Signed 4-yr/$12.5M rookie scale contract July 6, 2023."
+},
+{
+"name": "DaRon Holmes",
+"bref": "holmeda01",
+"age": 24,
+"pay": [
+3372120,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+"team",
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 3372120,
+"waived": false,
+"notes": "Option declined November 2, 2026. Option exercised October 22, 2025. 2026-27 and 2027-28 are team options. Signed rookie scale contract on July 9, 2024."
+},
+{
+"name": "DeMar DeRozan",
+"bref": "derozde01",
+"age": 37,
+"pay": [
+2449421,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 2449421,
+"waived": false,
+"notes": "Signed 1-yr minimum contract September 8, 2026."
+},
+{
+"name": "Tyus Jones",
+"bref": "jonesty01",
+"age": 30,
+"pay": [
+2449421,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 2449421,
+"waived": false,
+"notes": "Signed 1-yr minimum contract July 14, 2026."
+},
+{
+"name": "Marvin Bagley III",
+"bref": "baglema01",
+"age": 27,
+"pay": [
+2449421,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 2449421,
+"waived": false,
+"notes": "Signed 1-yr minimum contract July 15, 2026."
+},
+{
+"name": "Alpha Diallo",
+"bref": "diallal01",
+"age": 29,
+"pay": [
+1357763,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed 1-yr minimum contract July 13, 2026."
+},
+{
+"name": "Trevon Brazile",
+"bref": "brazitr01",
+"age": 23,
+"pay": [
+1357763,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 1357763,
+"waived": false,
+"notes": "Signed 1-yr minimum contract July 10, 2026."
+},
+{
+"name": "Bryce Hopkins",
+"bref": "hopkibr01",
+"age": 24,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract August 26, 2026."
+},
+{
+"name": "Ryan Nembhard",
+"bref": "nembhry01",
+"age": 23,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract September 30, 2026."
+},
+{
+"name": "Cam Whitmore",
+"bref": "whitmca01",
+"age": 22,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract September 18, 2026."
+}
+],
+"DET": [
+{
+"name": "Cade Cunningham",
+"bref": "cunnica01",
+"age": 25,
+"pay": [
+50105628,
+53817156,
+57528684,
+61240212,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 222691680,
+"waived": false,
+"notes": "Notes Cade Cunningham Signed 5-yr/$224M contract extension July 10, 2024."
+},
+{
+"name": "Jalen Duren",
+"bref": "durenja01",
+"age": 23,
+"pay": [
+40160643,
+36947792,
+38955824,
+40963856,
+42971885,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 200000000,
+"waived": false,
+"notes": "Signed 5-yr/$200M contract October 2, 2026."
+},
+{
+"name": "John Collins",
+"bref": "collijo01",
+"age": 29,
+"pay": [
+17000000,
+17000000,
+17000000,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 17000000,
+"waived": false,
+"notes": "Traded from LAC to DET July 8, 2026. 2027-28 and 2028-29 are not guaranteed. Signed 3-yr/$51M contract July 7, 2026."
+},
+{
+"name": "Duncan Robinson",
+"bref": "robindu01",
+"age": 32,
+"pay": [
+15992957,
+15151222,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "2027-28 is not guaranteed. 2026-27 is partially guaranteed. Signed 3-yr/$48M contract July 7, 2025 with MIA and immediately traded to DET."
+},
+{
+"name": "Isaiah Joe",
+"bref": "joeis01",
+"age": 27,
+"pay": [
+11323006,
+11323006,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 11323006,
+"waived": false,
+"notes": "Traded from OKC to DET July 6, 2026. Signed 4-yr/$48M contract July 7, 2024."
+},
+{
+"name": "Ausar Thompson",
+"bref": "thompau01",
+"age": 23,
+"pay": [
+11117925,
+26724138,
+28862069,
+31000000,
+33137931,
+35275862
+],
+"opt": [
+"team",
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 166117925,
+"waived": false,
+"notes": "Signed extension September 22, 2026. Option exercised October 21, 2025. Option exercised October 21, 2024. 2025-26 and 2026-27 are team options. Signed 4-yr/$36M rookie scale contract July 2, 2023."
+},
+{
+"name": "Ron Holland",
+"bref": "hollaro01",
+"age": 21,
+"pay": [
+9069600,
+11491183,
+null,
+null,
+null,
+null
+],
+"opt": [
+"team",
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 20560783,
+"waived": false,
+"notes": "Option exercised October 19, 2026. Option exercised October 21, 2025. 2026-27 and 2027-28 are team options. Signed rookie scale contract on July 6, 2024."
+},
+{
+"name": "Kevin Huerter",
+"bref": "huertke01",
+"age": 28,
+"pay": [
+8333333,
+9000000,
+9666667,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 27000000,
+"waived": false,
+"notes": "Signed 3-yr/$27M contract July 9, 2026."
+},
+{
+"name": "Paul Reed",
+"bref": "reedpa01",
+"age": 27,
+"pay": [
+5602689,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed 2-yr/$11M contract July 7, 2025."
+},
+{
+"name": "Ebuka Okorie",
+"bref": "okorieb01",
+"age": 19,
+"pay": [
+4481280,
+4705440,
+4929360,
+7571497,
+null,
+null
+],
+"opt": [
+null,
+null,
+"team",
+"team",
+null,
+null
+],
+"gtd": 9186720,
+"waived": false,
+"notes": "2028-29 and 2029-30 are team options. Signed 4-yr/$22M contract July 6, 2026."
+},
+{
+"name": "Daniss Jenkins",
+"bref": "jenkida01",
+"age": 25,
+"pay": [
+4000000,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+"team",
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 4000000,
+"waived": false,
+"notes": "Option exercised June 29, 2026. 2026-27 is a team option. Signed for remainder of season February 8, 2026."
+},
+{
+"name": "Javonte Green",
+"bref": "greenja02",
+"age": 33,
+"pay": [
+3943679,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 3943679,
+"waived": false,
+"notes": "Signed 1-yr/$4M contract July 8, 2026."
+},
+{
+"name": "Taurean Prince",
+"bref": "princta02",
+"age": 32,
+"pay": [
+3815861,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+"player",
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 3815861,
+"waived": false,
+"notes": "Traded from MIL to DET July 8, 2026. Option exercised June 29, 2026. 2026-27 is a player option. Signed 2-yr/$7M contract July 8, 2025."
+},
+{
+"name": "Tolu Smith",
+"bref": "smithto05",
+"age": 26,
+"pay": [
+2411090,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 2411090,
+"waived": false,
+"notes": "Option exercised June 29, 2026. Signed 2-yr contract April 7, 2026."
+},
+{
+"name": "Chaz Lanier",
+"bref": "laniech01",
+"age": 25,
+"pay": [
+2150917,
+2525901,
+2735698,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+"team",
+null,
+null,
+null
+],
+"gtd": 2150917,
+"waived": false,
+"notes": "2028-29 is a team option. 2027-28 is not guaranteed. Signed 4-yr/$8.7M contract July 7, 2025."
+},
+{
+"name": "Elijah Harkless",
+"bref": "harklej01",
+"age": 26,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract July 8, 2026."
+},
+{
+"name": "Isaac Jones",
+"bref": "jonesis01",
+"age": 26,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract February 9, 2026."
+},
+{
+"name": "Ugonna Onyenso",
+"bref": "onyenug01",
+"age": 23,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract July 2, 2026."
+},
+{
+"name": "Gary Harris",
+"bref": "harriga01",
+"age": 32,
+"pay": [
+3815861,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+"player",
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 3815861,
+"waived": true,
+"notes": "Waived September 27, 2026. Traded from MIL to DET July 8, 2026. Option exercised June 20, 2026. 2026-27 is a player option. Signed 2-yr/$7.5M contract July 8, 2025."
+}
+],
+"GSW": [
+{
+"name": "Stephen Curry",
+"bref": "curryst01",
+"age": 38,
+"pay": [
+62587158,
+55700000,
+60156000,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+"player",
+null,
+null,
+null
+],
+"gtd": 118287158,
+"waived": false,
+"notes": "Notes Stephen Curry Signed extension September 25, 2026. Signed 1-yr/$63M contract extension August 29, 2024."
+},
+{
+"name": "Jimmy Butler",
+"bref": "butleji01",
+"age": 37,
+"pay": [
+56832773,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 56832773,
+"waived": false,
+"notes": "Traded from MIA to GSW February 6, 2025. Signed 2-yr/$113M contract extension February 6, 2025. 2025-26 is a player option. Signed 3-yr/$146M contract extension August 7, 2021."
+},
+{
+"name": "Draymond Green",
+"bref": "greendr01",
+"age": 36,
+"pay": [
+27678571,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 27678571,
+"waived": false,
+"notes": "Signed 1-yr/$28M contract July 29, 2026."
+},
+{
+"name": "Kristaps Porziņģis",
+"bref": "porzikr01",
+"age": 31,
+"pay": [
+19512195,
+20487805,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"player",
+null,
+null,
+null,
+null
+],
+"gtd": 19512195,
+"waived": false,
+"notes": "2027-28 is a player option. Signed 2-yr/$40M contract extension June 30, 2026."
+},
+{
+"name": "Moses Moody",
+"bref": "moodymo01",
+"age": 24,
+"pay": [
+12500000,
+13425925,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 25925925,
+"waived": false,
+"notes": "Signed 3-yr/$38M contract extension October 21, 2024."
+},
+{
+"name": "Al Horford",
+"bref": "horfoal01",
+"age": 40,
+"pay": [
+6822000,
+7163100,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 13985100,
+"waived": false,
+"notes": "Signed 2-yr/$14M contract July 6, 2026."
+},
+{
+"name": "Yaxel Lendeborg",
+"bref": "lendeya01",
+"age": 24,
+"pay": [
+6096240,
+6401280,
+6706200,
+8899128,
+null,
+null
+],
+"opt": [
+null,
+null,
+"team",
+"team",
+null,
+null
+],
+"gtd": 12497520,
+"waived": false,
+"notes": "2028-29 and 2029-30 are team options. Signed 4-yr/$28M contract July 1, 2026."
+},
+{
+"name": "Brandin Podziemski",
+"bref": "podzibr01",
+"age": 23,
+"pay": [
+5679459,
+18965517,
+20482759,
+22000000,
+23517241,
+25034483
+],
+"opt": [
+"team",
+null,
+null,
+null,
+null,
+"player"
+],
+"gtd": 90644976,
+"waived": false,
+"notes": "Signed extension October 10, 2026. Option exercised October 30, 2025. Option exercised October 30, 2024. 2025-26 and 2026-27 are team options. Signed 4-yr/$16M rookie scale contract July 3, 2023."
+},
+{
+"name": "De'Anthony Melton",
+"bref": "meltode01",
+"age": 28,
+"pay": [
+5477000,
+5750850,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"player",
+null,
+null,
+null,
+null
+],
+"gtd": 5477000,
+"waived": false,
+"notes": "2027-28 is a player option. Signed 2-yr/$11M contract July 31, 2026."
+},
+{
+"name": "Gui Santos",
+"bref": "santogu01",
+"age": 24,
+"pay": [
+4629630,
+5000000,
+5370370,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+"player",
+null,
+null,
+null
+],
+"gtd": 9629630,
+"waived": false,
+"notes": "2028-29 is a player option. Signed 3-yr/$15M contract extension February 28, 2026."
+},
+{
+"name": "Charles Bassey",
+"bref": "bassech01",
+"age": 26,
+"pay": [
+2449421,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 2449421,
+"waived": false,
+"notes": "Signed 1-yr minimum contract July 9, 2026."
+},
+{
+"name": "Georges Niang",
+"bref": "niangge01",
+"age": 33,
+"pay": [
+2449421,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed 1-yr minimum contract August 25, 2026."
+},
+{
+"name": "Gary Payton II",
+"bref": "paytoga02",
+"age": 34,
+"pay": [
+2449421,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 2449421,
+"waived": false,
+"notes": "Signed 1-yr minimum contract August 1, 2026."
+},
+{
+"name": "Brandon Williams",
+"bref": "willibr03",
+"age": 27,
+"pay": [
+2449421,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed 1-yr minimum contract August 26, 2026."
+},
+{
+"name": "Will Richard",
+"bref": "richawi02",
+"age": 24,
+"pay": [
+2150917,
+2525901,
+2735698,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+"team",
+null,
+null,
+null
+],
+"gtd": 2150917,
+"waived": false,
+"notes": "2027-28 is not guaranteed and 2028-29 is a team option. Signed 4-yr/$8.7M contract September 29, 2025."
+},
+{
+"name": "Malevy Leons",
+"bref": "leonsma01",
+"age": 27,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract December 8, 2025."
+},
+{
+"name": "Graham Ike",
+"bref": "ikegr01",
+"age": 24,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract September 21, 2026."
+},
+{
+"name": "LJ Cryer",
+"bref": "cryerlj01",
+"age": 25,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract December 2, 2025."
+}
+],
+"HOU": [
+{
+"name": "Kevin Durant",
+"bref": "duranke01",
+"age": 38,
+"pay": [
+43902439,
+46097561,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"player",
+null,
+null,
+null,
+null
+],
+"gtd": 43902439,
+"waived": false,
+"notes": "Notes Kevin Durant Signed 2-yr/$90M contract extension October 19, 2025."
+},
+{
+"name": "Alperen Şengün",
+"bref": "sengual01",
+"age": 24,
+"pay": [
+35642202,
+37339450,
+39036697,
+39036697,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+"player",
+null,
+null
+],
+"gtd": 112018349,
+"waived": false,
+"notes": "2029-30 is a player option. Signed 5-yr/$185M rookie scale contract extension October 21, 2024."
+},
+{
+"name": "Fred VanVleet",
+"bref": "vanvlfr01",
+"age": 32,
+"pay": [
+25000000,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+"player",
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 25000000,
+"waived": false,
+"notes": "Option exercised June 29, 2026. 2026-27 is a player option. Signed 2-yr/$50M contract July 6, 2025."
+},
+{
+"name": "Jabari Smith Jr.",
+"bref": "smithja05",
+"age": 23,
+"pay": [
+23643411,
+21751940,
+23643411,
+25534883,
+27426355,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 122000000,
+"waived": false,
+"notes": "Signed 5-yr/$122M contract extension July 6, 2025."
+},
+{
+"name": "Tari Eason",
+"bref": "easonta01",
+"age": 25,
+"pay": [
+14051724,
+15175862,
+16300000,
+17424138,
+18548276,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+"player",
+null
+],
+"gtd": 62951724,
+"waived": false,
+"notes": "2030-31 is a player option. Signed 5-yr/$81.5M contract July 9, 2026."
+},
+{
+"name": "Steven Adams",
+"bref": "adamsst01",
+"age": 33,
+"pay": [
+13000000,
+11869566,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 24869566,
+"waived": false,
+"notes": "Signed 3-yr/$39M contract extension June 14, 2025."
+},
+{
+"name": "Amen Thompson",
+"bref": "thompam01",
+"age": 23,
+"pay": [
+12258609,
+35862069,
+38731034,
+41600000,
+44468966,
+47337931
+],
+"opt": [
+"team",
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 220258609,
+"waived": false,
+"notes": "Signed extension September 3, 2026. Option exercised October 30, 2025. Option exercised October 30, 2024. 2025-26 and 2026-27 are team options. Signed 4-yr/$40M rookie scale contract July 3, 2023."
+},
+{
+"name": "Reed Sheppard",
+"bref": "sheppre01",
+"age": 22,
+"pay": [
+11108880,
+14041625,
+null,
+null,
+null,
+null
+],
+"opt": [
+"team",
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 25150505,
+"waived": false,
+"notes": "Option exercised October 30, 2026. Option exercised October 30, 2025. 2026-27 and 2027-28 are team options. Signed rookie scale contract on July 2, 2024."
+},
+{
+"name": "Clint Capela",
+"bref": "capelca01",
+"age": 32,
+"pay": [
+7035000,
+7370000,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 14405000,
+"waived": false,
+"notes": "Signed 3-yr/$21M contract July 6, 2025 with ATL and immediately traded to HOU."
+},
+{
+"name": "Marcus Smart",
+"bref": "smartma01",
+"age": 32,
+"pay": [
+6064000,
+6367200,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"player",
+null,
+null,
+null,
+null
+],
+"gtd": 6064000,
+"waived": false,
+"notes": "2027-28 is a player option. Signed 2-yr/$12M contract July 10, 2026."
+},
+{
+"name": "Isaiah Crawford",
+"bref": "crawfis01",
+"age": 25,
+"pay": [
+2449421,
+2664401,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 5113822,
+"waived": false,
+"notes": "Signed 2-yr/$5M contract July 22, 2026."
+},
+{
+"name": "Bogdan Bogdanović",
+"bref": "bogdabo01",
+"age": 34,
+"pay": [
+2449421,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 2449421,
+"waived": false,
+"notes": "Signed 1-yr minimum contract July 8, 2026."
+},
+{
+"name": "Jae'Sean Tate",
+"bref": "tateja01",
+"age": 31,
+"pay": [
+2449421,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 2449421,
+"waived": false,
+"notes": "Signed 1-yr minimum contract July 23, 2026."
+},
+{
+"name": "Bruce Thornton",
+"bref": "thornbr01",
+"age": 23,
+"pay": [
+1357763,
+2294370,
+2694363,
+2918152,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+"team",
+null,
+null
+],
+"gtd": 1357763,
+"waived": false,
+"notes": "2029-30 is a team option. 2027-28 and 2028-29 are not guaranteed. Signed 4-yr/$9M contract July 7, 2026."
+},
+{
+"name": "Quadir Copeland",
+"bref": "copelqu01",
+"age": 23,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract July 7, 2026."
+},
+{
+"name": "Julian Phillips",
+"bref": "phillju01",
+"age": 23,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract October 19, 2026."
+},
+{
+"name": "Oscar Tshiebwe",
+"bref": "tshieos01",
+"age": 27,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract October 19, 2026."
+}
+],
+"IND": [
+{
+"name": "Tyrese Haliburton",
+"bref": "halibty01",
+"age": 26,
+"pay": [
+48924624,
+52298736,
+55672848,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 156896208,
+"waived": false,
+"notes": "Notes Tyrese Haliburton Signed 5-yr/$206M contract extension July 6, 2023."
+},
+{
+"name": "Pascal Siakam",
+"bref": "siakapa01",
+"age": 32,
+"pay": [
+48924624,
+52298736,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 101223360,
+"waived": false,
+"notes": "Signed 4-yr/$189M contract July 6, 2024."
+},
+{
+"name": "Ivica Zubac",
+"bref": "zubaciv01",
+"age": 29,
+"pay": [
+20342140,
+21790300,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 42132440,
+"waived": false,
+"notes": "Traded from LAC to IND February 5, 2026. Signed 3-yr/$59M contract extension September 3, 2024."
+},
+{
+"name": "Andrew Nembhard",
+"bref": "nembhan01",
+"age": 26,
+"pay": [
+19550160,
+20998320,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 40548480,
+"waived": false,
+"notes": "Signed 3-year/$59M contract extension July 26, 2024."
+},
+{
+"name": "Obi Toppin",
+"bref": "toppiob01",
+"age": 28,
+"pay": [
+15000000,
+16025000,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 31025000,
+"waived": false,
+"notes": "Signed 4-yr/$58M contract July 6, 2024."
+},
+{
+"name": "T.J. McConnell",
+"bref": "mccontj01",
+"age": 34,
+"pay": [
+11000000,
+11800000,
+11800000,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+"team",
+null,
+null,
+null
+],
+"gtd": 22800000,
+"waived": false,
+"notes": "2028-29 is a team option. Signed 4-yr/$45M contract extension September 3, 2024."
+},
+{
+"name": "Aaron Nesmith",
+"bref": "nesmiaa01",
+"age": 27,
+"pay": [
+11000000,
+19418000,
+20971440,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 51389440,
+"waived": false,
+"notes": "Signed extension October 20, 2025. Signed 3-yr/$33M extension contract October 23, 2023."
+},
+{
+"name": "Jarace Walker",
+"bref": "walkeja02",
+"age": 23,
+"pay": [
+8478542,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+"team",
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 8478542,
+"waived": false,
+"notes": "Option exercised October 21, 2025. Option exercised October 18, 2024. 2025-26 and 2026-27 are team options. Signed 4-yr/$28M rookie scale contract July 1, 2023."
+},
+{
+"name": "Kelly Oubre Jr.",
+"bref": "oubreke01",
+"age": 31,
+"pay": [
+8050000,
+8450000,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 16500000,
+"waived": false,
+"notes": "Signed 2-yr/$16.5M contract July 7, 2026."
+},
+{
+"name": "Ben Sheppard",
+"bref": "sheppbe01",
+"age": 25,
+"pay": [
+5031669,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+"team",
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 5031669,
+"waived": false,
+"notes": "Option exercised October 21, 2025. Option exercised October 18, 2024. 2025-26 and 2026-27 are team options. Signed 4-yr/$13M rookie scale contract July 1, 2023."
+},
+{
+"name": "Jay Huff",
+"bref": "huffja01",
+"age": 28,
+"pay": [
+2667944,
+3005085,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Traded from MEM to IND July 6, 2025. Signed 4-yr/$10M contract October 28, 2024."
+},
+{
+"name": "Larry Nance Jr.",
+"bref": "nancela02",
+"age": 33,
+"pay": [
+2449421,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 2449421,
+"waived": false,
+"notes": "Signed 1-yr minimum contract July 9, 2026."
+},
+{
+"name": "Johnny Furphy",
+"bref": "furphjo01",
+"age": 22,
+"pay": [
+2296271,
+2486995,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 2296271,
+"waived": false,
+"notes": "2027-28 is a team option. Signed 4-yr/$8.6M contract July 6, 2024."
+},
+{
+"name": "Blake Wesley",
+"bref": "weslebl01",
+"age": 23,
+"pay": [
+1604793,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed 1-yr non-guaranteed contract December 20, 2026."
+},
+{
+"name": "Kobe Brown",
+"bref": "brownko01",
+"age": 26,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract July 9, 2026."
+},
+{
+"name": "Jalen Slawson",
+"bref": "slawsja01",
+"age": 27,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract July 22, 2026."
+},
+{
+"name": "Braden Smith",
+"bref": "smithbr01",
+"age": 23,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract August 17, 2026."
+},
+{
+"name": "Quenton Jackson",
+"bref": "jacksqu01",
+"age": 28,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed 3-yr contract February 28, 2026."
+}
+],
+"LAC": [
+{
+"name": "Darius Garland",
+"bref": "garlada01",
+"age": 26,
+"pay": [
+42166510,
+44886930,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 87053440,
+"waived": false,
+"notes": "Notes Darius Garland Traded from CLE to LAC February 4, 2026. Signed 5-yr/$193M contract extension July 8, 2022."
+},
+{
+"name": "Brandon Ingram",
+"bref": "ingrabr01",
+"age": 29,
+"pay": [
+40000000,
+41904762,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"player",
+null,
+null,
+null,
+null
+],
+"gtd": 40000000,
+"waived": false,
+"notes": "Traded from TOR to LAC September 14, 2026. 2027-28 is a player option. Signed 3-yr/$120M contract extension February 12, 2025."
+},
+{
+"name": "Aaron Gordon",
+"bref": "gordoaa01",
+"age": 31,
+"pay": [
+33658037,
+36350680,
+39043323,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+"player",
+null,
+null,
+null
+],
+"gtd": 70008717,
+"waived": false,
+"notes": "Traded from DEN to LAC December 17, 2026. 2028-29 is a player option. Signed 3-yr/$104M contract extension October 21, 2024."
+},
+{
+"name": "Max Strus",
+"bref": "strusma01",
+"age": 30,
+"pay": [
+16660836,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 16660836,
+"waived": false,
+"notes": "Traded from CLE to LAC August 20, 2026. Traded from MIA to CLE July 6, 2023. Signed 4-yr/$63M sign and trade contract July 6, 2023."
+},
+{
+"name": "Keaton Wagler",
+"bref": "wagleke01",
+"age": 19,
+"pay": [
+9674760,
+10158240,
+10641960,
+13483364,
+null,
+null
+],
+"opt": [
+null,
+null,
+"team",
+"team",
+null,
+null
+],
+"gtd": 19833000,
+"waived": false,
+"notes": "2028-29 and 2029-30 are team options. Signed 4-yr/$44M contract July 3, 2026."
+},
+{
+"name": "Brook Lopez",
+"bref": "lopezbr01",
+"age": 38,
+"pay": [
+9187500,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+"team",
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 9187500,
+"waived": false,
+"notes": "Option exercised June 29, 2026. 2026-27 is a team option. Signed 2-yr/$18M contract July 6, 2025."
+},
+{
+"name": "Zeke Nnaji",
+"bref": "nnajize01",
+"age": 25,
+"pay": [
+7466667,
+7466667,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"player",
+null,
+null,
+null,
+null
+],
+"gtd": 7466667,
+"waived": false,
+"notes": "Traded from DEN to LAC December 17, 2026. 2027-28 is a player option. Signed 4-yr/$32M contract extension October 23, 2023."
+},
+{
+"name": "Gradey Dick",
+"bref": "dickgr01",
+"age": 23,
+"pay": [
+7131511,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+"team",
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 7131511,
+"waived": false,
+"notes": "Traded from TOR to LAC September 14, 2026. Option exercised October 21, 2025. Option exercised October 29, 2024. 2025-26 and 2026-27 are team options. Signed 4-yr/$21M rookie scale contract July 2, 2023."
+},
+{
+"name": "Isaiah Jackson",
+"bref": "jacksis01",
+"age": 24,
+"pay": [
+7000000,
+6400000,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 13400000,
+"waived": false,
+"notes": "Traded from IND to LAC February 5, 2026. Signed 3-yr/$21M contract July 11, 2025."
+},
+{
+"name": "Bradley Beal",
+"bref": "bealbr01",
+"age": 33,
+"pay": [
+6424800,
+6746040,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"player",
+null,
+null,
+null,
+null
+],
+"gtd": 6424800,
+"waived": false,
+"notes": "2027-28 is a player option. Signed 2-yr/$13M contract August 13, 2026."
+},
+{
+"name": "Nicolas Batum",
+"bref": "batumni01",
+"age": 38,
+"pay": [
+5881680,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+"team",
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "2026-27 is a team option. Signed 2-yr/$11.7M contract July 6, 2025."
+},
+{
+"name": "Jordan Miller",
+"bref": "millejo02",
+"age": 26,
+"pay": [
+5300000,
+5000000,
+5000000,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+"team",
+null,
+null,
+null
+],
+"gtd": 5300000,
+"waived": false,
+"notes": "2028-29 is a team option. 2027-28 is not guaranteed. Signed 3-yr/$15M contract July 9, 2026."
+},
+{
+"name": "Yanic Konan Niederhäuser",
+"bref": "konanya01",
+"age": 23,
+"pay": [
+2880960,
+3018480,
+5448356,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+"team",
+null,
+null,
+null
+],
+"gtd": 5899440,
+"waived": false,
+"notes": "Option exercised October 29, 2026. 2027-28 and 2028-29 are team options. Signed rookie scale contract on July 7, 2025."
+},
+{
+"name": "Kobe Sanders",
+"bref": "sandeko01",
+"age": 24,
+"pay": [
+2622139,
+2753246,
+2884353,
+3019474,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+"team",
+null,
+null
+],
+"gtd": 5375385,
+"waived": false,
+"notes": "2029-30 is a team option. 2028-29 is not guaranteed. Signed 4-yr/$11M contract July 7, 2026."
+},
+{
+"name": "Baba Miller",
+"bref": "milleba01",
+"age": 22,
+"pay": [
+1705630,
+2294370,
+2694363,
+2918152,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+"team",
+null,
+null
+],
+"gtd": 4000000,
+"waived": false,
+"notes": "2029-30 is a team option. 2028-29 is not guaranteed. Signed 4-yr/$9.6M contract July 9, 2026."
+},
+{
+"name": "Nick Martinelli",
+"bref": "martini01",
+"age": 22,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract July 5, 2026."
+},
+{
+"name": "Cam Christie",
+"bref": "chrisca02",
+"age": 21,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract October 17, 2026."
+},
+{
+"name": "Jalen Pickett",
+"bref": "pickeja02",
+"age": 27,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract August 12, 2026."
+},
+{
+"name": "Johni Broome",
+"bref": "broomjo01",
+"age": 24,
+"pay": [
+2150917,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 2150917,
+"waived": true,
+"notes": "Waived September 24, 2026. Traded from PHI to LAC July 28, 2026. 2028-29 is a team option. 2027-28 is not guaranteed. Signed 4-yr/$8.7M contract July 1, 2025."
+},
+{
+"name": "Blake Wesley",
+"bref": "weslebl01",
+"age": 23,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": true,
+"notes": "Ended November 8, 2026. Signed 10-day contract October 29, 2026."
+}
+],
+"LAL": [
+{
+"name": "Luka Dončić",
+"bref": "doncilu01",
+"age": 27,
+"pay": [
+49800000,
+53784000,
+57768000,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+"player",
+null,
+null,
+null
+],
+"gtd": 103584000,
+"waived": false,
+"notes": "Notes Luka Dončić 2028-29 is a player option. Signed 3-yr/$161M contract extension August 2, 2025."
+},
+{
+"name": "Austin Reaves",
+"bref": "reaveau01",
+"age": 28,
+"pay": [
+41240250,
+44539470,
+47838690,
+51137910,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+"player",
+null,
+null
+],
+"gtd": 133618410,
+"waived": false,
+"notes": "2029-30 is a player option. Signed 4-yr/$185M contract July 12, 2026."
+},
+{
+"name": "Walker Kessler",
+"bref": "kesslwa01",
+"age": 25,
+"pay": [
+30232558,
+31744186,
+33255814,
+34767442,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+"player",
+null,
+null
+],
+"gtd": 95232558,
+"waived": false,
+"notes": "2029-30 is a player option. Traded from UTA to LAL July 8, 2026. Signed 4-yr/$130M contract July 8, 2026."
+},
+{
+"name": "Quentin Grimes",
+"bref": "grimequ01",
+"age": 26,
+"pay": [
+13953489,
+14651163,
+15348837,
+16046511,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+"player",
+null,
+null
+],
+"gtd": 43953489,
+"waived": false,
+"notes": "2029-30 is a player option. Signed 4-yr/$60M contract July 7, 2026."
+},
+{
+"name": "Sandro Mamukelashvili",
+"bref": "mamuksa01",
+"age": 27,
+"pay": [
+13000000,
+12350000,
+13000000,
+13650000,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+"player",
+null,
+null
+],
+"gtd": 38350000,
+"waived": false,
+"notes": "2029-30 is a player option. Signed 4-yr/$52M contract July 7, 2026."
+},
+{
+"name": "Jarred Vanderbilt",
+"bref": "vandeja01",
+"age": 27,
+"pay": [
+12428571,
+13285714,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"player",
+null,
+null,
+null,
+null
+],
+"gtd": 12428571,
+"waived": false,
+"notes": "2027-28 is a player option. Signed 4-yr/$48M contract extension September 18, 2023."
+},
+{
+"name": "Collin Sexton",
+"bref": "sextoco01",
+"age": 27,
+"pay": [
+9366000,
+9834300,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 19200300,
+"waived": false,
+"notes": "Signed 2-yr/$19M contract July 11, 2026."
+},
+{
+"name": "Jaden Hardy",
+"bref": "hardyja02",
+"age": 24,
+"pay": [
+6000000,
+6000000,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 6000000,
+"waived": false,
+"notes": "Traded from WAS to LAL July 7, 2026. Traded from DAL to WAS February 5, 2026. 2027-28 is a team option. Signed 3-yr/$18M contract extension October 22, 2024."
+},
+{
+"name": "Jake LaRavia",
+"bref": "laravja01",
+"age": 25,
+"pay": [
+6000000,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 6000000,
+"waived": false,
+"notes": "Signed 2-yr/$12M contract July 6, 2025."
+},
+{
+"name": "Cameron Carr",
+"bref": "carrca01",
+"age": 22,
+"pay": [
+3315360,
+3481080,
+3646800,
+6378253,
+null,
+null
+],
+"opt": [
+null,
+null,
+"team",
+"team",
+null,
+null
+],
+"gtd": 6796440,
+"waived": false,
+"notes": "2028-29 and 2029-30 are team options. Signed 4-yr/$17M contract July 2, 2026."
+},
+{
+"name": "Kevon Looney",
+"bref": "looneke01",
+"age": 30,
+"pay": [
+2449421,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 2449421,
+"waived": false,
+"notes": "SIgned 1-yr minimum contract July 12, 2026."
+},
+{
+"name": "Ziaire Williams",
+"bref": "willizi02",
+"age": 25,
+"pay": [
+2449421,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 2449421,
+"waived": false,
+"notes": "Signed 1-yr minimum contract July 19, 2026."
+},
+{
+"name": "Matisse Thybulle",
+"bref": "thybuma01",
+"age": 29,
+"pay": [
+2449421,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 2449421,
+"waived": false,
+"notes": "Signed 1-yr minimum contract July 27, 2026."
+},
+{
+"name": "Bronny James",
+"bref": "jamesbr02",
+"age": 22,
+"pay": [
+2296271,
+2486995,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "2027-28 is a team option. Signed 4-yr/$7.9M contract July 2, 2024."
+},
+{
+"name": "Adou Thiero",
+"bref": "thierad01",
+"age": 22,
+"pay": [
+2150917,
+2525901,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 2150917,
+"waived": false,
+"notes": "2027-28 is a team option. Signed 3-yr/$6M contract July 7, 2025."
+},
+{
+"name": "Chris Mañon",
+"bref": "manonch01",
+"age": 25,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract July 3, 2026."
+},
+{
+"name": "Nick Smith Jr.",
+"bref": "smithni01",
+"age": 22,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed 2-yr contract April 12, 2026."
+},
+{
+"name": "Arthur Kaluma",
+"bref": "kalumar01",
+"age": 24,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract July 21, 2026."
+},
+{
+"name": "Carson Cooper",
+"bref": "coopeca02",
+"age": 22,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract November 10, 2026."
+},
+{
+"name": "Dalton Knecht",
+"bref": "knechda01",
+"age": 25,
+"pay": [
+4201080,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+"team",
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 4201080,
+"waived": true,
+"notes": "Waived October 19, 2026. Option exercised October 20, 2025. 2026-27 and 2027-28 are team options. Signed rookie scale contract on July 2, 2024."
+},
+{
+"name": "Lawson Lovering",
+"bref": "loverla01",
+"age": 23,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": true,
+"notes": "Ended November 10, 2026. Signed two-way contract October 28, 2026."
+}
+],
+"MEM": [
+{
+"name": "Jerami Grant",
+"bref": "grantje01",
+"age": 32,
+"pay": [
+34206898,
+36413790,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"player",
+null,
+null,
+null,
+null
+],
+"gtd": 34206898,
+"waived": false,
+"notes": "Notes Jerami Grant Traded from POR to MEM June 29, 2026. 2027-28 is a player option. Signed 5-yr/$160M contract July 9, 2023."
+},
+{
+"name": "Isaiah Stewart",
+"bref": "stewais01",
+"age": 25,
+"pay": [
+15000000,
+15000000,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 15000000,
+"waived": false,
+"notes": "Traded from DET to MEM July 8, 2026. 2027-28 is a team option. Signed 4-yr/$60M contract extension July 11, 2023."
+},
+{
+"name": "Cameron Boozer",
+"bref": "boozeca02",
+"age": 19,
+"pay": [
+11849760,
+12441840,
+13034880,
+16476089,
+null,
+null
+],
+"opt": [
+null,
+null,
+"team",
+"team",
+null,
+null
+],
+"gtd": 24291600,
+"waived": false,
+"notes": "2028-29 and 2029-30 are team options. Signed 4-yr/$54M contract July 14, 2026."
+},
+{
+"name": "Ty Jerome",
+"bref": "jeromty01",
+"age": 29,
+"pay": [
+9220050,
+9659100,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"player",
+null,
+null,
+null,
+null
+],
+"gtd": 9220050,
+"waived": false,
+"notes": "2027-28 is a player option. Signed 3-yr/$27.7M contract July 14, 2025."
+},
+{
+"name": "Quinten Post",
+"bref": "postqu01",
+"age": 26,
+"pay": [
+8285714,
+8700000,
+9114286,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 8285714,
+"waived": false,
+"notes": "2027-28 and 2028-29 are not guaranteed. Signed 3-yr/$26M contract July 8, 2026."
+},
+{
+"name": "Taylor Hendricks",
+"bref": "hendrta01",
+"age": 23,
+"pay": [
+7805900,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+"team",
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 7805900,
+"waived": false,
+"notes": "Traded from UTA to MEM February 3, 2026. Option exercised October 30, 2025. Option exercised October 21, 2024. 2025-26 and 2026-27 are team options. Signed 4-yr/$25M rookie scale contract July 2, 2023."
+},
+{
+"name": "Zach Edey",
+"bref": "edeyza01",
+"age": 24,
+"pay": [
+6332760,
+8067937,
+null,
+null,
+null,
+null
+],
+"opt": [
+"team",
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 14400697,
+"waived": false,
+"notes": "Option exercised October 20, 2026. Option exercised October 21, 2025. 2026-27 and 2027-28 are team options. Signed rookie scale contract on July 6, 2024."
+},
+{
+"name": "Cedric Coward",
+"bref": "cowarce01",
+"age": 23,
+"pay": [
+6001080,
+6286920,
+8342743,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+"team",
+null,
+null,
+null
+],
+"gtd": 12288000,
+"waived": false,
+"notes": "Option exercised October 20, 2026. 2027-28 and 2028-29 are team options. Signed rookie scale contract on July 7, 2025."
+},
+{
+"name": "Kris Murray",
+"bref": "murrakr01",
+"age": 26,
+"pay": [
+5315004,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+"team",
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 5315004,
+"waived": false,
+"notes": "Traded from POR to MEM June 29, 2026. Option exercised October 21, 2025. Option exercised October 19, 2024. 2025-26 and 2026-27 are team options. Signed 4-yr/$14M rookie scale contract July 1, 2023."
+},
+{
+"name": "Karim López",
+"bref": "lopezka01",
+"age": 19,
+"pay": [
+3746760,
+3934320,
+4121760,
+6565964,
+null,
+null
+],
+"opt": [
+null,
+null,
+"team",
+"team",
+null,
+null
+],
+"gtd": 7681080,
+"waived": false,
+"notes": "2028-29 and 2029-30 are team options. Signed 4-yr/$18M contract July 29, 2026."
+},
+{
+"name": "Olivier-Maxence Prosper",
+"bref": "prospol01",
+"age": 24,
+"pay": [
+2497812,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 2497812,
+"waived": false,
+"notes": "Team option exercised June 29, 2026. Signed 2-yr contract March 4, 2026."
+},
+{
+"name": "Scotty Pippen Jr.",
+"bref": "pippesc02",
+"age": 26,
+"pay": [
+2461462,
+2789215,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed 4-yr/$10M contract October 16, 2024."
+},
+{
+"name": "Cam Spencer",
+"bref": "spencca01",
+"age": 26,
+"pay": [
+2411090,
+2616754,
+2830685,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+"team",
+null,
+null,
+null
+],
+"gtd": 5027844,
+"waived": false,
+"notes": "2028-29 is a team option. Signed 4-yr/$10.5M contract July 14, 2025."
+},
+{
+"name": "GG Jackson II",
+"bref": "jacksgg01",
+"age": 22,
+"pay": [
+2406205,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+"team",
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 2406205,
+"waived": false,
+"notes": "Option exercised June 29, 2026. 2026-27 is a team option. Signed 4-yr/$8.5M contract February 9, 2024."
+},
+{
+"name": "Jaylen Wells",
+"bref": "wellsja01",
+"age": 23,
+"pay": [
+2296271,
+2486995,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "2027-28 is a team option. 2026-27 is partially guaranteed. Signed 4-yr/$7.9M contract July 6, 2024."
+},
+{
+"name": "Jahmai Mashack",
+"bref": "mashaja01",
+"age": 24,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract November 16, 2025."
+},
+{
+"name": "Richie Saunders",
+"bref": "saundri01",
+"age": 25,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract November 7, 2026."
+},
+{
+"name": "Javon Small",
+"bref": "smallja01",
+"age": 24,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract July 10, 2025."
+},
+{
+"name": "Kentavious Caldwell-Pope",
+"bref": "caldwke01",
+"age": 33,
+"pay": [
+17744971,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+"player",
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 17744971,
+"waived": true,
+"notes": "Waived July 25, 2026. Exercised player option June 19, 2026. Traded from ORL to MEM June 15, 2025. 2026-27 is a player option. Signed 3-yr/$66M contract July 6, 2024."
+},
+{
+"name": "Jordan Hawkins",
+"bref": "hawkijo01",
+"age": 24,
+"pay": [
+7021895,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+"team",
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 7021895,
+"waived": true,
+"notes": "Waived October 2, 2026. Traded from NOP to MEM September 8, 2026. Option exercised October 17, 2025. Option exercised October 4, 2024. 2025-26 and 2026-27 are team options. Signed 4-yr/$21M rookie scale contract July 3, 2023."
+},
+{
+"name": "D'Angelo Russell",
+"bref": "russeda01",
+"age": 30,
+"pay": [
+5969250,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+"player",
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 5969250,
+"waived": true,
+"notes": "Waived September 25, 2026. Traded from WAS to MEM July 8, 2026. Exercised player option June 19, 2026. Traded from DAL to WAS February 5, 2026. 2026-27 is a player option. Signed 2-yr/$11.7M contract July 6, 2025."
+},
+{
+"name": "Walter Clayton",
+"bref": "claytwa01",
+"age": 23,
+"pay": [
+4190520,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 4190520,
+"waived": true,
+"notes": "Waived October 19, 2026. Traded from UTA to MEM February 3, 2026. 2027-28 and 2028-29 are team options. Signed rookie scale contract on July 2, 2025."
+},
+{
+"name": "Cole Anthony",
+"bref": "anthoco01",
+"age": 26,
+"pay": [
+3700000,
+3700000,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 7400000,
+"waived": true,
+"notes": "Waived July 12, 2025. Traded from ORL to MEM June 15, 2025. 2026-27 is a team option. Signed 3-yr/$39M contract extension October 23, 2023."
+},
+{
+"name": "Micah Peavy",
+"bref": "peavymi01",
+"age": 25,
+"pay": [
+2150917,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 2150917,
+"waived": true,
+"notes": "Waived October 19, 2026. Traded from NOP to MEM September 8, 2026. 2028-29 is a team option. 2027-28 is not guaranteed. Signed 4-yr/$8.7M contract July 7, 2025."
+},
+{
+"name": "Mamadi Diakite",
+"bref": "diakima01",
+"age": 29,
+"pay": [
+464050,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 464050,
+"waived": true,
+"notes": "Waived August 27, 2024. Traded from BRK to MEM July 19, 2024. Traded from NYK to BRK July 6, 2024. Signed for remainder of season March 25, 2024."
+},
+{
+"name": "Lawson Lovering",
+"bref": "loverla01",
+"age": 23,
+"pay": [
+125581,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 125581,
+"waived": true,
+"notes": "Ended December 7, 2026. Signed 10-day contract November 27, 2026."
+}
+],
+"MIA": [
+{
+"name": "Giannis Antetokounmpo",
+"bref": "antetgi01",
+"age": 32,
+"pay": [
+58456566,
+62786682,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"player",
+null,
+null,
+null,
+null
+],
+"gtd": 58456566,
+"waived": false,
+"notes": "Notes Giannis Antetokounmpo Traded from MIL to MIA July 6, 2026. 2027-28 is a player option. Signed 3-yr/$177M contract extension October 23, 2023."
+},
+{
+"name": "Bam Adebayo",
+"bref": "adebaba01",
+"age": 29,
+"pay": [
+49800000,
+53784000,
+57768000,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+"player",
+null,
+null,
+null
+],
+"gtd": 103584000,
+"waived": false,
+"notes": "2028-29 is a player option. Signed 3-yr/$165M contract extension July 6, 2024."
+},
+{
+"name": "Andrew Wiggins",
+"bref": "wiggian01",
+"age": 31,
+"pay": [
+30169644,
+16346154,
+17653846,
+null,
+null,
+null
+],
+"opt": [
+"player",
+null,
+"player",
+null,
+null,
+null
+],
+"gtd": 46515798,
+"waived": false,
+"notes": "Signed extension July 6, 2026. Option exercised June 29, 2026. Traded from GSW to MIA February 6, 2025. 2026-27 is a player option. Signed 4-yr/$109M contract extension October 15, 2022."
+},
+{
+"name": "Nikola Jović",
+"bref": "jovicni01",
+"age": 23,
+"pay": [
+16200000,
+14904000,
+15096000,
+16200000,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 62400000,
+"waived": false,
+"notes": "Signed 4-yr/$62.4M contract October 3, 2025."
+},
+{
+"name": "Bobby Portis",
+"bref": "portibo01",
+"age": 31,
+"pay": [
+14521414,
+15597074,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"player",
+null,
+null,
+null,
+null
+],
+"gtd": 14521414,
+"waived": false,
+"notes": "Traded from MIL to MIA July 6, 2026. 2027-28 is a player option. Signed 3-yr/$44M contract July 6, 2025."
+},
+{
+"name": "Davion Mitchell",
+"bref": "mitchda01",
+"age": 28,
+"pay": [
+12400000,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 12400000,
+"waived": false,
+"notes": "Signed 2-yr/$24M contract July 7, 2025."
+},
+{
+"name": "Tim Hardaway Jr.",
+"bref": "hardati02",
+"age": 34,
+"pay": [
+6500000,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 6500000,
+"waived": false,
+"notes": "Signed 1-yr/$6.5M contract July 6, 2026."
+},
+{
+"name": "Klay Thompson",
+"bref": "thompkl01",
+"age": 36,
+"pay": [
+5600000,
+5880000,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"player",
+null,
+null,
+null,
+null
+],
+"gtd": 5600000,
+"waived": false,
+"notes": "2027-28 is a player option. Signed 2-yr/$11.5M contract August 23, 2026."
+},
+{
+"name": "Dru Smith",
+"bref": "smithdr01",
+"age": 29,
+"pay": [
+2584539,
+2934742,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "2027-28 is a team option. 2026-27 is not guaranteed. Signed 3-yr/$7.9M contract August 16, 2025."
+},
+{
+"name": "Simone Fontecchio",
+"bref": "fontesi01",
+"age": 31,
+"pay": [
+2449421,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 2449421,
+"waived": false,
+"notes": "Signed 1-yr/$2.5M contract July 2, 2026."
+},
+{
+"name": "Nick Richards",
+"bref": "richani01",
+"age": 29,
+"pay": [
+2449421,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 2449421,
+"waived": false,
+"notes": "Signed 1-yr minimum contract August 27, 2026."
+},
+{
+"name": "Pelle Larsson",
+"bref": "larsspe01",
+"age": 25,
+"pay": [
+2296271,
+13392857,
+14464286,
+15535714,
+16607143,
+null
+],
+"opt": [
+"team",
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 45689128,
+"waived": false,
+"notes": "Signed extension September 22, 2026. Option exercised June 24, 2026. 2027-28 is a team option. Signed 3-yr/$5.4M contract."
+},
+{
+"name": "Myron Gardner",
+"bref": "gardnmy01",
+"age": 25,
+"pay": [
+2150917,
+2525901,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed 3-yr/$5.5M contract February 18, 2026."
+},
+{
+"name": "Ryan Conwell",
+"bref": "conwery01",
+"age": 22,
+"pay": [
+1357763,
+2294370,
+2694363,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+"team",
+null,
+null,
+null
+],
+"gtd": 3652133,
+"waived": false,
+"notes": "2028-29 is a team option. Signed 3-yr/$6M contract July 1, 2026."
+},
+{
+"name": "Vladislav Goldin",
+"bref": "goldivl01",
+"age": 25,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract July 16, 2026."
+},
+{
+"name": "Keshad Johnson",
+"bref": "johnske10",
+"age": 25,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract August 27, 2026."
+},
+{
+"name": "Tre Donaldson",
+"bref": "donaltr01",
+"age": 23,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract July 3, 2026."
+},
+{
+"name": "Jahmir Young",
+"bref": "youngja05",
+"age": 26,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed 2-yr contract April 11, 2026."
+}
+],
+"MIL": [
+{
+"name": "Tyler Herro",
+"bref": "herroty01",
+"age": 26,
+"pay": [
+33000000,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 33000000,
+"waived": false,
+"notes": "Notes Tyler Herro Traded from MIA to MIL July 6, 2026. Signed 4-yr/$120M contract extension October 2, 2022."
+},
+{
+"name": "Myles Turner",
+"bref": "turnemy01",
+"age": 30,
+"pay": [
+26584164,
+27850077,
+29115990,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+"player",
+null,
+null,
+null
+],
+"gtd": 54434241,
+"waived": false,
+"notes": "2028-29 is a player option. Signed 4-yr/$109M contract July 6, 2025."
+},
+{
+"name": "Kyle Kuzma",
+"bref": "kuzmaky01",
+"age": 31,
+"pay": [
+20345152,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 20345152,
+"waived": false,
+"notes": "Traded from WAS to MIL February 6, 2025. Signed 4-yr/$90M contract July 7, 2023."
+},
+{
+"name": "Caris LeVert",
+"bref": "leverca01",
+"age": 32,
+"pay": [
+14809200,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 14809200,
+"waived": false,
+"notes": "Traded from DET to MIL July 8, 2026. Signed 2-yr/$29M contract July 7, 2025."
+},
+{
+"name": "A.J. Green",
+"bref": "greenaj01",
+"age": 27,
+"pay": [
+10044644,
+10848215,
+11651786,
+12455355,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 45000000,
+"waived": false,
+"notes": "Signed 4-yr/$45M contract extension October 17, 2025."
+},
+{
+"name": "Brayden Burries",
+"bref": "burribr01",
+"age": 21,
+"pay": [
+6417360,
+6738000,
+7058520,
+8999614,
+null,
+null
+],
+"opt": [
+null,
+null,
+"team",
+"team",
+null,
+null
+],
+"gtd": 13155360,
+"waived": false,
+"notes": "2028-29 and 2029-30 are team options. Signed 4-yr/$29M contract July 5, 2026."
+},
+{
+"name": "Jaime Jaquez Jr.",
+"bref": "jaqueja01",
+"age": 25,
+"pay": [
+5939141,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+"team",
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 5939141,
+"waived": false,
+"notes": "Traded from MIA to MIL July 6, 2026. Option exercised September 22, 2025. Option exercised September 5, 2024. 2025-26 and 2026-27 are team options. Signed 4-yr/$17M rookie scale contract July 1, 2023."
+},
+{
+"name": "Ousmane Dieng",
+"bref": "diengou01",
+"age": 23,
+"pay": [
+5750000,
+5750000,
+5750000,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+"team",
+null,
+null,
+null
+],
+"gtd": 11500000,
+"waived": false,
+"notes": "2028-29 is a team option. Signed 3-yr/$17M contract July 9, 2026."
+},
+{
+"name": "Nate Ament",
+"bref": "amentna01",
+"age": 20,
+"pay": [
+5502000,
+5777280,
+6052200,
+8648594,
+null,
+null
+],
+"opt": [
+null,
+null,
+"team",
+"team",
+null,
+null
+],
+"gtd": 11279280,
+"waived": false,
+"notes": "2028-29 and 2029-30 are team options. Signed 4-yr/$26M contract July 8, 2026."
+},
+{
+"name": "Kel'el Ware",
+"bref": "wareke01",
+"age": 22,
+"pay": [
+4654920,
+7135992,
+null,
+null,
+null,
+null
+],
+"opt": [
+"team",
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 11790912,
+"waived": false,
+"notes": "Option exercised November 2, 2026. Traded from MIA to MIL July 6, 2026. Option exercised September 22, 2025. 2026-27 and 2027-28 are team options. Signed rookie scale contract on July 1, 2024."
+},
+{
+"name": "Ryan Rollins",
+"bref": "rolliry01",
+"age": 24,
+"pay": [
+4000000,
+4000000,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"player",
+null,
+null,
+null,
+null
+],
+"gtd": 4000000,
+"waived": false,
+"notes": "2027-28 is a player option. Signed 3-yr/$12M contract July 8, 2025."
+},
+{
+"name": "Kasparas Jakučionis",
+"bref": "jakucka01",
+"age": 20,
+"pay": [
+3841680,
+4024440,
+6205687,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+"team",
+null,
+null,
+null
+],
+"gtd": 7866120,
+"waived": false,
+"notes": "Option exercised November 2, 2026. Traded from MIA to MIL July 6, 2026. 2027-28 and 2028-29 are team options. Signed rookie scale contract on July 1, 2025."
+},
+{
+"name": "Jericho Sims",
+"bref": "simsje01",
+"age": 28,
+"pay": [
+2801346,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+"player",
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 2801346,
+"waived": false,
+"notes": "Option exercised June 25, 2026. 2026-27 is a player option. Signed 2-yr/$5M contract July 9, 2025."
+},
+{
+"name": "Pete Nance",
+"bref": "nancepe01",
+"age": 26,
+"pay": [
+2537526,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 2537526,
+"waived": false,
+"notes": "Waived October 17, 2026. 2027-28 is a team option. Signed 2-yr/$5M contract July 8, 2026."
+},
+{
+"name": "Bogoljub Markovic",
+"bref": "markobo01",
+"age": 21,
+"pay": [
+1357763,
+2294370,
+2694363,
+2918152,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+"team",
+null,
+null
+],
+"gtd": 6346496,
+"waived": false,
+"notes": "2029-30 is a team option. Signed 4-yr/$9M contract July 1, 2026."
+},
+{
+"name": "Cormac Ryan",
+"bref": "ryanco01",
+"age": 28,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract February 26, 2026."
+},
+{
+"name": "Kam Jones",
+"bref": "joneska03",
+"age": 24,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract July 6, 2026."
+},
+{
+"name": "Damian Lillard",
+"bref": "lillada01",
+"age": 36,
+"pay": [
+22516603,
+22516603,
+22516603,
+22516603,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 90066412,
+"waived": true,
+"notes": "Waived July 6, 2025. Traded from POR to MIL September 27, 2023. 2026-27 is a player option. Signed 2-yr/$122M contract extension July 9, 2022."
+},
+{
+"name": "Gary Trent Jr.",
+"bref": "trentga02",
+"age": 27,
+"pay": [
+15200000,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 15200000,
+"waived": true,
+"notes": "Contract voided December 25, 2026. Signed 4-yr/$64M contract July 15, 2026."
+},
+{
+"name": "Kevin Porter Jr.",
+"bref": "porteke02",
+"age": 26,
+"pay": [
+5390700,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+"player",
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 5390700,
+"waived": true,
+"notes": "Waived October 19, 2026. Option exercised June 25, 2026. 2026-27 is a player option. Signed 2-yr/$11M contract July 7, 2025."
+},
+{
+"name": "Vasilije Micić",
+"bref": "micicva01",
+"age": 32,
+"pay": [
+666667,
+666667,
+null,
+null,
+null,
+null
+],
+"opt": [
+"team",
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 1333334,
+"waived": true,
+"notes": "Waived July 6, 2025. Traded from CHO to MIL July 6, 2025. Traded from PHO to CHO June 30, 2025. Option exercised June 28, 2025. Traded from CHO to PHO February 6, 2025. Traded from OKC to CHO February 8, 2024. Signed 3-yr/$23.5M contract July 17, 2023."
+}
+],
+"MIN": [
+{
+"name": "Anthony Edwards",
+"bref": "edwaran01",
+"age": 25,
+"pay": [
+48924624,
+52298736,
+55672848,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 156896208,
+"waived": false,
+"notes": "Notes Anthony Edwards Signed 5-yr/$206M contract extension July 8, 2023."
+},
+{
+"name": "LaMelo Ball",
+"bref": "ballla01",
+"age": 25,
+"pay": [
+40770520,
+43582280,
+46394040,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 130746840,
+"waived": false,
+"notes": "Traded from CHO to MIN July 10, 2026. Signed 5-yr/$206M contract extension July 6, 2023."
+},
+{
+"name": "Rudy Gobert",
+"bref": "goberru01",
+"age": 34,
+"pay": [
+36500000,
+38000000,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"player",
+null,
+null,
+null,
+null
+],
+"gtd": 36500000,
+"waived": false,
+"notes": "Signed 3-yr/$110M contract extension October 24, 2024."
+},
+{
+"name": "Jaden McDaniels",
+"bref": "mcdanja02",
+"age": 26,
+"pay": [
+26200001,
+28006898,
+29813790,
+40000000,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 124020689,
+"waived": false,
+"notes": "Signed extension October 19, 2026. Signed 5-yr/$131M contract extension October 23, 2023."
+},
+{
+"name": "Ayo Dosunmu",
+"bref": "dosunay01",
+"age": 26,
+"pay": [
+19310345,
+20855173,
+22400001,
+23944829,
+25489652,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+"player",
+null
+],
+"gtd": 86510348,
+"waived": false,
+"notes": "2030-31 is a player option. Signed 5-yr/$112M contract July 10, 2026."
+},
+{
+"name": "Donte DiVincenzo",
+"bref": "divindo01",
+"age": 29,
+"pay": [
+12535000,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 12535000,
+"waived": false,
+"notes": "Traded from NYK to MIN October 2, 2024. Signed 4-yr/$50M contract July 8, 2023."
+},
+{
+"name": "Jonathan Kuminga",
+"bref": "kuminjo01",
+"age": 24,
+"pay": [
+6064000,
+6367200,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"player",
+null,
+null,
+null,
+null
+],
+"gtd": 6064000,
+"waived": false,
+"notes": "2027-28 is a player option. Signed 2-yr/$12.4M contract September 3, 2026."
+},
+{
+"name": "Cody Williams",
+"bref": "willico04",
+"age": 22,
+"pay": [
+6015600,
+7669890,
+null,
+null,
+null,
+null
+],
+"opt": [
+"team",
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 6015600,
+"waived": false,
+"notes": "Traded from UTA to MIN August 29, 2026. Option exercised October 30, 2025. 2026-27 and 2027-28 are team options. Signed rookie scale contract on July 2, 2024."
+},
+{
+"name": "Joan Beringer",
+"bref": "berinjo01",
+"age": 20,
+"pay": [
+4411200,
+4621200,
+7098163,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+"team",
+null,
+null,
+null
+],
+"gtd": 9032400,
+"waived": false,
+"notes": "Option exercised October 30, 2026. 2027-28 and 2028-29 are team options. Signed rookie scale contract on July 7, 2025."
+},
+{
+"name": "Jaylen Clark",
+"bref": "clarkja02",
+"age": 25,
+"pay": [
+3086420,
+3333334,
+3580246,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 10000000,
+"waived": false,
+"notes": "Signed 3-yr/$10M contract July 10, 2026."
+},
+{
+"name": "Bones Hyland",
+"bref": "hylanbo01",
+"age": 26,
+"pay": [
+2845883,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 2845883,
+"waived": false,
+"notes": "Signed 1-yr/$2.8M contract July 3, 2026."
+},
+{
+"name": "Terrence Shannon Jr.",
+"bref": "shannte01",
+"age": 26,
+"pay": [
+2801640,
+5054159,
+null,
+null,
+null,
+null
+],
+"opt": [
+"team",
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 7855799,
+"waived": false,
+"notes": "Option exercised October 30, 2026. Option exercised October 17, 2025. 2026-27 and 2027-28 are team options. Signed rookie scale contract on July 8, 2024."
+},
+{
+"name": "Trey Lyles",
+"bref": "lylestr01",
+"age": 31,
+"pay": [
+2449421,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 2449421,
+"waived": false,
+"notes": "Signed 1-yr minimum contract July 10, 2026."
+},
+{
+"name": "Isaiah Evans",
+"bref": "evansis01",
+"age": 21,
+"pay": [
+1357763,
+2294370,
+2694363,
+2918152,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+"team",
+null,
+null
+],
+"gtd": 6346496,
+"waived": false,
+"notes": "2029-30 is a team option. Signed 4-yr/$9M contract July 11, 2026."
+},
+{
+"name": "Zyon Pullin",
+"bref": "pullizy01",
+"age": 25,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract March 1, 2026."
+},
+{
+"name": "Johni Broome",
+"bref": "broomjo01",
+"age": 24,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract November 12, 2026."
+},
+{
+"name": "Rocco Zikarsky",
+"bref": "zikarro01",
+"age": 20,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract July 9, 2025."
+},
+{
+"name": "John Konchar",
+"bref": "konchjo01",
+"age": 30,
+"pay": [
+2055000,
+2055000,
+2055000,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 6165000,
+"waived": true,
+"notes": "Waived August 29, 2026. Traded from UTA to MIN August 29, 2026. Traded from MEM to UTA February 3, 2026. Signed 3-yr/$18.5M contract extension July 7, 2022."
+},
+{
+"name": "Enrique Freeman",
+"bref": "freemen01",
+"age": 26,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": true,
+"notes": "Ended November 3, 2026. Signed two-way contract October 27, 2026."
+}
+],
+"NOP": [
+{
+"name": "Zion Williamson",
+"bref": "willizi01",
+"age": 26,
+"pay": [
+42166510,
+44886930,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 87053440,
+"waived": false,
+"notes": "Notes Zion Williamson Signed 5-yr/$193M extension July 6, 2022."
+},
+{
+"name": "Michael Porter Jr.",
+"bref": "portemi01",
+"age": 28,
+"pay": [
+40806150,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 12000000,
+"waived": false,
+"notes": "Traded from BRK to NOP December 11, 2026. Traded from DEN to BRK July 8, 2025. 2026-27 is partially guaranteed. Signed 5-yr/$179.3M rookie scale extension September 29, 2021."
+},
+{
+"name": "Jalen Green",
+"bref": "greenja05",
+"age": 24,
+"pay": [
+36251166,
+36000000,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"player",
+null,
+null,
+null,
+null
+],
+"gtd": 36251166,
+"waived": false,
+"notes": "Traded from PHO to NOP December 3, 2026. Traded from HOU to PHO July 6, 2025. 2027-28 is a player option. Signed 3-yr/$105M contract extension October 21, 2024."
+},
+{
+"name": "Terance Mann",
+"bref": "mannte01",
+"age": 30,
+"pay": [
+15500000,
+16000000,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 31500000,
+"waived": false,
+"notes": "Traded from BRK to NOP December 11, 2026. Traded from ATL to BRK July 7, 2025. Signed 3-yr/$47M contract extension October 1, 2024."
+},
+{
+"name": "Herbert Jones",
+"bref": "joneshe01",
+"age": 28,
+"pay": [
+14898786,
+20858300,
+22526964,
+24195628,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+"player",
+null,
+null
+],
+"gtd": 58284050,
+"waived": false,
+"notes": "Signed 3-yr/$68M contract July 14, 2025. Signed 4-yr/$56M contract July 6, 2023."
+},
+{
+"name": "Jeremiah Fears",
+"bref": "fearsje01",
+"age": 20,
+"pay": [
+7896240,
+8271960,
+10505389,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+"team",
+null,
+null,
+null
+],
+"gtd": 16168200,
+"waived": false,
+"notes": "Option exercised October 20, 2026. 2027-28 and 2028-29 are team options. Signed rookie scale contract on July 5, 2025."
+},
+{
+"name": "Bennedict Mathurin",
+"bref": "mathube01",
+"age": 24,
+"pay": [
+7804878,
+8195122,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"player",
+null,
+null,
+null,
+null
+],
+"gtd": 7804878,
+"waived": false,
+"notes": "2027-28 is a player option. Signed 2-yr/$16M contract September 10, 2026."
+},
+{
+"name": "Saddiq Bey",
+"bref": "beysa01",
+"age": 27,
+"pay": [
+6440678,
+17129630,
+18500000,
+19870370,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 61940678,
+"waived": false,
+"notes": "Signed extension September 17, 2026. Traded from WAS to NOP July 6, 2025. Signed 3-yr/$19M contract July 11, 2024."
+},
+{
+"name": "Derik Queen",
+"bref": "queende01",
+"age": 22,
+"pay": [
+5416080,
+5673840,
+8107918,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+"team",
+null,
+null,
+null
+],
+"gtd": 11089920,
+"waived": false,
+"notes": "Option exercised October 20, 2026. 2027-28 and 2028-29 are team options. Signed rookie scale contract on July 5, 2025."
+},
+{
+"name": "DeAndre Jordan",
+"bref": "jordade01",
+"age": 38,
+"pay": [
+3876529,
+4070355,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 7946884,
+"waived": false,
+"notes": "Signed 2-yr/$8M contract July 10, 2026."
+},
+{
+"name": "Yves Missi",
+"bref": "missiyv01",
+"age": 22,
+"pay": [
+3512760,
+5595827,
+null,
+null,
+null,
+null
+],
+"opt": [
+"team",
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 9108587,
+"waived": false,
+"notes": "Option exercised October 20, 2026. Option exercised October 17, 2025. 2026-27 and 2027-28 are team options. Signed rookie scale contract on July 8, 2024."
+},
+{
+"name": "AJ Johnson",
+"bref": "johnsaj01",
+"age": 22,
+"pay": [
+3237120,
+5493394,
+null,
+null,
+null,
+null
+],
+"opt": [
+"team",
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 3237120,
+"waived": false,
+"notes": "Traded from MEM to NOP September 8, 2026. Traded from DAL to MEM July 8, 2026. Traded from WAS to DAL February 5, 2026. Option exercised October 29, 2025. Traded from MIL to WAS February 6, 2025. 2026-27 and 2027-28 are team options. Signed rookie scale contract on July 5, 2024."
+},
+{
+"name": "Bryce McGowens",
+"bref": "mcgowbr01",
+"age": 24,
+"pay": [
+2584539,
+2934742,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 2584539,
+"waived": false,
+"notes": "Signed 3-yr contract February 20, 2026."
+},
+{
+"name": "Trendon Watford",
+"bref": "watfotr01",
+"age": 26,
+"pay": [
+2449421,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed 1-yr minimum contract August 17, 2026."
+},
+{
+"name": "Karlo Matković",
+"bref": "matkoka01",
+"age": 25,
+"pay": [
+2296271,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+"team",
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 2296271,
+"waived": false,
+"notes": "Option exercised June 25, 2026. 2026-27 is a team option. Signed 3-yr/$5.4M contract July 13, 2024."
+},
+{
+"name": "Jaron Pierre Jr.",
+"bref": "pierrja01",
+"age": 24,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract July 23, 2026."
+},
+{
+"name": "Julian Reese",
+"bref": "reeseju01",
+"age": 23,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract September 24, 2026."
+},
+{
+"name": "Malik Dia",
+"bref": "diama01",
+"age": 22,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract August 18, 2026."
+},
+{
+"name": "Taj Gibson",
+"bref": "gibsota01",
+"age": 41,
+"pay": [
+148828,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 148828,
+"waived": true,
+"notes": "Waived September 9, 2026. Traded from MEM to NOP September 8, 2026. 2026-27 is non guaranteed. Signed 2-yr contract February 26, 2026."
+}
+],
+"NYK": [
+{
+"name": "Karl-Anthony Towns",
+"bref": "townska01",
+"age": 31,
+"pay": [
+57078728,
+49107145,
+53035714,
+56964285,
+60892856,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+"player",
+null
+],
+"gtd": 216185872,
+"waived": false,
+"notes": "Notes Karl-Anthony Towns Signed extension December 25, 2026. Traded from MIN to NYK October 2, 2024. 2027-28 is a player option. Signed 4-yr/$224M contract July 7, 2022."
+},
+{
+"name": "OG Anunoby",
+"bref": "anunoog01",
+"age": 29,
+"pay": [
+42500000,
+45431034,
+48362068,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+"player",
+null,
+null,
+null
+],
+"gtd": 87931034,
+"waived": false,
+"notes": "2028-29 is a player option. Signed 5-yr/$212.5M contract July 6, 2024."
+},
+{
+"name": "Jalen Brunson",
+"bref": "brunsja01",
+"age": 30,
+"pay": [
+37739521,
+40535041,
+43330561,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+"player",
+null,
+null,
+null
+],
+"gtd": 78274562,
+"waived": false,
+"notes": "2028-29 is a player option. Signed 4-yr/$157M contract July 12, 2024."
+},
+{
+"name": "Mikal Bridges",
+"bref": "bridgmi01",
+"age": 30,
+"pay": [
+33482145,
+36160714,
+38839285,
+41517856,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+"player",
+null,
+null
+],
+"gtd": 108482144,
+"waived": false,
+"notes": "2029-30 is a player option. Signed 4-yr/$150M extension contract August 1, 2025."
+},
+{
+"name": "Josh Hart",
+"bref": "hartjo01",
+"age": 31,
+"pay": [
+20923760,
+22375280,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 20923760,
+"waived": false,
+"notes": "Signed 4-yr/$81M contract extension August 10, 2023."
+},
+{
+"name": "Landry Shamet",
+"bref": "shamela01",
+"age": 29,
+"pay": [
+5357143,
+5785714,
+6214286,
+6642857,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 24000000,
+"waived": false,
+"notes": "Signed 4-yr/$24M contract July 6, 2026."
+},
+{
+"name": "Jose Alvarado",
+"bref": "alvarjo01",
+"age": 28,
+"pay": [
+4500000,
+4860000,
+5220000,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 14580000,
+"waived": false,
+"notes": "Signed 3-yr/$15M contract July 6, 2026."
+},
+{
+"name": "Miles McBride",
+"bref": "mcbrimi01",
+"age": 26,
+"pay": [
+3956523,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 3956523,
+"waived": false,
+"notes": "Signed 3-yr/$13M contract extension December 30, 2023."
+},
+{
+"name": "Pacôme Dadiet",
+"bref": "dadiepa01",
+"age": 21,
+"pay": [
+2983680,
+5373608,
+null,
+null,
+null,
+null
+],
+"opt": [
+"team",
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 2983680,
+"waived": false,
+"notes": "Option exercised October 31, 2025. 2026-27 and 2027-28 are team options. Signed rookie scale contract on July 3, 2024."
+},
+{
+"name": "James Wiseman",
+"bref": "wisemja01",
+"age": 25,
+"pay": [
+2449421,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed 1-yr minimum contract September 16, 2026."
+},
+{
+"name": "Andre Drummond",
+"bref": "drumman01",
+"age": 33,
+"pay": [
+2449421,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 2449421,
+"waived": false,
+"notes": "Signed 1-yr minimum contract July 6, 2026."
+},
+{
+"name": "Jordan Clarkson",
+"bref": "clarkjo01",
+"age": 34,
+"pay": [
+2449421,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 2449421,
+"waived": false,
+"notes": "Signed 1-yr minimum contract July 10, 2026."
+},
+{
+"name": "Tyler Kolek",
+"bref": "kolekty01",
+"age": 25,
+"pay": [
+2296271,
+2486995,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 2296271,
+"waived": false,
+"notes": "2027-28 is a team option. Signed 4-yr/$9M contract July 4, 2024."
+},
+{
+"name": "Mohamed Diawara",
+"bref": "diawamo01",
+"age": 21,
+"pay": [
+2232143,
+2410714,
+2589286,
+2767857,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 10000000,
+"waived": false,
+"notes": "Signed 4-yr/$10M contract July 6, 2026."
+},
+{
+"name": "Dalton Knecht",
+"bref": "knechda01",
+"age": 25,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract October 23, 2026."
+},
+{
+"name": "Tyler Nickel",
+"bref": "nickety01",
+"age": 23,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract September 26, 2026."
+},
+{
+"name": "Jaden Akins",
+"bref": "akinsja01",
+"age": 23,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract September 30, 2026."
+}
+],
+"OKC": [
+{
+"name": "Jalen Williams",
+"bref": "willija06",
+"age": 25,
+"pay": [
+41500000,
+44820000,
+48140000,
+51460000,
+54780000,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 240700000,
+"waived": false,
+"notes": "Notes Jalen Williams Signed 5-yr/$240M contract extension July 13, 2025."
+},
+{
+"name": "Chet Holmgren",
+"bref": "holmgch01",
+"age": 24,
+"pay": [
+41500000,
+44820000,
+48140000,
+51460000,
+54780000,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 240700000,
+"waived": false,
+"notes": "Signed 5-yr/$240M contract extension July 13, 2025."
+},
+{
+"name": "Shai Gilgeous-Alexander",
+"bref": "gilgesh01",
+"age": 28,
+"pay": [
+40806150,
+61005000,
+65885400,
+70765800,
+75646200,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+"player",
+null
+],
+"gtd": 238462350,
+"waived": false,
+"notes": "Signed 5-yr/$179M extension August 6, 2021."
+},
+{
+"name": "Isaiah Hartenstein",
+"bref": "harteis01",
+"age": 28,
+"pay": [
+23148148,
+25000000,
+26851852,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 48148148,
+"waived": false,
+"notes": "2028-29 is a mutual option. Signed 3-yr/$75M contract July 6, 2026."
+},
+{
+"name": "Alex Caruso",
+"bref": "carusal01",
+"age": 32,
+"pay": [
+19550160,
+20998320,
+22446480,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 62994960,
+"waived": false,
+"notes": "Signed 4-yr/$81M contract extension December 22, 2024."
+},
+{
+"name": "Jaylin Williams",
+"bref": "willija07",
+"age": 24,
+"pay": [
+7774648,
+7774648,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 7774648,
+"waived": false,
+"notes": "2027-28 is a team option. Signed 3-yr/$24M contract extension June 29, 2025."
+},
+{
+"name": "Cason Wallace",
+"bref": "wallaca01",
+"age": 23,
+"pay": [
+7420806,
+23965517,
+25882759,
+27800000,
+29717241,
+31634483
+],
+"opt": [
+"team",
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 146420806,
+"waived": false,
+"notes": "Signed extension October 19, 2026. Option exercised October 19, 2025. Option exercised October 23, 2024. 2025-26 and 2026-27 are team options. Signed 4-yr/$24M rookie scale contract July 7, 2023."
+},
+{
+"name": "Aday Mara",
+"bref": "maraad01",
+"age": 21,
+"pay": [
+5791680,
+6081480,
+6371160,
+8779459,
+null,
+null
+],
+"opt": [
+null,
+null,
+"team",
+"team",
+null,
+null
+],
+"gtd": 11873160,
+"waived": false,
+"notes": "2028-29 and 2029-30 are team options. Signed 4-yr/$27M contract July 3, 2026."
+},
+{
+"name": "Nikola Topić",
+"bref": "topicni01",
+"age": 21,
+"pay": [
+5429760,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+"team",
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 5429760,
+"waived": false,
+"notes": "Option declined November 2, 2026. Option exercised October 19, 2025. 2026-27 and 2027-28 are team options. Signed rookie scale contract on July 6, 2024."
+},
+{
+"name": "Kenrich Williams",
+"bref": "willike04",
+"age": 32,
+"pay": [
+5000000,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 5000000,
+"waived": false,
+"notes": "Signed 1-yr/$5M contract July 6, 2026."
+},
+{
+"name": "Thomas Sorber",
+"bref": "sorbeth01",
+"age": 21,
+"pay": [
+4887720,
+5120400,
+7849573,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+"team",
+null,
+null,
+null
+],
+"gtd": 10008120,
+"waived": false,
+"notes": "Option exercised November 1, 2026. 2027-28 and 2028-29 are team options. Signed rookie scale contract on July 3, 2025."
+},
+{
+"name": "Bennett Stirtz",
+"bref": "stirtbe01",
+"age": 23,
+"pay": [
+4717320,
+4953240,
+5189400,
+7960540,
+null,
+null
+],
+"opt": [
+null,
+null,
+"team",
+"team",
+null,
+null
+],
+"gtd": 9670560,
+"waived": false,
+"notes": "2028-29 and 2029-30 are team options. Signed 4-yr/$23M contract July 3, 2026."
+},
+{
+"name": "Jared McCain",
+"bref": "mccaija01",
+"age": 22,
+"pay": [
+4422600,
+6784268,
+null,
+null,
+null,
+null
+],
+"opt": [
+"team",
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 11206868,
+"waived": false,
+"notes": "Option exercised November 1, 2026. Traded from PHI to OKC February 4, 2026. Option exercised October 30, 2025. 2026-27 and 2027-28 are team options. Signed rookie scale contract on July 4, 2024."
+},
+{
+"name": "Nique Clifford",
+"bref": "cliffni01",
+"age": 24,
+"pay": [
+3263400,
+3418800,
+5979481,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+"team",
+null,
+null,
+null
+],
+"gtd": 6682200,
+"waived": false,
+"notes": "Traded from SAC to OKC November 8, 2026. Option exercised October 26, 2026. 2027-28 and 2028-29 are team options. Signed rookie scale contract on July 3, 2025."
+},
+{
+"name": "Ajay Mitchell",
+"bref": "mitchaj01",
+"age": 24,
+"pay": [
+2850000,
+2850000,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "2027-28 is a team option. 2026-27 is not guaranteed. Signed 3-yr/$9M contract July 6, 2025."
+},
+{
+"name": "Micah Peavy",
+"bref": "peavymi01",
+"age": 25,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract October 24, 2026."
+},
+{
+"name": "Josh Dix",
+"bref": "dixjo01",
+"age": 22,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract July 3, 2026."
+},
+{
+"name": "Brooks Barnhizer",
+"bref": "barnhbr01",
+"age": 24,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract July 3, 2026."
+}
+],
+"ORL": [
+{
+"name": "Franz Wagner",
+"bref": "wagnefr01",
+"age": 25,
+"pay": [
+41754690,
+44847630,
+47940570,
+51033510,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 185576400,
+"waived": false,
+"notes": "Notes Franz Wagner Signed 5-yr/$224M contract July 6, 2024."
+},
+{
+"name": "Paolo Banchero",
+"bref": "banchpa01",
+"age": 24,
+"pay": [
+41500000,
+44820000,
+48140000,
+51460000,
+54780000,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+"player",
+null
+],
+"gtd": 185920000,
+"waived": false,
+"notes": "2030-31 is a player option. Signed 5-yr/$240M contract extension July 7, 2025."
+},
+{
+"name": "Desmond Bane",
+"bref": "banede01",
+"age": 28,
+"pay": [
+39446090,
+42166510,
+44886930,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 126499530,
+"waived": false,
+"notes": "Traded from MEM to ORL June 15, 2025. Signed 5-yr/$206M contract extension July 8, 2023."
+},
+{
+"name": "Jalen Suggs",
+"bref": "suggsja01",
+"age": 25,
+"pay": [
+32400000,
+29600000,
+26800000,
+26700000,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+"team",
+null,
+null
+],
+"gtd": 88800000,
+"waived": false,
+"notes": "Signed 5-yr/$151M contract extension October 21, 2024."
+},
+{
+"name": "Wendell Carter Jr.",
+"bref": "cartewe01",
+"age": 27,
+"pay": [
+18102000,
+19550160,
+20998320,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+"team",
+null,
+null,
+null
+],
+"gtd": 37652160,
+"waived": false,
+"notes": "Signed 3-yr/$59M contract extension October 8, 2024."
+},
+{
+"name": "Jonathan Isaac",
+"bref": "isaacjo01",
+"age": 29,
+"pay": [
+10449421,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 10449421,
+"waived": false,
+"notes": "Waived June 27, 2026. Signed 4-yr/$59M contract extension July 6, 2024."
+},
+{
+"name": "Anthony Black",
+"bref": "blackan01",
+"age": 22,
+"pay": [
+10106316,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+"team",
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 10106316,
+"waived": false,
+"notes": "Option exercised October 29, 2025. Option exercised October 4, 2024. 2025-26 and 2026-27 are team options. Signed 4-yr/$33M rookie scale contract July 1, 2023."
+},
+{
+"name": "Goga Bitadze",
+"bref": "bitadgo01",
+"age": 27,
+"pay": [
+7608696,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 7608696,
+"waived": false,
+"notes": "Signed 3-yr/$25M contract July 6, 2024."
+},
+{
+"name": "Tristan Da Silva",
+"bref": "dasiltr01",
+"age": 25,
+"pay": [
+3991200,
+6138466,
+null,
+null,
+null,
+null
+],
+"opt": [
+"team",
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 10129666,
+"waived": false,
+"notes": "Option exercised October 21, 2026. Option exercised October 29, 2025. 2026-27 and 2027-28 are team options. Signed rookie scale contract on July 6, 2024."
+},
+{
+"name": "Jase Richardson",
+"bref": "richaja02",
+"age": 21,
+"pay": [
+3132360,
+3282000,
+5910882,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+"team",
+null,
+null,
+null
+],
+"gtd": 6414360,
+"waived": false,
+"notes": "Option exercised October 21, 2026. 2027-28 and 2028-29 are team options. Signed rookie scale contract on July 3, 2025."
+},
+{
+"name": "Jamal Cain",
+"bref": "cainja01",
+"age": 27,
+"pay": [
+2584539,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+"team",
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 2584539,
+"waived": false,
+"notes": "Option exercised June 29, 2026. 2026-27 is a team option. Signed 2-yr contract March 20, 2026."
+},
+{
+"name": "Jevon Carter",
+"bref": "carteje01",
+"age": 31,
+"pay": [
+2449421,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 2449421,
+"waived": false,
+"notes": "Signed 1-yr minimum contract July 1, 2026."
+},
+{
+"name": "Nikola Vučević",
+"bref": "vucevni01",
+"age": 36,
+"pay": [
+2449421,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 2449421,
+"waived": false,
+"notes": "Signed 1-yr minimum contract July 1, 2026."
+},
+{
+"name": "Kevin Porter Jr.",
+"bref": "porteke02",
+"age": 26,
+"pay": [
+2431769,
+3450720,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 2431769,
+"waived": false,
+"notes": "2027-28 is a team option. Signed 2-yr/$5.9M contract November 25, 2026."
+},
+{
+"name": "Noah Penda",
+"bref": "pendano01",
+"age": 21,
+"pay": [
+2150917,
+2525901,
+2735698,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+"team",
+null,
+null,
+null
+],
+"gtd": 2150917,
+"waived": false,
+"notes": "2028-29 is a team option. 2027-28 is a not guaranteed. Signed 4-yr/$8.7M contract July 4, 2025."
+},
+{
+"name": "Colin Castleton",
+"bref": "castlco01",
+"age": 26,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract July 1, 2026."
+},
+{
+"name": "Alex Morales",
+"bref": "moralal01",
+"age": 29,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract February 17, 2026."
+},
+{
+"name": "Izaiyah Nelson",
+"bref": "nelsoiz01",
+"age": 23,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract July 1, 2026."
+}
+],
+"PHI": [
+{
+"name": "Joel Embiid",
+"bref": "embiijo01",
+"age": 32,
+"pay": [
+58100000,
+62748000,
+67396000,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+"player",
+null,
+null,
+null
+],
+"gtd": 120848000,
+"waived": false,
+"notes": "Notes Joel Embiid 2028-29 is a player option. Signed 3-yr/$193M contract extension September 19, 2024."
+},
+{
+"name": "Jaylen Brown",
+"bref": "brownja02",
+"age": 30,
+"pay": [
+57078728,
+61015192,
+64951656,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 183045576,
+"waived": false,
+"notes": "Traded from BOS to PHI July 6, 2026. Signed 5-yr/$304M contract extension July 26, 2023."
+},
+{
+"name": "Tyrese Maxey",
+"bref": "maxeyty01",
+"age": 26,
+"pay": [
+40770520,
+43582280,
+46394040,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 130746840,
+"waived": false,
+"notes": "Signed 5-yr/$204M contract July 7, 2024."
+},
+{
+"name": "VJ Edgecombe",
+"bref": "edgecvj01",
+"age": 21,
+"pay": [
+11663880,
+12219720,
+15445727,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+"team",
+null,
+null,
+null
+],
+"gtd": 23883600,
+"waived": false,
+"notes": "Option exercised October 19, 2026. 2027-28 and 2028-29 are team options. Signed rookie scale contract on July 1, 2025."
+},
+{
+"name": "Dean Wade",
+"bref": "wadede01",
+"age": 30,
+"pay": [
+9000000,
+9450000,
+9900000,
+10350000,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 30000000,
+"waived": false,
+"notes": "Signed 4-yr/$39M contract July 6, 2026."
+},
+{
+"name": "Anfernee Simons",
+"bref": "simonan01",
+"age": 27,
+"pay": [
+6000000,
+6300000,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"player",
+null,
+null,
+null,
+null
+],
+"gtd": 6000000,
+"waived": false,
+"notes": "2027-28 is a player option. Signed 2-yr/$12M contract July 6, 2026."
+},
+{
+"name": "LeBron James",
+"bref": "jamesle01",
+"age": 42,
+"pay": [
+3876529,
+4070355,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"player",
+null,
+null,
+null,
+null
+],
+"gtd": 3876529,
+"waived": false,
+"notes": "2027-28 is a player option. Signed 2-yr/$8M contract July 26, 2026."
+},
+{
+"name": "Labaron Philon Jr.",
+"bref": "philola01",
+"age": 21,
+"pay": [
+3597120,
+3776760,
+3956760,
+6508871,
+null,
+null
+],
+"opt": [
+null,
+null,
+"team",
+"team",
+null,
+null
+],
+"gtd": 7373880,
+"waived": false,
+"notes": "2028-29 and 2029-30 are team options. Signed 4-yr/$18M contract July 3, 2026."
+},
+{
+"name": "Dominick Barlow",
+"bref": "barlodo01",
+"age": 23,
+"pay": [
+3415000,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+"team",
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 3415000,
+"waived": false,
+"notes": "Option exercised June 29, 2026. 2026-27 is a team option. Signed 2-year minimum contract February 5, 2026."
+},
+{
+"name": "Ariel Hukporti",
+"bref": "hukpoar01",
+"age": 24,
+"pay": [
+3400000,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 3400000,
+"waived": false,
+"notes": "Signed 1-yr/$3.4M contract July 6, 2026."
+},
+{
+"name": "Jabari Walker",
+"bref": "walkeja01",
+"age": 24,
+"pay": [
+2584539,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "2026-27 is partially guaranteed. Signed 2-yr contract February 19, 2026."
+},
+{
+"name": "Kentavious Caldwell-Pope",
+"bref": "caldwke01",
+"age": 33,
+"pay": [
+2449421,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 2449421,
+"waived": false,
+"notes": "Signed 1-yr minimum contract August 5, 2026."
+},
+{
+"name": "Justin Edwards",
+"bref": "edwarju01",
+"age": 23,
+"pay": [
+2411090,
+2616754,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 2411090,
+"waived": false,
+"notes": "2027-28 is a team option. Signed 3-yr/$7M contract July 6, 2025."
+},
+{
+"name": "Adem Bona",
+"bref": "bonaad01",
+"age": 23,
+"pay": [
+2296271,
+2486995,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "2027-28 is a team option. Signed 4-yr/$8M contract July 21, 2024."
+},
+{
+"name": "Caleb Love",
+"bref": "loveca01",
+"age": 25,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract July 5, 2026."
+},
+{
+"name": "Tacko Fall",
+"bref": "fallta01",
+"age": 31,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract October 16, 2026."
+},
+{
+"name": "Rayan Rupert",
+"bref": "ruperra01",
+"age": 22,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract July 8, 2026."
+}
+],
+"PHX": [
+{
+"name": "Devin Booker",
+"bref": "bookede01",
+"age": 30,
+"pay": [
+57078728,
+61015192,
+64065952,
+69191228,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+"player",
+null,
+null
+],
+"gtd": 182159872,
+"waived": false,
+"notes": "Notes Devin Booker Signed 4-yr/$224M extension July 6, 2022."
+},
+{
+"name": "Dejounte Murray",
+"bref": "murrade01",
+"age": 30,
+"pay": [
+32785071,
+30751504,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"player",
+null,
+null,
+null,
+null
+],
+"gtd": 32785071,
+"waived": false,
+"notes": "Traded from NOP to PHO December 3, 2026. Traded from ATL to NOP July 6, 2024. 2027-28 is a player option. Signed 4-yr/$114M contract extension July 9, 2023."
+},
+{
+"name": "Miles Bridges",
+"bref": "bridgmi02",
+"age": 28,
+"pay": [
+22826087,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 22826087,
+"waived": false,
+"notes": "Traded from CHO to PHO July 13, 2026. Signed 3-yr/$75M contract July 14, 2024."
+},
+{
+"name": "Dillon Brooks",
+"bref": "brookdi01",
+"age": 30,
+"pay": [
+19992727,
+22530864,
+24333333,
+26135802,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 92992726,
+"waived": false,
+"notes": "Signed extension August 8, 2026. Traded from HOU to PHO July 6, 2025. Traded from MEM to HOU July 8, 2023. Signed 4-yr/$86M contract July 8, 2023."
+},
+{
+"name": "Mark Williams",
+"bref": "willima07",
+"age": 25,
+"pay": [
+11728395,
+12666667,
+13604938,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 38000000,
+"waived": false,
+"notes": "Signed 3-yr/$38M contract July 7, 2026."
+},
+{
+"name": "Collin Gillespie",
+"bref": "gilleco01",
+"age": 27,
+"pay": [
+10714286,
+11571429,
+12428571,
+13285714,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 48000000,
+"waived": false,
+"notes": "Signed 4-yr/$48M contract July 7, 2026."
+},
+{
+"name": "Khaman Maluach",
+"bref": "maluakh01",
+"age": 20,
+"pay": [
+6316680,
+6617160,
+8436880,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+"team",
+null,
+null,
+null
+],
+"gtd": 12933840,
+"waived": false,
+"notes": "Option exercised October 1, 2026. 2027-28 and 2028-29 are team options. Signed rookie scale contract on July 7, 2025."
+},
+{
+"name": "Luke Kennard",
+"bref": "kennalu01",
+"age": 30,
+"pay": [
+6064000,
+6367200,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"player",
+null,
+null,
+null,
+null
+],
+"gtd": 6064000,
+"waived": false,
+"notes": "2027-28 is a player option. Signed 2-yr/$12M contract July 14, 2026."
+},
+{
+"name": "Jordan Goodwin",
+"bref": "goodwjo01",
+"age": 28,
+"pay": [
+5864198,
+6333333,
+6802469,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+"player",
+null,
+null,
+null
+],
+"gtd": 12197531,
+"waived": false,
+"notes": "2028-29 is a player option. Signed 3-yr/$19M contract July 7, 2026."
+},
+{
+"name": "Koa Peat",
+"bref": "peatko01",
+"age": 19,
+"pay": [
+2926800,
+3073080,
+3219840,
+5811811,
+null,
+null
+],
+"opt": [
+null,
+null,
+"team",
+"team",
+null,
+null
+],
+"gtd": 5999880,
+"waived": false,
+"notes": "2028-29 and 2029-30 are team options. Signed 4-yr/$15M contract July 1, 2026."
+},
+{
+"name": "Ryan Dunn",
+"bref": "dunnry01",
+"age": 23,
+"pay": [
+2784240,
+5025553,
+null,
+null,
+null,
+null
+],
+"opt": [
+"team",
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 7809793,
+"waived": false,
+"notes": "Option exercised October 1, 2026. Option exercised October 1, 2025. 2026-27 and 2027-28 are team options. Signed rookie scale contract on July 2, 2024."
+},
+{
+"name": "Jamaree Bouyea",
+"bref": "bouyeja01",
+"age": 27,
+"pay": [
+2584539,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 2584539,
+"waived": false,
+"notes": "Team option exercised June 29, 2026. Signed 2-yr contract March 2, 2026."
+},
+{
+"name": "Oso Ighodaro",
+"bref": "ighodos01",
+"age": 24,
+"pay": [
+2296271,
+2486995,
+8950617,
+9666667,
+10382716,
+null
+],
+"opt": [
+null,
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 33783266,
+"waived": false,
+"notes": "Signed extension October 19, 2026. Option exercised October 19, 2026. 2027-28 is a team option. 2026-27 is partially guaranteed. Signed 4-yr/$7.9M contract July 4, 2024."
+},
+{
+"name": "Rasheer Fleming",
+"bref": "flemira01",
+"age": 22,
+"pay": [
+2150917,
+2525901,
+2735698,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+"team",
+null,
+null,
+null
+],
+"gtd": 4676818,
+"waived": false,
+"notes": "2028-29 is a team option. Signed 4-yr/$8.7M contract July 7, 2025."
+},
+{
+"name": "Duop Reath",
+"bref": "reathdu01",
+"age": 30,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract October 19, 2026."
+},
+{
+"name": "Pat Spencer",
+"bref": "spencpa01",
+"age": 30,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract July 3, 2026."
+},
+{
+"name": "Drew Timme",
+"bref": "timmedr01",
+"age": 26,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract October 19, 2026."
+},
+{
+"name": "Bradley Beal",
+"bref": "bealbr01",
+"age": 33,
+"pay": [
+19383010,
+19383010,
+19383010,
+19383010,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 77532040,
+"waived": true,
+"notes": "Waived by PHO July 16, 2025. Traded from WAS to PHO June 23, 2023. 2026-27 is a player option. Signed 5-yr/$251M contract July 6, 2022."
+},
+{
+"name": "Nassir Little",
+"bref": "littlna01",
+"age": 26,
+"pay": [
+3107143,
+3107143,
+3107143,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 9321429,
+"waived": true,
+"notes": "Waived August 27, 2024. Traded from POR to PHO September 27, 2023. Signed 4-yr/$28M contract extension October 17, 2022."
+},
+{
+"name": "Haywood Highsmith",
+"bref": "highsha01",
+"age": 30,
+"pay": [
+1000000,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 1000000,
+"waived": true,
+"notes": "Waived August 12, 2026. 2026-27 is partially guaranteed. Signed 2-yr contract February 18, 2026."
+},
+{
+"name": "E.J. Liddell",
+"bref": "liddeej01",
+"age": 26,
+"pay": [
+706898,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 706898,
+"waived": true,
+"notes": "Waived August 27, 2024. Traded from ATL to PHO July 29, 2024. Traded from NOP to ATL July 6, 2024. 2025-26 is a team option. Signed 3-yr/$6.2M contract July 6, 2023."
+}
+],
+"POR": [
+{
+"name": "Ja Morant",
+"bref": "moranja01",
+"age": 27,
+"pay": [
+42166510,
+44886930,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 87053440,
+"waived": false,
+"notes": "Notes Ja Morant Traded from MEM to POR June 29, 2026. Signed 5-yr/$193M extension July 6, 2022."
+},
+{
+"name": "Jrue Holiday",
+"bref": "holidjr01",
+"age": 36,
+"pay": [
+34800000,
+37200000,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"player",
+null,
+null,
+null,
+null
+],
+"gtd": 34800000,
+"waived": false,
+"notes": "Traded from BOS to POR July 7, 2025. Signed 4-yr/$135M contract extension April 11, 2024."
+},
+{
+"name": "Shaedon Sharpe",
+"bref": "sharpsh01",
+"age": 23,
+"pay": [
+20089287,
+21696429,
+23303571,
+24910713,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 90000000,
+"waived": false,
+"notes": "Signed 4-yr/$90M contract extension October 20, 2025."
+},
+{
+"name": "Toumani Camara",
+"bref": "camarto01",
+"age": 26,
+"pay": [
+18080358,
+19526786,
+20973214,
+22419642,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 81000000,
+"waived": false,
+"notes": "Signed 4-yr/$81M contract extension October 19, 2025."
+},
+{
+"name": "Robert Williams",
+"bref": "williro04",
+"age": 29,
+"pay": [
+13968254,
+14666667,
+15365079,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 18968254,
+"waived": false,
+"notes": "Signed 3-yr/$44M contract extension June 30, 2026."
+},
+{
+"name": "Scoot Henderson",
+"bref": "hendesc01",
+"age": 22,
+"pay": [
+13585523,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+"team",
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 13585523,
+"waived": false,
+"notes": "Option exercised October 21, 2025. Option exercised October 19, 2024. 2025-26 and 2026-27 are team options. Signed 4-yr/$44M rookie scale contract July 1, 2023."
+},
+{
+"name": "Damian Lillard",
+"bref": "lillada01",
+"age": 36,
+"pay": [
+13398800,
+14104000,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"player",
+null,
+null,
+null,
+null
+],
+"gtd": 13398800,
+"waived": false,
+"notes": "2027-28 is a player option. Signed 3-yr/$41M contract July 19, 2025."
+},
+{
+"name": "Deni Avdija",
+"bref": "avdijde01",
+"age": 25,
+"pay": [
+13125000,
+11875000,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 25000000,
+"waived": false,
+"notes": "Traded from WAS to POR July 6, 2024. Signed 4-yr/$55M contract extension October 23, 2023."
+},
+{
+"name": "Donovan Clingan",
+"bref": "clingdo01",
+"age": 22,
+"pay": [
+7519920,
+9550298,
+null,
+null,
+null,
+null
+],
+"opt": [
+"team",
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 17070218,
+"waived": false,
+"notes": "Option exercised October 29, 2026. Option exercised October 21, 2025. 2026-27 and 2027-28 are team options. Signed rookie scale contract on July 4, 2024."
+},
+{
+"name": "Yang Hansen",
+"bref": "yangha01",
+"age": 21,
+"pay": [
+4643520,
+4864920,
+7462788,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+"team",
+null,
+null,
+null
+],
+"gtd": 9508440,
+"waived": false,
+"notes": "Option exercised October 29, 2026. 2027-28 and 2028-29 are team options. Signed rookie scale contract on July 1, 2025."
+},
+{
+"name": "Micah Potter",
+"bref": "pottemi01",
+"age": 28,
+"pay": [
+2801346,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 2801346,
+"waived": false,
+"notes": "Claimed by POR July 10, 2026. Waived by IND July 8, 2026. Option exercised June 29, 2026. 2026-27 is a team option. Signed 2-yr contract December 26, 2025."
+},
+{
+"name": "Vít Krejčí",
+"bref": "krejcvi01",
+"age": 26,
+"pay": [
+2667944,
+3005085,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Traded from ATL to POR February 1, 2026. 2027-28 is a team option. Signed 4-yr/$10.2M contract July 12, 2024."
+},
+{
+"name": "Sidy Cissoko",
+"bref": "cissosi01",
+"age": 22,
+"pay": [
+2497812,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed 2-yr contract February 20, 2026."
+},
+{
+"name": "Branden Carlson",
+"bref": "carlsbr01",
+"age": 27,
+"pay": [
+2449421,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 2449421,
+"waived": false,
+"notes": "Signed 1-yr/$2.5M contract July 1, 2026."
+},
+{
+"name": "Gary Trent Jr.",
+"bref": "trentga02",
+"age": 27,
+"pay": [
+1520330,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 1520330,
+"waived": false,
+"notes": "Signed 1-yr minimum contract December 25, 2025."
+},
+{
+"name": "Jayson Kent",
+"bref": "kentja01",
+"age": 24,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract March 3, 2026."
+},
+{
+"name": "John Tonje",
+"bref": "tonjejo01",
+"age": 25,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract July 24, 2026."
+},
+{
+"name": "Chris Youngblood",
+"bref": "youngch01",
+"age": 24,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract March 3, 2026."
+},
+{
+"name": "Didi Louzada",
+"bref": "louzama01",
+"age": 27,
+"pay": [
+268032,
+268032,
+268032,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 804096,
+"waived": true,
+"notes": "Waived August 29, 2022 with stretch provision. Traded from NOP to POR February 8, 2022. 2023-24 and 2024-25 are not guaranteed. Signed 4-yr/$7.7M contract August 13, 2021."
+}
+],
+"SAC": [
+{
+"name": "Zach LaVine",
+"bref": "lavinza01",
+"age": 31,
+"pay": [
+48967380,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+"player",
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 48967380,
+"waived": false,
+"notes": "Notes Zach LaVine Option exercised June 29, 2026. Traded from CHI to SAC February 3, 2025. 2026-27 is a player option. Signed 5-yr/$215M contract July 7, 2022."
+},
+{
+"name": "Domantas Sabonis",
+"bref": "sabondo01",
+"age": 30,
+"pay": [
+45472000,
+48608000,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 94080000,
+"waived": false,
+"notes": "Signed 4-yr/$195M contract extension July 6, 2023."
+},
+{
+"name": "De'Andre Hunter",
+"bref": "huntede01",
+"age": 29,
+"pay": [
+24910714,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 24910714,
+"waived": false,
+"notes": "Traded from CLE to SAC February 1, 2026. Traded from ATL to CLE February 6, 2025. Signed 4-yr/$90M extension October 17, 2022."
+},
+{
+"name": "Keegan Murray",
+"bref": "murrake02",
+"age": 26,
+"pay": [
+24137936,
+26068965,
+27999999,
+29931033,
+31862067,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 140000000,
+"waived": false,
+"notes": "Signed 5-yr/$140M contract extension October 16, 2025."
+},
+{
+"name": "Malik Monk",
+"bref": "monkma01",
+"age": 28,
+"pay": [
+20190035,
+21582451,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"player",
+null,
+null,
+null,
+null
+],
+"gtd": 20190035,
+"waived": false,
+"notes": "2027-28 is a player option. Signed 4-yr/$78M contract July 6, 2024."
+},
+{
+"name": "Darius Acuff Jr.",
+"bref": "acuffda01",
+"age": 20,
+"pay": [
+8021640,
+8422920,
+8823600,
+11205972,
+null,
+null
+],
+"opt": [
+null,
+null,
+"team",
+"team",
+null,
+null
+],
+"gtd": 16444560,
+"waived": false,
+"notes": "2028-29 and 2029-30 are team options. Signed 4-yr/$36M contract July 1, 2026."
+},
+{
+"name": "Precious Achiuwa",
+"bref": "achiupr01",
+"age": 27,
+"pay": [
+5477000,
+5750850,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 11227850,
+"waived": false,
+"notes": "Signed 2-yr/$11M contract July 7, 2026."
+},
+{
+"name": "Alex Karaban",
+"bref": "karabal01",
+"age": 24,
+"pay": [
+2948280,
+3095640,
+3243120,
+5853832,
+null,
+null
+],
+"opt": [
+null,
+null,
+"team",
+"team",
+null,
+null
+],
+"gtd": 6043920,
+"waived": false,
+"notes": "2028-29 and 2029-30 are team options. Signed 4-yr/$15M contract July 1, 2026."
+},
+{
+"name": "Daeqwon Plowden",
+"bref": "plowdda01",
+"age": 28,
+"pay": [
+2449421,
+2664401,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 5113822,
+"waived": false,
+"notes": "Signed 2-yr/$5M contract July 2, 2026."
+},
+{
+"name": "Ben Simmons",
+"bref": "simmobe01",
+"age": 30,
+"pay": [
+2449421,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed 1-yr minimum contract September 7, 2026."
+},
+{
+"name": "Maxime Raynaud",
+"bref": "raynama01",
+"age": 23,
+"pay": [
+2150917,
+2525901,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 2150917,
+"waived": false,
+"notes": "2027-28 is a team option. Signed 3-yr/$5.9M contract."
+},
+{
+"name": "Gabe Vincent",
+"bref": "vincega01",
+"age": 30,
+"pay": [
+1970799,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed non-guaranteed contract November 23, 2026."
+},
+{
+"name": "Emanuel Sharp",
+"bref": "sharpem01",
+"age": 22,
+"pay": [
+1357763,
+2294370,
+2694363,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+"team",
+null,
+null,
+null
+],
+"gtd": 3652133,
+"waived": false,
+"notes": "2028-29 is a team option. Signed 3-yr/$6M contract July 1, 2026."
+},
+{
+"name": "Jonathan Mogbo",
+"bref": "mogbojo01",
+"age": 25,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract July 2, 2026."
+},
+{
+"name": "Killian Hayes",
+"bref": "hayeski01",
+"age": 25,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "2026-27 is not guaranteed. Signed 2-yr contract March 15, 2026."
+},
+{
+"name": "Leaky Black",
+"bref": "blackle01",
+"age": 27,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract October 15, 2026."
+},
+{
+"name": "Sean Pedulla",
+"bref": "pedulse01",
+"age": 24,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract October 23, 2026."
+},
+{
+"name": "Mason Plumlee",
+"bref": "plumlma01",
+"age": 36,
+"pay": [
+646088,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 646088,
+"waived": true,
+"notes": "Waived December 7, 2026. Signed 1-yr minimum contract November 11, 2026."
+}
+],
+"SAS": [
+{
+"name": "De'Aaron Fox",
+"bref": "foxde01",
+"age": 29,
+"pay": [
+49800000,
+53784000,
+57768000,
+61752000,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 223104000,
+"waived": false,
+"notes": "Notes De'Aaron Fox Signed 4-yr/$222M contract extension August 4, 2025."
+},
+{
+"name": "Devin Vassell",
+"bref": "vassede01",
+"age": 26,
+"pay": [
+27000000,
+24652174,
+27000000,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 78652174,
+"waived": false,
+"notes": "Signed 5-yr/$135M rookie scale extension October 3, 2023."
+},
+{
+"name": "Keldon Johnson",
+"bref": "johnske04",
+"age": 27,
+"pay": [
+17500000,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 17500000,
+"waived": false,
+"notes": "Signed 4-yr/$80M contract extension July 18, 2022."
+},
+{
+"name": "Victor Wembanyama",
+"bref": "wembavi01",
+"age": 22,
+"pay": [
+16868246,
+43500000,
+46980000,
+50460000,
+53940000,
+57420000
+],
+"opt": [
+"team",
+null,
+null,
+null,
+null,
+"player"
+],
+"gtd": 211748246,
+"waived": false,
+"notes": "Signed extension July 10, 2026. Option exercised October 16, 2025. Option exercised October 18, 2024. 2025-26 and 2026-27 are team options. Signed 4-yr/$55M rookie scale contract July 1, 2023."
+},
+{
+"name": "Tobias Harris",
+"bref": "harrito02",
+"age": 34,
+"pay": [
+15044000,
+15796200,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 30840200,
+"waived": false,
+"notes": "Signed 2-yr/$31M contract July 6, 2026."
+},
+{
+"name": "Julian Champagnie",
+"bref": "champju02",
+"age": 25,
+"pay": [
+13888889,
+15000000,
+16111111,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 45000000,
+"waived": false,
+"notes": "Signed 3-yr/$45M veteran extension June 29, 2026."
+},
+{
+"name": "Dylan Harper",
+"bref": "harpedy01",
+"age": 20,
+"pay": [
+12989040,
+13607760,
+17172994,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+"team",
+null,
+null,
+null
+],
+"gtd": 26596800,
+"waived": false,
+"notes": "Option exercised October 17, 2026. 2027-28 and 2028-29 are team options. Signed rookie scale contract on July 3, 2025."
+},
+{
+"name": "Luke Kornet",
+"bref": "kornelu01",
+"age": 31,
+"pay": [
+10450000,
+9900000,
+9350000,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+"team",
+null,
+null,
+null
+],
+"gtd": 13000000,
+"waived": false,
+"notes": "2028-29 is a team option. 2027-28 is partially guaranteed. Signed 4-yr/$40.7M contract July 7, 2025."
+},
+{
+"name": "Stephon Castle",
+"bref": "castlst01",
+"age": 22,
+"pay": [
+10015920,
+12670139,
+null,
+null,
+null,
+null
+],
+"opt": [
+"team",
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 22686059,
+"waived": false,
+"notes": "Option exercised October 17, 2026. Option exercised October 16, 2025. 2026-27 and 2027-28 are team options. Signed rookie scale contract on July 2, 2024."
+},
+{
+"name": "Harrison Barnes",
+"bref": "barneha02",
+"age": 34,
+"pay": [
+8000000,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 8000000,
+"waived": false,
+"notes": "Signed 1-yr/$8M contract July 8, 2026."
+},
+{
+"name": "Carter Bryant",
+"bref": "bryanca01",
+"age": 21,
+"pay": [
+5145360,
+5390640,
+7983539,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+"team",
+null,
+null,
+null
+],
+"gtd": 10536000,
+"waived": false,
+"notes": "Option exercised October 17, 2026. 2027-28 and 2028-29 are team options. Signed rookie scale contract on July 3, 2025."
+},
+{
+"name": "Jayden Quaintance",
+"bref": "quainja01",
+"age": 19,
+"pay": [
+3902760,
+4097880,
+4292880,
+6619621,
+null,
+null
+],
+"opt": [
+null,
+null,
+"team",
+"team",
+null,
+null
+],
+"gtd": 8000640,
+"waived": false,
+"notes": "2028-29 and 2029-30 are team options. Signed 4-yr/$19M contract July 3, 2026."
+},
+{
+"name": "Tarris Reed Jr.",
+"bref": "reedjta01",
+"age": 23,
+"pay": [
+3076920,
+3230520,
+3384480,
+6102218,
+null,
+null
+],
+"opt": [
+null,
+null,
+"team",
+"team",
+null,
+null
+],
+"gtd": 6307440,
+"waived": false,
+"notes": "2028-29 and 2029-30 are team options. Signed 4-yr/$16M contract July 3, 2026."
+},
+{
+"name": "Jordan McLaughlin",
+"bref": "mclaujo01",
+"age": 30,
+"pay": [
+2449421,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 2449421,
+"waived": false,
+"notes": "SIgned 1-yr minimum contract July 13, 2026."
+},
+{
+"name": "Ja'Kobi Gillespie",
+"bref": "gilleja02",
+"age": 22,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract July 3, 2026."
+},
+{
+"name": "David Jones García",
+"bref": "jonesda06",
+"age": 25,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract July 22, 2026."
+},
+{
+"name": "Maliq Brown",
+"bref": "brownma05",
+"age": 23,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract July 3, 2026."
+}
+],
+"TOR": [
+{
+"name": "Kawhi Leonard",
+"bref": "leonaka01",
+"age": 35,
+"pay": [
+50300000,
+56097561,
+58902439,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+"player",
+null,
+null,
+null
+],
+"gtd": 106397561,
+"waived": false,
+"notes": "Notes Kawhi Leonard Signed extension September 22, 2026. Traded from LAC to TOR September 14, 2026. Signed 3-yr/$150M contract extension January 10, 2024."
+},
+{
+"name": "Scottie Barnes",
+"bref": "barnesc01",
+"age": 25,
+"pay": [
+41754690,
+44847630,
+47940570,
+51033510,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 185576400,
+"waived": false,
+"notes": "Signed 5-yr/$224M contract July 8, 2024."
+},
+{
+"name": "Immanuel Quickley",
+"bref": "quickim01",
+"age": 27,
+"pay": [
+32500000,
+32500000,
+32500000,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 97500000,
+"waived": false,
+"notes": "Signed 5-yr/$175M contract July 8, 2024."
+},
+{
+"name": "RJ Barrett",
+"bref": "barrerj01",
+"age": 26,
+"pay": [
+29616071,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 29616071,
+"waived": false,
+"notes": "Traded from NYK to TOR December 30, 2023. Signed 4-yr/$120M contract extension on September 1, 2022."
+},
+{
+"name": "Jakob Poeltl",
+"bref": "poeltja01",
+"age": 31,
+"pay": [
+19500000,
+27300000,
+29484000,
+27300000,
+null,
+null
+],
+"opt": [
+"player",
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 76284000,
+"waived": false,
+"notes": "Option exercised and extension signed July 7, 2025. 2026-27 is a player option. Signed 4-yr/$78M contract July 6, 2023."
+},
+{
+"name": "Collin Murray-Boyles",
+"bref": "murraco01",
+"age": 21,
+"pay": [
+6649560,
+6966000,
+8874684,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+"team",
+null,
+null,
+null
+],
+"gtd": 13615560,
+"waived": false,
+"notes": "Option exercised October 20, 2026. 2027-28 and 2028-29 are team options. Signed rookie scale contract on July 1, 2025."
+},
+{
+"name": "Allen Graves",
+"bref": "graveal01",
+"age": 20,
+"pay": [
+4065720,
+4268880,
+4472640,
+6887866,
+null,
+null
+],
+"opt": [
+null,
+null,
+"team",
+"team",
+null,
+null
+],
+"gtd": 8334600,
+"waived": false,
+"notes": "2028-29 and 2029-30 are team options. Signed 4-yr/$20M contract July 2, 2026."
+},
+{
+"name": "Ja'Kobe Walter",
+"bref": "walteja01",
+"age": 22,
+"pay": [
+3811800,
+5870172,
+null,
+null,
+null,
+null
+],
+"opt": [
+"team",
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 9681972,
+"waived": false,
+"notes": "Option exercised October 20, 2026. Option exercised October 21, 2025. 2026-27 and 2027-28 are team options. Signed rookie scale contract on July 4, 2024."
+},
+{
+"name": "Kyle Anderson",
+"bref": "anderky01",
+"age": 33,
+"pay": [
+2449421,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 2449421,
+"waived": false,
+"notes": "Signed 1-yr minimum contract July 6, 2026."
+},
+{
+"name": "Trayce Jackson-Davis",
+"bref": "jackstr02",
+"age": 26,
+"pay": [
+2406205,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+"team",
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 2406205,
+"waived": false,
+"notes": "Team option exercised June 29, 2026. Traded from GSW to TOR February 5, 2026. 2026-27 is a team option. Signed 4-yr/$3M contract July 6, 2023."
+},
+{
+"name": "Jamison Battle",
+"bref": "battlja01",
+"age": 25,
+"pay": [
+2296271,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "2025-26 and 2026-27 not guaranteed. Signed 3-yr/$4.7M contract February 7, 2025."
+},
+{
+"name": "Jamal Shead",
+"bref": "sheadja01",
+"age": 24,
+"pay": [
+2296271,
+7407407,
+8000000,
+8592593,
+null,
+null
+],
+"opt": [
+"team",
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 26296271,
+"waived": false,
+"notes": "Signed veteran extension October 1, 2026. Option exercised June 25, 2026. 2026-27 is a team option. Signed 3-yr/$6M contract July 4, 2024."
+},
+{
+"name": "Alijah Martin",
+"bref": "martial01",
+"age": 25,
+"pay": [
+2185116,
+2571895,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"player",
+null,
+null,
+null,
+null
+],
+"gtd": 2185116,
+"waived": false,
+"notes": "2027-28 is a player option. Signed 2-yr/$4.8M contract July 3, 2026."
+},
+{
+"name": "Jaden Bradley",
+"bref": "bradlja02",
+"age": 23,
+"pay": [
+1357763,
+2294370,
+2694363,
+2918152,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+"team",
+null,
+null
+],
+"gtd": 1357763,
+"waived": false,
+"notes": "2029-30 is a team option. 2027-28 and 2028-29 are not guaranteed. Signed 4-yr/$9M contract September 21, 2026."
+},
+{
+"name": "Nate Bittle",
+"bref": "bittlna01",
+"age": 23,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract October 17, 2026."
+},
+{
+"name": "Tyreke Key",
+"bref": "keyty01",
+"age": 28,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract December 19, 2026."
+},
+{
+"name": "Malachi Smith",
+"bref": "smithma02",
+"age": 27,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract September 21, 2026."
+},
+{
+"name": "Kevin McCullar Jr.",
+"bref": "mcculke01",
+"age": 25,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": true,
+"notes": "Ended December 19, 2026. Signed two-way contract November 5, 2026."
+}
+],
+"UTA": [
+{
+"name": "Jaren Jackson Jr.",
+"bref": "jacksja02",
+"age": 27,
+"pay": [
+49000000,
+50500000,
+52000000,
+53500000,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+"player",
+null,
+null
+],
+"gtd": 151500000,
+"waived": false,
+"notes": "Notes Jaren Jackson Jr. Traded from MEM to UTA February 3, 2026. 2029-30 is a player option. Signed 5-yr/$205M contract extension July 13, 2025."
+},
+{
+"name": "Lauri Markkanen",
+"bref": "markkla01",
+"age": 29,
+"pay": [
+46113154,
+49824681,
+53536209,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 149474044,
+"waived": false,
+"notes": "Signed 4-yr/$196M contract August 7, 2024."
+},
+{
+"name": "Josh Green",
+"bref": "greenjo02",
+"age": 26,
+"pay": [
+14679012,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 14679012,
+"waived": false,
+"notes": "Traded from MIN to UTA August 29, 2026. Traded from CHO to MIN July 10, 2026. Traded from DAL to CHO July 6, 2024. Signed 3-yr/$41M contract extension October 23, 2023."
+},
+{
+"name": "Darryn Peterson",
+"bref": "peterda02",
+"age": 19,
+"pay": [
+13195320,
+13855320,
+14515320,
+18318335,
+null,
+null
+],
+"opt": [
+null,
+null,
+"team",
+"team",
+null,
+null
+],
+"gtd": 27050640,
+"waived": false,
+"notes": "2028-29 and 2029-30 are team options. Signed 4-yr/$60M contract July 1, 2026."
+},
+{
+"name": "Jusuf Nurkić",
+"bref": "nurkiju01",
+"age": 32,
+"pay": [
+10576923,
+11423077,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 22000000,
+"waived": false,
+"notes": "Signed 2-yr/$22M contract July 9, 2026."
+},
+{
+"name": "Ace Bailey",
+"bref": "baileac01",
+"age": 20,
+"pay": [
+9523080,
+9976560,
+12640302,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+"team",
+null,
+null,
+null
+],
+"gtd": 19499640,
+"waived": false,
+"notes": "Option exercised October 31, 2026. 2027-28 and 2028-29 are team options. Signed rookie scale contract on July 2, 2025."
+},
+{
+"name": "Keyonte George",
+"bref": "georgke01",
+"age": 23,
+"pay": [
+6563925,
+28700000,
+29848000,
+31041920,
+32283597,
+33574941
+],
+"opt": [
+"team",
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 162012383,
+"waived": false,
+"notes": "Extension signed September 18, 2026. Option exercised October 30, 2025. Option exercised October 21, 2024. 2025-26 and 2026-27 are team options. Signed 4-yr/$19M rookie scale contract July 2, 2023."
+},
+{
+"name": "Josh Okogie",
+"bref": "okogijo01",
+"age": 28,
+"pay": [
+6000000,
+6000000,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 6000000,
+"waived": false,
+"notes": "2027-28 is a team option. Signed 2-yr/$12M contract July 9, 2026."
+},
+{
+"name": "Jaxson Hayes",
+"bref": "hayesja02",
+"age": 26,
+"pay": [
+6000000,
+6000000,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 6000000,
+"waived": false,
+"notes": "2027-28 is a team option. Signed 2-yr/$12M contract July 9, 2026."
+},
+{
+"name": "Brice Sensabaugh",
+"bref": "sensabr01",
+"age": 23,
+"pay": [
+4862237,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+"team",
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 4862237,
+"waived": false,
+"notes": "Option exercised October 30, 2025. Option exercised October 21, 2024. 2025-26 and 2026-27 are team options. Signed 4-yr/$12.6M rookie scale contract July 2, 2023."
+},
+{
+"name": "Svi Mykhailiuk",
+"bref": "mykhasv01",
+"age": 29,
+"pay": [
+3850000,
+4025000,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed 4-yr/$15M contract August 10, 2024."
+},
+{
+"name": "Mo Bamba",
+"bref": "bambamo01",
+"age": 28,
+"pay": [
+3286399,
+3681991,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 6968390,
+"waived": false,
+"notes": "Signed 2-yr/$7M contract July 10, 2026."
+},
+{
+"name": "Kyle Filipowski",
+"bref": "filipky01",
+"age": 23,
+"pay": [
+3000000,
+3000000,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed 4-yr/$12M contract August 12, 2024."
+},
+{
+"name": "Isaiah Collier",
+"bref": "colliis01",
+"age": 22,
+"pay": [
+2763960,
+4988948,
+null,
+null,
+null,
+null
+],
+"opt": [
+"team",
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 2763960,
+"waived": false,
+"notes": "Option exercised October 30, 2025. 2026-27 and 2027-28 are team options. Signed rookie scale contract on July 2, 2024."
+},
+{
+"name": "Cam Thomas",
+"bref": "thomaca02",
+"age": 25,
+"pay": [
+2175301,
+3219451,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "2027-28 is a team option. Signed non-guaranteed contract November 30, 2026."
+},
+{
+"name": "Harrison Ingram",
+"bref": "ingraha01",
+"age": 24,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract October 17, 2026."
+},
+{
+"name": "Chucky Hepburn",
+"bref": "hepbuch01",
+"age": 23,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract December 26, 2026."
+},
+{
+"name": "Jonas Aidoo",
+"bref": "aidoojo01",
+"age": 24,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract November 17, 2026."
+},
+{
+"name": "Tony Bradley",
+"bref": "bradlto01",
+"age": 28,
+"pay": [
+2449421,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 2449421,
+"waived": true,
+"notes": "Waived November 30, 2026. Claimed by UTA October 17, 2026. Waived by NYK October 15, 2026. Signed Exhibit 10 contract September 30, 2026."
+},
+{
+"name": "Kobe Bufkin",
+"bref": "bufkiko01",
+"age": 23,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": true,
+"notes": "Waived December 26, 2026. Signed two-way contract October 23, 2026."
+},
+{
+"name": "Trey Alexander",
+"bref": "alexatr01",
+"age": 23,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": true,
+"notes": "Ended November 16, 2026. Signed two-way contract July 7, 2026."
+}
+],
+"WAS": [
+{
+"name": "Anthony Davis",
+"bref": "davisan02",
+"age": 33,
+"pay": [
+58456566,
+62786682,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"player",
+null,
+null,
+null,
+null
+],
+"gtd": 58456566,
+"waived": false,
+"notes": "Notes Anthony Davis Traded from DAL to WAS February 5, 2026. 2027-28 is a player option. Signed 3-yr/$175M contract extension August 6, 2023."
+},
+{
+"name": "Trae Young",
+"bref": "youngtr01",
+"age": 28,
+"pay": [
+49488300,
+50478066,
+54437130,
+58396194,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+"player",
+null,
+null
+],
+"gtd": 154403496,
+"waived": false,
+"notes": "2029-30 is a player option. Signed 4-yr/$213M contract July 6, 2026."
+},
+{
+"name": "AJ Dybantsa",
+"bref": "dybanaj01",
+"age": 19,
+"pay": [
+14748000,
+15485760,
+16223040,
+20457254,
+null,
+null
+],
+"opt": [
+null,
+null,
+"team",
+"team",
+null,
+null
+],
+"gtd": 30233760,
+"waived": false,
+"notes": "2028-29 and 2029-30 are team options. Signed 4-yr/$67M contract July 2, 2026."
+},
+{
+"name": "Alex Sarr",
+"bref": "sarral01",
+"age": 21,
+"pay": [
+12370680,
+15611798,
+null,
+null,
+null,
+null
+],
+"opt": [
+"team",
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 27982478,
+"waived": false,
+"notes": "Option exercised November 1, 2026. Option exercised October 29, 2025. 2026-27 and 2027-28 are team options. Signed rookie scale contract on July 6, 2024."
+},
+{
+"name": "Bilal Coulibaly",
+"bref": "coulibi01",
+"age": 22,
+"pay": [
+9240012,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+"team",
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 9240012,
+"waived": false,
+"notes": "Option exercised October 29, 2025. Option exercised October 29, 2024. 2025-26 and 2026-27 are team options. Signed 4-yr/$30M rookie scale contract July 2, 2023."
+},
+{
+"name": "Tre Johnson",
+"bref": "johnstr03",
+"age": 20,
+"pay": [
+8649600,
+9061680,
+11490211,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+"team",
+null,
+null,
+null
+],
+"gtd": 17711280,
+"waived": false,
+"notes": "Option exercised November 1, 2026. 2027-28 and 2028-29 are team options. Signed rookie scale contract on July 5, 2025."
+},
+{
+"name": "Deandre Ayton",
+"bref": "aytonde01",
+"age": 28,
+"pay": [
+8104000,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+"player",
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 8104000,
+"waived": false,
+"notes": "Traded from LAL to WAS July 7, 2026. Option exercised June 29, 2026. 2026-27 is a player option. Signed 2-yr/$16.6M contract July 6, 2025."
+},
+{
+"name": "Tre Mann",
+"bref": "manntr01",
+"age": 25,
+"pay": [
+8000000,
+8000000,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 8000000,
+"waived": false,
+"notes": "Traded from CHO to WAS August 20, 2026. 2027-28 is a team option. Signed 3-yr/$24M contract July 13, 2025."
+},
+{
+"name": "Khris Middleton",
+"bref": "middlkh01",
+"age": 35,
+"pay": [
+5591122,
+5870678,
+6150234,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 6499000,
+"waived": false,
+"notes": "Traded from DAL to WAS July 8, 2026. 2027-28 partially guaranteed and 2028-29 is not guaranteed. Signed 3-yr/$18M contract July 7, 2026."
+},
+{
+"name": "Bub Carrington",
+"bref": "carrica01",
+"age": 21,
+"pay": [
+4900560,
+7257730,
+null,
+null,
+null,
+null
+],
+"opt": [
+"team",
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 12158290,
+"waived": false,
+"notes": "Option exercised November 1, 2026. Option exercised October 29, 2025. 2026-27 and 2027-28 are team options. Signed rookie scale contract on July 7, 2024."
+},
+{
+"name": "Will Riley",
+"bref": "rileywi01",
+"age": 20,
+"pay": [
+3688320,
+3864000,
+6155352,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+"team",
+null,
+null,
+null
+],
+"gtd": 7552320,
+"waived": false,
+"notes": "Option exercised November 1, 2026. 2027-28 and 2028-29 are team options. Signed rookie scale contract on July 5, 2025."
+},
+{
+"name": "Kyshawn George",
+"bref": "georgky01",
+"age": 23,
+"pay": [
+3108000,
+5435892,
+null,
+null,
+null,
+null
+],
+"opt": [
+"team",
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 8543892,
+"waived": false,
+"notes": "Option exercised November 1, 2026. Option exercised October 29, 2025. 2026-27 and 2027-28 are team options. Signed rookie scale contract on July 6, 2024."
+},
+{
+"name": "Justin Champagnie",
+"bref": "champju01",
+"age": 25,
+"pay": [
+2667944,
+3005085,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+"team",
+null,
+null,
+null,
+null
+],
+"gtd": 2667944,
+"waived": false,
+"notes": "Signed 4-yr/$10M contract March 3, 2025."
+},
+{
+"name": "Anthony Gill",
+"bref": "gillan01",
+"age": 34,
+"pay": [
+2449421,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 2449421,
+"waived": false,
+"notes": "Signed 1-yr minimum contract September 15, 2026."
+},
+{
+"name": "Felix Okpara",
+"bref": "okparfe01",
+"age": 22,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract July 7, 2026."
+},
+{
+"name": "John Ukomadu",
+"bref": "ukomajo01",
+"age": 25,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract December 8, 2026."
+},
+{
+"name": "Tristan Vukcevic",
+"bref": "vukcetr01",
+"age": 23,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "2027-28 is a team option. Signed 3-yr/$9M contract February 21, 2026."
+},
+{
+"name": "Jamir Watkins",
+"bref": "watkija01",
+"age": 25,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": false,
+"notes": "Signed two-way contract July 1, 2026."
+},
+{
+"name": "Reece Beekman",
+"bref": "beekmre01",
+"age": 25,
+"pay": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"opt": [
+null,
+null,
+null,
+null,
+null,
+null
+],
+"gtd": 0,
+"waived": true,
+"notes": "Ended December 8, 2026. Signed two-way contract October 17, 2026."
+}
+]
+}
+}

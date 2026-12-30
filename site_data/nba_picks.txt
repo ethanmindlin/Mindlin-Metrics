@@ -1,0 +1,290 @@
+# Future draft picks for the NBA's Balance Sheet (nba_picks.py). Checked against RealGM's list on:
+as of 2026-12-30
+# A pick not listed is its own team's. Each line says who ends up with what:
+#   ATL > SAS                          Atlanta's pick goes to San Antonio
+#   MIA 15-30 > CHA                    only if it lands there; otherwise Miami keeps it
+#   SAC > OKC if <words>               only then; otherwise Sacramento keeps it. "else DET" after it: otherwise Detroit's
+#   HOU BKN > HOU best, BKN worst      a swap or pool: best, 2nd, 3rd, worst. A pick in it can have a range: LAC 4-30
+#   pool A B C                         a pool with its own rules, then one indented line for each pick a team gets:
+#     A best A/B | words               its rank in the picks it is chosen from ("?" after the team: may get nothing)
+#   IND forfeited | words              LAC frozen | words
+# "| words" adds a note.
+
+== 2027 first
+ATL > SAS
+pool MIL NOP
+  NOP best NOP/MIL | The better of the two.
+  NOP worst? NOP/MIL | The other one too, if both land 1-4.
+  ATL worst MIL/NOP | The worse of the two, unless both land 1-4: then New Orleans keeps both.
+HOU BKN > HOU best, BKN worst
+NYK 1-16 > BKN else NOP
+DAL 3-30 > CHA
+MIA 15-30 > CHA
+CLE MIN UTA > MEM best, UTA 2nd, PHX worst | Utah's own pick can't be used for this if it lands 1-5.
+pool OKC LAC TOR DEN 6-30
+  OKC best OKC/DEN/LAC | The best of Oklahoma City's, the Clippers' and Denver's (if it lands 6-30).
+  OKC 2nd? OKC/DEN/LAC | The second best of those three. Only if Denver's lands 6-30; otherwise it gets just the better of its own and the Clippers'.
+  LAC best TOR/LAC/OKC/DEN | The better of Toronto's and the pick Oklahoma City leaves from its own, the Clippers' and Denver's.
+  TOR worst TOR/LAC/OKC/DEN | The worse of its own and the pick Oklahoma City leaves from its own, the Clippers' and Denver's.
+PHX > HOU
+SAS 1-16 > SAC else OKC
+LAL 5-30 > MEM
+
+== 2028 first
+pool UTA CLE LAL ATL
+  UTA best UTA/CLE/LAL | The best of the three.
+  LAL worst LAL/UTA/CLE | The worse of its own and the better of Utah's and Cleveland's.
+  ATL best ATL/UTA/CLE | The better of its own and the worse of Utah's and Cleveland's.
+  CLE worst CLE/UTA/ATL | What is left after Utah's and Atlanta's swaps.
+pool BOS SAS LAC PHI 1-8
+  SAS best SAS/BOS | Swap rights on Boston's, unless Boston's is the first pick.
+  BOS worst BOS/SAS | The worse of the two, unless Boston's is the first pick, which it keeps. It can swap this one: see the LAC pick.
+  BOS best? LAC/PHI/BOS/SAS | The Clippers' outright if it lands 17-30. If it lands 1-16, Boston can instead swap its Boston/San Antonio pick for the better of the Clippers' and Philadelphia's (if that lands 1-8).
+  PHI worst PHI/LAC/BOS/SAS | Its own if it lands 1-8 and the Clippers' lands 17-30. If the Clippers' lands 1-16, what is left after Boston's swap.
+pool BKN PHX NYK WAS MIL POR PHI 9-30
+  BKN best BKN/PHX/NYK/PHI | The best of its own, Phoenix's, New York's and Philadelphia's (if it lands 9-30).
+  BKN 2nd? BKN/PHX/NYK/PHI | A second pick if Philadelphia's lands 9-30: usually the second best of the four, sometimes the third.
+  NYK 2nd NYK/BKN/PHX | Usually the second best of the three. The worst of them if Philadelphia's (9-30) is worse than Brooklyn's and Phoenix's, or if New York's own is worst.
+  WAS best WAS/BKN/PHI/PHX/MIL/POR | The better of its own and the last of Brooklyn's, Philadelphia's (9-30) and Phoenix's. It can then swap that for the worse of Milwaukee's and Portland's.
+  PHX worst PHX/BKN/PHI/WAS | The worst of the four.
+  POR best POR/MIL | Swap rights on Milwaukee's.
+  MIL worst MIL/POR/WAS | The worse of its own and Portland's, and then the worse of that and Washington's pick.
+CHA MIN > CHA best, MIN worst
+MIA > CHA if it didn't go to Charlotte in 2027
+OKC DAL > OKC best, DAL worst
+DEN 6-30 > OKC if Denver doesn't already owe it by then
+ORL > POR
+
+== 2029 first
+BOS MIL POR > POR best, WAS 2nd, POR worst
+pool UTA CLE CHA MIN 6-30
+  UTA best UTA/CLE/MIN | The best of its own, Cleveland's and Minnesota's (if it lands 6-30).
+  UTA 2nd? UTA/CLE/MIN | The second best too, if Minnesota's lands 6-30.
+  CHA best CHA/UTA/CLE/MIN | It has its own and the last of Utah's, Cleveland's and Minnesota's, can swap for Minnesota's, and sends the worst it holds to Phoenix.
+  PHX worst CHA/UTA/CLE/MIN | The least favorable pick out of Charlotte's trades with Minnesota.
+DAL PHX HOU > HOU best, HOU 2nd, NOP worst
+LAL > DAL
+NYK > BKN
+DEN 6-30 > OKC if it didn't go in 2028, or as a second pick if one went in 2027
+IND forfeited | Owed to the Clippers, who forfeited it.
+LAC 4-30 PHI > PHI best, LAC worst
+MEM ORL 3-30 > MEM best, ORL worst
+
+== 2030 first
+pool SAS DAL CHA MIN 2-30
+  SAS best SAS/DAL/MIN | The best of its own, Dallas's and Minnesota's (if it lands 2-30).
+  DAL worst DAL/SAS | The worse of the two.
+  MIN worst MIN/SAS/DAL | The worse of its own and the better of San Antonio's and Dallas's. Charlotte can then swap for it. It keeps its own if it's the first pick.
+  CHA best CHA/MIN/SAS/DAL | Its own, with the right to swap for the pick Minnesota ends up with.
+GSW 21-30 > MEM
+LAC forfeited
+UTA LAL > UTA best, LAL worst
+pool WAS PHX MEM
+  WAS best WAS/PHX | Swap rights on Phoenix's.
+  MEM best MEM/WAS/PHX | The better of its own and the worse of Phoenix's and Washington's.
+  PHX worst PHX/WAS/MEM | The worst of the three.
+pool POR MIL MIA
+  POR best POR/MIL | Swap rights on Milwaukee's.
+  MIL best MIL/POR/MIA | The better of Miami's and the worse of its own and Portland's.
+  MIA worst MIA/MIL/POR | The worst of the three.
+ORL > MEM
+DEN 6-30 > OKC if it hasn't gone yet and Denver sent its first one by 2028
+
+== 2031 first
+PHI > BOS
+NYK > BKN
+CLE > LAC
+TOR > LAC
+LAC forfeited
+MIL forfeited
+MIA > MIL
+LAL > UTA
+PHX > MEM
+MIN > SAC
+SAS SAC > SAS best, SAC worst
+
+== 2032 first
+BOS frozen | Can't be traded through 2027-28, a second-apron penalty.
+PHX frozen | Can't be traded through 2027-28, a second-apron penalty.
+MIN frozen | Can't be traded through 2027-28, a second-apron penalty.
+DEN > BKN
+LAC forfeited
+MIL forfeited
+GSW > WAS
+
+== 2033 first
+CLE frozen | Can't be traded through 2028-29, a second-apron penalty.
+MIN > CHA
+PHX > CHA
+LAC forfeited
+TOR > LAC
+LAL > UTA
+MIA > MIL
+
+== 2027 second
+ATL 56-60 > DAL
+BOS ORL > UTA best, PHX worst
+BKN DAL > WAS best, MIL worst
+pool PHI GSW PHX OKC HOU IND MIA SAS
+  PHI best PHI/GSW/PHX/OKC/HOU/IND/MIA | It holds three: its own, the better of Golden State's and Phoenix's, and the best of Oklahoma City's, Houston's, Indiana's and Miami's. This is the best of them.
+  PHI worst PHI/GSW/PHX/OKC/HOU/IND/MIA | The worst of the three picks it holds: the second best goes to Washington.
+  WAS 2nd PHI/GSW/PHX/OKC/HOU/IND/MIA | The second best of Philadelphia's three picks.
+  WAS worst GSW/PHX | The worse of the two.
+  NOP 2nd OKC/HOU/IND/MIA | The second best of the four.
+  NYK 3rd OKC/HOU/IND/MIA | The third best of the four.
+  SAS best SAS/OKC/HOU/IND/MIA | The better of its own and the worst of the other four.
+  MIA worst MIA/OKC/HOU/IND/SAS | The worst of the five.
+CHA > OKC if San Antonio's 2027 first lands 1-16 else SAC
+SAC > OKC if San Antonio's 2027 first lands 1-16
+MEM > CHA
+LAC > UTA
+pool POR NOP
+  CHA best POR/NOP | The better of the two.
+  POR worst POR/NOP | The worse of the two, unless it lands 56-60: then it goes to Houston.
+  HOU worst? POR/NOP | The worse of the two, only if it lands 56-60.
+CHI > OKC
+CLE > CHI
+DEN > UTA
+UTA > IND
+LAL > NOP if the Lakers' 2027 first goes to Memphis else MEM
+MIN > POR
+WAS > NYK
+
+== 2028 second
+ATL > BKN
+BKN > NOP
+MEM > BKN
+PHI > BKN if Philadelphia's 2028 first lands 1-8
+pool BOS
+  BOS own? BOS 31-45 | Its own if it lands 31-45, unless its 2028 first is the first pick: then it goes to San Antonio.
+  SAS in? BOS 31-45 | If it lands 31-45 and Boston's 2028 first is the first pick.
+  NYK in? BOS 46-60 | If it lands 46-60.
+GSW MIL OKC > BOS best, PHI 2nd, PHI worst
+pool CHA LAC DET NYK MIA
+  CHA best CHA/LAC | The better of the two.
+  DET best DET/NYK/CHA/LAC/MIA | It can hold up to four: its own (31-55), New York's, the worse of Charlotte's and the Clippers', and Miami's (if Dallas's 2027 first goes to Charlotte). The worst goes to Utah.
+  DET 2nd? DET/NYK/CHA/LAC/MIA | The second best of those it holds.
+  DET 3rd? DET/NYK/CHA/LAC/MIA | The third best, if it holds all four.
+  UTA worst DET/NYK/CHA/LAC/MIA | The worst of the picks Detroit holds.
+  PHI in? DET 56-60 | If it lands 56-60.
+  CHA in? MIA | If Dallas's 2027 first doesn't go to Charlotte.
+HOU > CHA
+ORL > CHA
+pool CHI IND PHX
+  CHI best CHI/IND/PHX | The best of the three.
+  IND worst IND/PHX/CHI | The worse of Chicago's and the better of its own and Phoenix's.
+  NYK worst IND/PHX | The worse of the two.
+CLE > UTA
+DAL > LAC
+DEN 34-60 > WAS
+MIN > DEN
+LAL WAS > ORL best, WAS worst
+NOP > SAS
+SAC > POR
+UTA > SAC
+
+== 2029 second
+ATL MIA > CHA best, OKC worst
+CLE > ATL
+BOS > OKC
+DAL > BKN
+GSW > BKN
+MEM > BKN
+DEN > CHA if Denver has sent Oklahoma City a first by 2029 else OKC
+MIN > CHA if Minnesota's 2029 first goes to Utah else UTA
+DET MIL NYK > DET best, DET 2nd, CHI worst
+HOU > MEM
+IND WAS > IND best, POR worst
+LAC > SAS
+LAL > MEM
+ORL > MEM if Orlando's 2029 first lands 1-2
+POR > MEM
+NOP > SAS
+PHX > NYK
+SAC > NYK
+
+== 2030 second
+ATL > OKC
+NYK > ATL
+BOS > BKN
+DAL > BKN
+LAL > BKN
+CHA 56-60 > BOS
+pool PHX POR WAS
+  BOS best PHX/POR/WAS | The best of the three.
+  PHI worst WAS/PHX/POR | The worse of Washington's and the better of Phoenix's and Portland's.
+  WAS worst PHX/POR | The worse of the two.
+LAC UTA > CHA best, UTA worst
+CHI IND > CHI best, IND worst
+CLE > SAS
+DEN HOU MIA > MEM best, OKC 2nd, OKC worst
+GSW > MEM if Golden State's 2030 first doesn't go to Memphis
+MEM 51-60 > MIN
+MIL > ORL
+ORL NOP > ORL best, NOP worst
+TOR > LAC
+SAC > SAS
+MIN > SAC
+PHI > NYK
+
+== 2031 second
+pool ATL HOU
+  OKC best ATL/HOU | The better of the two, or Atlanta's if Houston's lands 56-60.
+  HOU worst? HOU/ATL | The worse of the two, if its own lands 31-55.
+  BOS in? HOU 56-60 | If it lands 56-60.
+CLE BOS > UTA best, BOS worst
+LAL > BKN
+MIL > CHA
+PHX > CHA
+DEN > CHI
+MIN GSW > CHI best, DET worst
+NYK > CHI
+DAL > DET
+DET > OKC
+SAC > DEN
+pool IND MIA MEM
+  WAS best IND/MIA | The better of the two.
+  MEM best MEM/IND/MIA | The better of its own and the worse of Indiana's and Miami's.
+  IND worst IND/MIA/MEM | The worst of the three.
+ORL NOP > ORL best, OKC worst
+TOR > NOP
+WAS > LAL
+
+== 2032 second
+ATL > OKC
+LAL > OKC
+DEN > BKN
+MIA > BKN
+TOR > BKN
+MIL > CHA
+MIN > CHA
+PHX HOU > CHI best, PHX worst | Phoenix also has an unspecified swap right on New Orleans's.
+CLE > UTA
+DAL > NYK
+SAC > LAC
+WAS > LAL
+GSW 51-60 > MEM
+pool MEM PHI UTA
+  MEM best MEM/PHI/UTA | The best of the three.
+  WAS worst UTA/MEM/PHI | The worse of Utah's and the better of Memphis's and Philadelphia's.
+  PHI worst PHI/MEM | The worse of the two.
+pool NOP
+  NOP own NOP | Phoenix has an unspecified swap right on it.
+
+== 2033 second
+HOU > CHA
+MIN > CHA
+DAL > WAS
+MIA > MIL
+NOP > PHX
+OKC > MEM
+WAS > MEM
+PHX > NYK
+SAC > ATL
+TOR > LAC
+
+== other
+DET | Owes the Clippers a heavily protected second-round pick in an unspecified year.
+LAC | Is owed a heavily protected Detroit second-round pick in an unspecified year.
+NOP | Owes Memphis a second-round pick, and a second-round swap, in unspecified years.
+MEM | Is owed a New Orleans second-round pick, and a second-round swap, in unspecified years.
