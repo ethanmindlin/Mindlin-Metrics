@@ -309,7 +309,7 @@
    "total": -0.029,
    "close_record": "4-4",
    "qb": "Fernando Mendoza",
-   "qb_change": -0.355,
+   "qb_change": -0.358,
    "qb_clutch_dropbacks": 35.0
   },
   {
@@ -337,7 +337,7 @@
    "off_change": 0.162,
    "def_plays": 113,
    "def_clutch": 0.19,
-   "def_other": 0.004,
+   "def_other": 0.003,
    "def_change": 0.186,
    "net": -0.024,
    "total": -0.061,
@@ -462,7 +462,7 @@
    "total": -0.19,
    "close_record": "1-4",
    "qb": "Daniel Jones",
-   "qb_change": -0.146,
+   "qb_change": -0.147,
    "qb_clutch_dropbacks": 182.0
   },
   {
@@ -509,7 +509,7 @@
    "def_clutch": 0.185,
    "def_other": -0.004,
    "def_change": 0.189,
-   "net": -0.362,
+   "net": -0.361,
    "total": -0.327,
    "close_record": "2-6",
    "qb": "Geno Smith",
@@ -731,12 +731,12 @@
   {
    "qb": "Aaron Rodgers",
    "team": "PIT",
-   "dropbacks": 395,
-   "clutch_dropbacks": 262.9,
+   "dropbacks": 396,
+   "clutch_dropbacks": 263.9,
    "clutch": 0.101,
    "other": 0.051,
    "change": 0.049,
-   "season_clutch_dropbacks": 42,
+   "season_clutch_dropbacks": 43,
    "season_change": 0.22
   },
   {
@@ -896,7 +896,7 @@
   {
    "qb": "Joe Milton III",
    "team": "PHI",
-   "dropbacks": 190,
+   "dropbacks": 191,
    "clutch_dropbacks": 37.3,
    "clutch": -0.087,
    "other": -0.01,
@@ -951,13 +951,13 @@
   {
    "qb": "Daniel Jones",
    "team": "ATL",
-   "dropbacks": 427,
+   "dropbacks": 428,
    "clutch_dropbacks": 182.0,
    "clutch": -0.177,
-   "other": -0.031,
-   "change": -0.146,
+   "other": -0.03,
+   "change": -0.147,
    "season_clutch_dropbacks": 43,
-   "season_change": -0.249
+   "season_change": -0.254
   },
   {
    "qb": "Brock Purdy",
@@ -1050,13 +1050,13 @@
   {
    "qb": "Fernando Mendoza",
    "team": "LV",
-   "dropbacks": 227,
+   "dropbacks": 228,
    "clutch_dropbacks": 35.0,
    "clutch": -0.313,
-   "other": 0.042,
-   "change": -0.355,
+   "other": 0.044,
+   "change": -0.358,
    "season_clutch_dropbacks": 35,
-   "season_change": -0.355
+   "season_change": -0.358
   }
  ]
 }
