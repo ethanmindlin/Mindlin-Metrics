@@ -31,7 +31,7 @@ def switch(input, name, teams, players):
     def page():
         now = kind()
         return ui.TagList(
-            look.page_top("Historical Comps", f"{'Teams' if now == 'teams' else 'Players'} from other seasons who played and {'won' if now == 'teams' else 'produced'} the same way.",
+            look.page_top("Historical Comps", f"{'Teams' if now == 'teams' else 'Players'} from other seasons {'that' if now == 'teams' else 'who'} played and {'won' if now == 'teams' else 'produced'} the same way.",
                           look.segs(name, [("teams", "Teams"), ("players", "Players")], now)),
             teams(False) if now == "teams" else players())
     return page
@@ -109,11 +109,11 @@ def register(input, output, p, league, cfg):
                    ui.output_ui(f"{p}_map"), class_="card"),
             ui.div(ui.output_ui(f"{p}_table"), class_="card"),
             ui.div(ui.h2("How it works"), look.notes(
-                ("Who's compared:", "players who share a primary skill and play the same or a neighboring position. Only regular rotation players count, and each shows up once, with his closest season."),
-                ("Standardized:", f"every stat is measured against the players of three seasons (the one before, his own and the one after), since {cfg['since']}."),
+                ("Players compared here", "share a primary skill and play the same or a neighboring position. Only regular rotation players count, and each shows up once, with his closest season."),
+                ("Every stat", f"is measured against the players of three seasons (the one before, his own and the one after), since {cfg['since']}."),
                 ("Play style", "is offensive lean, AST%, REB%, shot mix, 3-point talent and primary skills, each counting the same. Success is Impact. Overall is half each."),
                 ("Impact", cfg["impact"]),
-                ("Position", "is an estimate from the listed position, height, assists, rebounds and blocks, since rosters only list guards, forwards and centers."),
+                ("Position", "is an estimate from the listed position, height, assists, rebounds and blocks, because rosters only list guards, forwards and centers."),
                 (f"{cfg['other']['name']} comps", f"use the same steps. Each player is measured against his own league, so a match stood out there the way he does here. It isn't a prediction of how he'd do in the {cfg['other']['name']}.") if "other" in cfg else None,
                 title="Read the method"), look.notes(
                 "The first skill is the one a player ranks highest in against others at his position. The second is his highest against all players, or his next best if that's the same one.",
@@ -191,7 +191,7 @@ def register(input, output, p, league, cfg):
             a, b = c["season"][ix[-1]], c["season"][ix[0]]
             return ui.tags.button(c["name"][ix[0]], ui.span(f" {c['abbr'][ix[0]]}, {a if a == b else f'{a} to {b}'}", class_="when"), attr, type="button", class_="seg", onclick=js)
         more = len(hits) - FOUND
-        return ui.div(*[player(ix) for *_, ix in hits[:FOUND]], ui.span(f"and {more:,} more: keep typing", class_="muted small") if more > 0 else None, class_="segs")
+        return ui.div(*[player(ix) for *_, ix in hits[:FOUND]], ui.span(f"and {more:,} more. Keep typing", class_="muted small") if more > 0 else None, class_="segs")
 
     @reactive.effect
     @reactive.event(input[f"{p}_name"])

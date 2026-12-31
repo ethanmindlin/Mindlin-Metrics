@@ -383,8 +383,9 @@ def error_hist(pairs, sd):
         if v:
             a = lo + i * width
             span = f"{a:+d} to {a + width:+d}" if 0 < i < nb - 1 else f"{lo + width:+d} or less" if i == 0 else f"{a:+d} or more"
+            span = span.replace("+0", "0")
             parts.append(f'<rect x="{L + i * bw + 1:.1f}" y="{py(v):.1f}" width="{bw - 2:.1f}" height="{py(0) - py(v):.1f}" rx="3" class="h-pred">'
-                         f'<title>{v} games where the home team did {span} points vs. the prediction</title></rect>')
+                         f'<title>{v} game{'' if v == 1 else 's'} where the home team finished {span} points from the prediction</title></rect>')
     points = " ".join(f"{px(x / 2):.1f},{py(curve(x / 2)):.1f}" for x in range(2 * lo, 2 * (lo + nb * width) + 1))
     parts.append(f'<polyline points="{points}" class="h-curve" fill="none"/>')
     x = sd * 1.25

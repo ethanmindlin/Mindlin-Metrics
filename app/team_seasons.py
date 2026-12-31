@@ -17,26 +17,26 @@ FINISH = ["Champions", "Finals", "Title game", "Super Bowl", "Conf. finals", "Co
           "1st round", "Wild card", "Sweet 16", "Round of 32", "Round of 64", "First Four", "Won bowl", "Lost bowl"]
 TWO_WORDS = ("Trail Blazers", "Football Team")
 _EPA = [("o_pass", "Pass", "EPA per dropback above average, opponent-adjusted"), ("o_run", "Rush", "EPA per run above average, opponent-adjusted"),
-        ("d_pass", "Pass", "EPA per dropback prevented, opponent-adjusted (higher is better)"), ("d_run", "Rush", "EPA per run prevented, opponent-adjusted (higher is better)")]
+        ("d_pass", "Pass", "EPA per dropback prevented, opponent-adjusted. Higher is better"), ("d_run", "Rush", "EPA per run prevented, opponent-adjusted. Higher is better")]
 BASKET = [("off", "Off.", "+.1f", "Points scored per 100 possessions above that season's average, opponent-adjusted", " stat first"),
-          ("def", "Def.", "+.1f", "Points prevented per 100 possessions compared with that season's average, opponent-adjusted (higher is better)", " stat"),
-          ("sos", "SOS", "+.1f", "Strength of schedule: average rating of the opponents played", " stat"),
+          ("def", "Def.", "+.1f", "Points prevented per 100 possessions compared with that season's average, opponent-adjusted. Higher is better", " stat"),
+          ("sos", "SOS", "+.1f", "Strength of schedule, the average rating of the opponents played", " stat"),
           ("pace", "Pace", ".1f", "Possessions a game", " stat")]
-SOS = ("sos", "SOS", "+.1f", "Strength of schedule: average rating of the opponents played", "")
+SOS = ("sos", "SOS", "+.1f", "Strength of schedule, the average rating of the opponents played", "")
 FOOTBALL = [("off", "Pts", "+.1f", "Offense's share of the rating, in points", " stat first grp"), *[(k, n, "epa", tip, " stat") for k, n, tip in _EPA[:2]],
             ("def", "Pts", "+.1f", "Defense's share of the rating, in points", " stat first grp"), *[(k, n, "epa", tip, " stat") for k, n, tip in _EPA[2:]]]
 NEARBY = {0: 1, 1: .75, 2: .5, 3: .25}          # how much each season counts in the standard deviation, by how many years away it is
 STANDARD = ("nba", "cbb")                        # sports whose All Time ratings are standardized
 WHY = {   # why ratings are standardized in All Time, or aren't. {lo} and {hi}: the smallest and largest standard deviation used
-    "nba": "Ratings are standardized to their era: how many standard deviations better the team was than that season's average team. The gap between good and bad teams shifts over the years "
+    "nba": "Ratings are standardized to their era. Each is how many standard deviations better the team was than that season's average team. The gap between good and bad teams shifts over the years "
            "(one standard deviation goes from {lo:.1f} to {hi:.1f} points), so a point meant more in some eras than in others. The standard deviation is averaged over nearby seasons, up to three on each "
            "side, so a season with several great teams doesn't mark them all down. Offense and defense are standardized the same way.",
-    "cbb": "Ratings are standardized to their era: how many standard deviations better the team was than that season's average Division I team. The gap between good and bad teams shifts over the "
+    "cbb": "Ratings are standardized to their era. Each is how many standard deviations better the team was than that season's average Division I team. The gap between good and bad teams shifts over the "
            "years (one standard deviation goes from {lo:.1f} to {hi:.1f} points). The standard deviation is averaged over nearby seasons, up to three on each side, so a season with several great teams "
            "doesn't mark them all down. Offense and defense are standardized the same way.",
-    "cfb": "Ratings are in points, not standardized: the gap between good and bad FBS teams changes no more from year to year than it would if teams were dealt to seasons at random, so a point "
+    "cfb": "Ratings are in points, not standardized. The gap between good and bad FBS teams changes no more from year to year than chance would change it, so a point "
            "means about the same in every season.",
-    "nfl": "Ratings are in points, not standardized: the gap between good and bad NFL teams hardly changes from year to year beyond what chance would do, so a point means about the same "
+    "nfl": "Ratings are in points, not standardized. The gap between good and bad NFL teams changes little more from year to year than chance would change it, so a point means about the same "
            "in every season."}
 HOW = {   # what the ratings are
     "nba": "Rating is how many points a team would beat that season's average team by on a neutral court, from a regression on every game, playoffs included, that accounts for opponents and "
@@ -49,7 +49,7 @@ HOW = {   # what the ratings are
            "opponents and home field. It splits into offense and defense. Pass and Rush are EPA per play against that season's average, from 2014 on (2022 for FCS)."}
 EARLY = {   # what the earliest seasons lack
     "nba": (" The free data starts in 1993-94, and box scores in 1996-97, so earlier seasons have no offense, defense or pace.", "1996-97"),
-    "cbb": (" ESPN's schedules start in 2001-02 and miss a few games in the first seasons; its box scores start in 2004-05, so earlier seasons have no offense, defense or pace.", "2004-05"),
+    "cbb": (" ESPN's schedules start in 2001-02 and miss a few games in the first seasons. Its box scores start in 2004-05, so earlier seasons have no offense, defense or pace.", "2004-05"),
     "nfl": (" The free data starts in 1999.", "1999"),
     "cfb": (" ESPN's schedules start in 2001, and in 2003 for FCS teams. FCS playoffs are only in them from 2013 on.", "2013")}
 
@@ -200,10 +200,10 @@ def register(input, output, sport, folder, badge, fresh, color, levels=(), stats
         # columns: key, label, format, tooltip, cell class
         score = "z" if everything and standard else "rating"
         unit = "standard deviations (averaged over nearby seasons) better than that season's average"
-        cols = [(score, "Rating", "+.2f" if score == "z" else "+.1f", f"Standardized: {unit} team" if score == "z" else "Points better than that season's average team on a neutral "
+        cols = [(score, "Rating", "+.2f" if score == "z" else "+.1f", f"{unit[0].upper()}{unit[1:]} team" if score == "z" else "Points better than that season's average team on a neutral "
                  + ("field" if football else "court"), " strong")]
         if score == "z":
-            cols.append(("rating", "Points", "+.1f", "The rating before standardizing: points better than that season's average team", ""))
+            cols.append(("rating", "Points", "+.1f", "The rating before standardizing, in points better than that season's average team", ""))
         # stats of that season's page: not in All Time, since they aren't measured against their season
         shown = [(i, g) for i, g in enumerate(groups) if not everything and stats and any(stats(s, r["id"]) for r in rows[:1])]
         picked = group() if group() in {i for i, _ in shown} else -1
@@ -215,7 +215,7 @@ def register(input, output, sport, folder, badge, fresh, color, levels=(), stats
             cols += [(k, label, fm, tip, " stat" + (" first" if j == 0 else "")) for j, (k, label, tip, fm) in enumerate(groups[picked][1])]
             rows = [{**(stats(s, r["id"]) or {}), **r} for r in rows]
         if score == "z":
-            cols = [({"off": "z_off", "def": "z_def"}[k], label, "+.2f", f"{'Offense' if k == 'off' else 'Defense'}, standardized: {unit}", cls) if k in ("off", "def") else (k, label, fm, tip, cls)
+            cols = [({"off": "z_off", "def": "z_def"}[k], label, "+.2f", f"{'Offense' if k == 'off' else 'Defense'}, in {unit}", cls) if k in ("off", "def") else (k, label, fm, tip, cls)
                     for k, label, fm, tip, cls in cols]
         if sport == "nfl":
             cols.append(("qb", "Quarterback", None, "The quarterback who started most", " stat first qb-cell txt"))
@@ -284,7 +284,7 @@ def register(input, output, sport, folder, badge, fresh, color, levels=(), stats
             more = [HOW[sport].replace("Rating is", "Points is" if standard else "Rating is", 1), WHY[sport].format(**spread), old + joins]
         else:
             more = [HOW[sport], "It looks back at the finished season, so it isn't on the same scale as this season's page, which looks ahead and counts injuries.", missing.strip() if s < first else None]
-        count = f"{n:,} teams" + (f" from {total} seasons" if everything else "") + (f"; {len(rows):,} match the search" if find else "") + (f"; showing the first {ROWS}." if everything and len(rows) > ROWS else ".")
+        count = f"{n:,} teams" + (f" from {total} seasons" if everything else "") + (f", {len(rows):,} matching the search" if find else "") + (f", showing the first {ROWS}." if everything and len(rows) > ROWS else ".")
         best = sorted((r for r in rows if r.get("off") is not None and r.get("def") is not None), key=lambda r: -r["rating"])[:40]
         return ui.TagList(
             None if everything or find else look.team_map(

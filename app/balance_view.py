@@ -98,13 +98,13 @@ def register(input, output, session, folder, cfg):
             year_segs(d), ui.div(*[ui.span(ui.span(class_=f"bs-key {key} line"), f"{label} ${x:.1f}M") for (label, key), x in zip(LINES, lines)], class_="bs-legend"), line_note(d, i),
             ui.div(ui.tags.table(
                 ui.tags.thead(ui.tags.tr(ui.tags.th("#"), head("team", "Team"), ui.tags.th("Against the lines", class_="txt", style="width:32%"), head("total", "Salaries", "Sort", "stat"),
-                                         *[ui.tags.th(f"{label} room", class_="stat", title=f"How far the team is under the {label.lower()}; below zero is over") for label, _ in LINES],
+                                         *[ui.tags.th(f"{label} room", class_="stat", title=f"How far the team is under the {label.lower()}. Below zero means it's over") for label, _ in LINES],
                                          head("n", "Players", "Players under contract, options included", "stat"))),
                 ui.tags.tbody(*[ui.tags.tr(ui.tags.td(str(k), class_="rank"), ui.tags.td(team_cell(r["team"]), class_="strong"), track(r),
                                            ui.tags.td(f"${r['total']:.1f}M", class_="stat num strong"), *[room(x - r["total"]) for x in lines], ui.tags.td(str(r["n"]), class_="stat num"), **open_team(r["team"]))
                                 for k, r in enumerate(rows, 1)]),
                 class_="rank-table cap-list", data_m="Salaries|Salary cap room|First apron room"), class_="table-scroll"),
-            ui.p("Pick a team to see its players and how its books change.", class_="muted"))
+            ui.p("Pick a team to see its players and its salaries by season.", class_="muted"))
 
     def year_segs(d):
         return segs("bs_year", list(enumerate(d["years"])), min(year(), len(d["years"]) - 1), "Season:")
@@ -186,7 +186,7 @@ def register(input, output, session, folder, cfg):
         points = [(x, rating[a], cfg["badge"](teams[a], "sm"), f"{teams[a]['name']}: ${x:.1f}M, {rating[a]:+.1f}", "team" + (" dim" if now and a != now else " me" if now else ""))
                   for a, x in sorted(spent.items(), key=lambda i: i[0] == now)]
         return ui.div(ui.h2(f"What the money buys: {d['season']}"),
-                      ui.p("Salaries against each team's healthy rating from Team Rankings. Higher is better, further left is cheaper.", class_="muted"),
+                      ui.p("Salaries against each team's healthy rating from Team Rankings. Higher is better, and further left is cheaper.", class_="muted"),
                       ui.div("Healthy team rating", class_="sc-title"),
                       scatter(points, xs, ys, [], [(x, label, key) for (label, key), x in zip(LINES, lines)]),
                       ui.div("Total salary", class_="sc-title x"), class_="sc")
@@ -219,7 +219,7 @@ def register(input, output, session, folder, cfg):
         return ui.div(ui.div(*[ui.span(ui.span(class_=f"sc-key {k}"), words) for k, words in (("vet", "Veteran"), ("rookie", "Rookie scale"), ("trend", "Trendline, veterans only"))
                                if k == "trend" or any(bool(r["rookie"]) == (k == "rookie") for r in keep)], class_="bs-legend"),
                       ui.div("Impact", class_="sc-title"), scatter(points, xs, ys, labels, trend=(v["start"], v["slope"])), ui.div(f"{d['season']} salary", class_="sc-title x"),
-                      ui.p(f"Each $10M of salary goes with {10 * v['slope']:.2f} more points of Impact. Above the line, a player gives more than his pay usually buys.", class_="muted"), class_="sc")
+                      ui.p(f"Each $10M of salary goes with {10 * v['slope']:.2f} more points of Impact. Players above the line give more Impact than their pay usually buys.", class_="muted"), class_="sc")
 
     def cap_page(d):
         return ui.TagList(cap_team(d, team()) if team() in d["teams"] else cap_all(d), rating_chart(d),
@@ -253,7 +253,7 @@ def register(input, output, session, folder, cfg):
 
     def legend():
         return ui.div(*[ui.span(ui.span(ui.span(m, class_="mk") if m else "Own", class_=f"pick {k}"), text) for k, m, text in KINDS],
-                      ui.span(ui.span("If", class_="pick in maybe"), "Dashed: only if something else happens"), class_="bs-legend picks")
+                      ui.span(ui.span("If", class_="pick in maybe"), "Dashed picks depend on another result"), class_="bs-legend picks")
 
     def picks_page(d):
         if team() in d["teams"]:
@@ -315,11 +315,11 @@ def register(input, output, session, folder, cfg):
                 class_="rank-table worth-list", data_m="Impact per $10M|Surplus"), class_="table-scroll") if rows else ui.div("No players match.", class_="empty-note"),
             look.notes(("Impact per $10M", "is Impact (Player Rankings, Model value) divided by salary. It favors cheap deals."),
                        ("Surplus", f"is what that Impact would cost at the veterans' going rate, ${rate:.1f}M a point, minus what he's paid. It favors stars."),
-                       ("Rookie-scale pay", "is set by draft slot, so those deals are ranked but left out of the rate. Second-round picks and minimum deals are also cheap by rule and do count."),
-                       ("Why divide:", f"among {v['n']} veterans, Impact rises with salary in close to a straight line through zero. On players left out of the fit, a plain ratio misses by {fits['ratio']:.2f} points, "
+                       ("Rookie-scale pay", "is set by draft slot, so those deals are ranked but left out of the rate. League rules also keep second-round and minimum deals cheap, but those count toward the rate."),
+                       ("Dividing by salary", f"works because Impact rises with it in close to a straight line through zero, among {v['n']} veterans. On players left out of the fit, a plain ratio misses by {fits['ratio']:.2f} points, "
                         f"a line with a starting value by {fits['line']:.2f}, a curve by {fits['curve']:.2f} ({better:.0f}% better) and a log fit by {fits['log']:.2f}."),
-                       "This season only: injuries and later years aren't counted."),
-            source(f"Impact through {day(d['through'])}; salaries from Basketball-Reference."))
+                       "These numbers cover this season only. They don't count injuries or later years."),
+            source(f"Impact is through {day(d['through'])}. Salaries are from Basketball-Reference."))
 
     # ---------------------------------------------------------------- page
     def day(iso):
@@ -339,6 +339,6 @@ def register(input, output, session, folder, cfg):
         body = {"cap": cap_page, "picks": picks_page, "value": value_page}[view()](d) if d else ui.div("This page fills in after the next update.", class_="empty-note")
         return ui.TagList(
             look.page_top(ui.span(cfg["badge"](one, "md"), f"{one['city']} {one['name']}", class_="side-head") if one else "Balance Sheet",
-                          {"cap": "What every team owes, against the league's spending lines.", "picks": "Who owns which picks, and the terms on each.", "value": "What each salary buys in Impact this season."}[view()], pick),
+                          {"cap": "What every team owes, compared with the league's spending lines.", "picks": "Who owns which picks, and the terms on each.", "value": "What each salary buys in Impact this season."}[view()], pick),
             ui.div(segs("bs_view", VIEWS, view()), body, class_="card bs"))
     return page

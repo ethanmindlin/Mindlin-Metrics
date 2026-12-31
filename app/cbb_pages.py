@@ -46,23 +46,23 @@ RAPM_COLS = [   # key, label, format, tooltip, cell class, views
     *[(*c, "stats") for c in box_stats.COLS],
     ("poss", "Poss", ",d", "His team's possessions on offense with him on the floor, in games between Division I teams", "", "detail"),
     ("off", "Off.", "+.1f", "Points per 100 possessions he adds on offense", " stat first", "stats detail"),
-    ("def", "Def.", "+.1f", "Points per 100 possessions he takes away on defense: higher is better", " stat", "stats detail"),
-    ("rapm", "RAPM", "+.1f", "Points per 100 possessions better than an average Division I player: offense plus defense", " stat first strong", "stats detail"),
+    ("def", "Def.", "+.1f", "Points per 100 possessions he takes away on defense. Higher is better", " stat", "stats detail"),
+    ("rapm", "RAPM", "+.1f", "Points per 100 possessions better than an average Division I player. It's offense plus defense", " stat first strong", "stats detail"),
     ("box", "Box value", "+.1f", "His value from the box score and his team's schedule, where his RAPM starts", " stat", "detail"),
-    ("adj", "Lineup effect", "+.1f", "RAPM minus box value: what his team's results with him on the floor add or take away", " stat", "detail"),
+    ("adj", "Lineup effect", "+.1f", "RAPM minus box value. This is what his team's results with him on the floor add or take away", " stat", "detail"),
     ("rapm3", "3-yr RAPM", "+.1f", "RAPM over that season and up to two before it, transfers included, each season back counting 80% as much", " stat", "stats detail"),
     ("impact", "Impact", "+.1f", "Points a game he adds over an average Division I player in his minutes", " stat first strong", "stats detail")]
 RAPM_ONLY = {"model": {"impact"}, "one": {"box", "adj", "rapm3"}}      # columns only one of the spans has
 DOUBT = {"O": "out", "Q": "questionable", "U": "missed the last game, not on the injury list"}
 ROTATION = .1            # share of a game that puts a player in the who's-out lists
 VARIABLES = {
-    "net": ("Net rating", "Points scored minus points allowed per 100 possessions, adjusted for every opponent and for home court, with half the 3-point "
-            "and free-throw luck taken out. It starts the season at a preseason rating and moves off it as games come in."),
+    "net": ("Net rating", "Points scored minus points allowed per 100 possessions, adjusted for every opponent and for home court. Half the 3-point "
+            "and free-throw luck is taken out. It starts the season at a preseason rating and moves as games are played."),
     "roster": ("Roster strength", "Each player's value (RAPM), weighted by the minutes he's expected to play."),
     "home": ("Home court", "1 when a team is at home, 0 at a neutral site."),
-    "bias": ("Vegas bias", f"How far the closing lines of a team's earlier games this season sat from {MODEL}'s. The line on the game itself is never used."),
-    "past": ("Over/under expected", f"A team's average margin above or below {MODEL}'s own line in its earlier games this season. The weight is negative: "
-             "teams that have beaten their lines have usually been a little lucky, so they're marked down slightly."),
+    "bias": ("Vegas bias", f"How far the closing lines of a team's earlier games this season were from {MODEL}'s. The line on the game itself is never used."),
+    "past": ("Over/under expected", f"A team's average margin above or below {MODEL}'s own line in its earlier games this season. The weight is negative, "
+             "because teams that beat their lines have usually been a little lucky."),
     "out": ("Injuries", "Roster points lost to the players who are out, with their minutes going mostly to the bench. A player in doubt counts by his chance of missing the game."),
     "sos": ("Strength of schedule", "The average net rating of the opponents played. Net rating already adjusts for them, so this is only a small correction."),
     "momentum": ("Momentum", "How a team did against expectations over its last five games."),
@@ -319,7 +319,7 @@ def register(input, output, session, nba_color):
             look.versus(side(away), side(home), c, g["p"]),
             facts(fact(f"{MODEL} spread", spread_text(home, away, g["spread"])), fact("Vegas", vegas_text(home, away, g["vegas"]) or "No line"),
                   fact(f"{home['abbr']} covers {-g['vegas']:+g}", pct(K.ncdf((g["spread"] - g["vegas"]) / g["sd"]))) if g["vegas"] is not None else None,
-                  fact("Volatility", f"{g['sd']:.1f}", f"points; an average game is {avg:.1f}"),
+                  fact("Volatility", f"{g['sd']:.1f}", f"points. An average game is {avg:.1f}"),
                   fact("Result", f"{(home if m > 0 else away)['abbr']} by {abs(m)}", f"{abs(m - g['spread']):.1f} points off the spread") if m else None),
             ui.TagList(ui.h3("Injuries"), ui.div(missing(away, out[1]), missing(home, out[0]), class_="sides")) if out else None,
             ui.div(ui.div(ui.h3("Where the spread comes from"), look.factor_bars(home, away, c, list(zip(PARTS, g["parts"])), MODEL, g["spread"])),
@@ -397,10 +397,10 @@ def register(input, output, session, nba_color):
             th("rating", "Rating", f"Points {MODEL} expects the team to beat an average Division I team by on a neutral court, with today's injuries", "bar-cell"),
             th("healthy", "Healthy", "The same with every injured player back"), th("net", "Net Rtg", "Points per 100 possessions above average, adjusted for opponents and 3-point luck"),
             th("off", "Off.", "Points scored per 100 possessions above average, opponent-adjusted"),
-            th("def", "Def.", "Points prevented per 100 possessions compared with average, opponent-adjusted (higher is better)"),
-            th("roster", "Roster", "Value of the players in the rotation, per 100 possessions"), th("sos", "SOS", "Strength of schedule: average net rating of the opponents played"),
+            th("def", "Def.", "Points prevented per 100 possessions compared with average, opponent-adjusted. Higher is better"),
+            th("roster", "Roster", "Value of the players in the rotation, per 100 possessions"), th("sos", "SOS", "Strength of schedule, the average net rating of the opponents played"),
             th("mom", "Momentum", "Results against expectations over the last five games, per 100 possessions"),
-            th("luck", "3P luck", "Points a game gained from both teams' threes going in more or less than the shooters' own rates. Positive = lucky"),
+            th("luck", "3P luck", "Points a game gained from both teams' threes going in more or less than the shooters' own rates. Above zero is lucky"),
             th("tempo", "Tempo", "Possessions a game"), th("missing", "Injured", "Regulars who are out or in doubt, and the points each adds back to the rating when he alone returns", "txt")))
         return ui.TagList(
             look.page_top("Team Rankings", f"Points {MODEL} expects each team to beat an average Division I team by on a neutral court.", past_picker(now)),
@@ -410,10 +410,10 @@ def register(input, output, session, nba_color):
                 ui.div(filters("cbb_level", [("all", "All"), ("power", "Power conferences"), ("top25", "AP Top 25")], lev, "cbb_conf", confs, conf()), look.SCALE, class_="card-head"),
                 ui.div(ui.tags.table(head, ui.tags.tbody(*body), class_="rank-table", data_m="Rating|Healthy|Net Rtg"), class_="table-scroll"),
                 look.notes(("Rating", "counts today's injuries. Healthy has everyone back."),
-                           ("The number by an injured player", "is what his team's rating gains when he returns. Below zero, the model likes the players taking his minutes more. Q is questionable, and "
-                            "\u201Cmissed 2\u201D is a player who has stopped playing without being listed. One in doubt already counts in part, by his chance of missing the next game."),
+                           ("The number by an injured player", "is what his team's rating gains when he returns. Below zero, the model prefers the players taking his minutes. Q is questionable, and "
+                            "\"missed 2\" is a player who has stopped playing without being listed. A player in doubt already counts in part, by his chance of missing the next game."),
                            ("Net Rtg", "is offense plus defense, per 100 possessions, adjusted for opponents and 3-point luck."),
-                           ("Purple columns", "(SOS, 3P luck, Tempo) are neither good nor bad: darker is more."),
+                           ("Purple columns", "(SOS, 3P luck, Tempo) are neither good nor bad. Darker is more."),
                            ("The number by a team's name", "is its AP poll rank.")),
                 class_="card"))
 
@@ -580,11 +580,11 @@ def register(input, output, session, nba_color):
         def th(k, label, tip="Sort", cls=""):
             return sort_th("cbb_rapm_sort", k, label, (col, desc), tip, cls)
         if ever:         # off, def and rapm are standardized; the raw RAPM is beside them, and its two parts make no sense there
-            tips = {"off": "Offense, standardized: standard deviations better than that season's average player", "def": "Defense, the same way: higher is better",
-                    "rapm": "RAPM, standardized: standard deviations better than that season's average Division I player"}
+            tips = {"off": "Offense, in standard deviations better than that season's average player", "def": "Defense, the same way. Higher is better",
+                    "rapm": "RAPM, in standard deviations better than that season's average Division I player"}
             cols = [(k, label, "+.2f", tips[k], cls) if k in tips else (k, label, fm, tip, cls) for k, label, fm, tip, cls in cols if k not in ("box", "adj")]
             if view == "detail":
-                cols.append(("raw", "Per 100", "+.1f", "RAPM before standardizing: points per 100 possessions better than that season's average player", " stat"))
+                cols.append(("raw", "Per 100", "+.1f", "RAPM before standardizing, in points per 100 possessions better than that season's average player", " stat"))
         main = "impact" if span == "model" else "rapm"
         numbers = [c for c in cols if c[0] != "skills"]
         ranked_ = [r for r in rows if box_stats.ranked(r, col)]
@@ -614,7 +614,7 @@ def register(input, output, session, nba_color):
             *[cell(r, k, fm, cls) for k, _, fm, _, cls in cols]) for r in rows[:RAPM_ROWS]]
         head = ui.tags.thead(ui.tags.tr(ui.tags.th("#"), th("name", "Player"), th("team", "Team", cls="txt"), th("season", "Season") if ever else None,
                                         *[ui.tags.th(label, title=tip, class_="txt") if k == "skills" else th(k, label, tip, cls.replace(" strong", "") + (" bar-cell" if k == main else "")) for k, label, _, tip, cls in cols]))
-        shown = f"{n:,} {'player-seasons' if ever else 'players'}" + (f"; {len(rows):,} match" if find or skill != "Any" else "") + (f"; showing the first {RAPM_ROWS}." if len(rows) > RAPM_ROWS else ".")
+        shown = f"{n:,} {'player-seasons' if ever else 'players'}" + (f", {len(rows):,} matching" if find or skill != "Any" else "") + (f", showing the first {RAPM_ROWS}." if len(rows) > RAPM_ROWS else ".")
         return ui.TagList(
             look.leaders([{"face": photo(r), "name": r["name"], "team": r["team"]["name"] + (f" {r['year']}" if ever else ""), "value": box_stats.text(r, by[0], by[2]), "color": r["team"]["color"]} for r in top], by[1]),
             ui.div(
@@ -626,19 +626,19 @@ def register(input, output, session, nba_color):
                                      data_m="PTS|REB|RAPM" if view == "stats" else "Poss|RAPM|Impact" if span == "model" else "Off.|Def.|RAPM"), class_="table-scroll")
                 if body else ui.div("No players match.", class_="empty-note"),
                 look.notes(
-                    ("RAPM", "is how many points per 100 possessions better than an average Division I player he is, given the nine others on the floor. He starts at his box-score value and moves as far as "
-                     "his team's results with him on the floor support. It's offense plus defense, and defense is the less certain half."),
-                    ("Off., Def. and RAPM are standardized here:", "standard deviations better than that season's average player, because the spread changes a little from year to year. Per 100, in the RAPM "
-                     "breakdown, is the RAPM before that.") if ever else None,
+                    ("RAPM", "is how many points per 100 possessions better than an average Division I player he is, given the nine others on the floor. He starts at his box-score value, and "
+                     "his team's results with him on the floor move him up or down. It's offense plus defense, and the defense half is less certain."),
+                    ("Off., Def. and RAPM", "are in standard deviations better than that season's average player, because the spread changes a little from year to year. Per 100, in the RAPM "
+                     "breakdown, is the RAPM before standardizing.") if ever else None,
                     "Every season since 2010-11 counts on its own." if ever else
-                    ("Model value", f"is what {MODEL} predicts with: it starts from a player's past seasons, or a freshman's recruiting grade, and moves with this season's box scores and lineups. It isn't on the "
+                    ("Model value", f"is what {MODEL} predicts with. It starts from a player's past seasons, or a freshman's recruiting grade, and moves with this season's box scores and lineups. It isn't on the "
                      "same scale as This season.") if span == "model" else
-                    ("One season only" + (", so expect big swings from week to week." if so_far else "."), "It uses no recruiting grades and nothing from earlier years."),
+                    ("One season only" + (", so ratings can move a lot from week to week." if so_far else "."), "It uses no recruiting grades and nothing from earlier years."),
                     ("3-yr RAPM", f"adds the {'season' if years == 2 else 'two seasons'} before, which predicted held-out games better in tests.") if not ever and span != "model" and years > 1 else None,
                     ("Impact", "turns that into points a game over an average player in his minutes.") if span == "model" else None,
-                    ("Box scores", f"are per-game averages over {'that season' if ever else 'this season'}, every opponent included; RAPM counts only games between Division I teams. " + box_stats.FEW_NOTE
+                    ("Box scores", f"are per-game averages over {'that season' if ever else 'this season'}, every opponent included. RAPM counts only games between Division I teams. " + box_stats.FEW_NOTE
                      + (" Minutes run a little low in 2010-11." if season == 2011 or ever else "")) if view == "stats" else None,
-                    ("Who's listed:", f"players with {box_stats.MIN_MPG} minutes for every game of the season" + ("." if ever else f", {least:,} {'so far' if so_far else 'that season'}.")) if has else None,
+                    ("Listed players", f"have played at least {box_stats.MIN_MPG} minutes for every game of the season" + ("." if ever else f", {least:,} {'so far' if so_far else 'that season'}.")) if has else None,
                     "Lineup data starts in 2010-11, so there are no earlier seasons to add." if season == int(files[0].stem) and not ever else None),
                 class_="card"))
 
@@ -685,7 +685,7 @@ def register(input, output, session, nba_color):
                           ui.input_checkbox_group(f"cbb_out_{s}", None, {f"{t['id']}:{i}": player_label(p) for i, p in ps},
                                                   selected=[f"{t['id']}:{i}" for i, p in ps if K.missing(p) > .5], width="100%"), class_="side")
         return ui.TagList(ui.div(group("a", teams()[two[0]]), group("b", teams()[two[1]]), class_="sides"),
-                          ui.p("Checked players are out. Each line has minutes a game and value: points per 100 possessions over an average Division I player.", class_="muted"),
+                          ui.p("Checked players are out. Each line has a player's minutes a game and his value, in points per 100 possessions over an average Division I player.", class_="muted"),
                           look.notes("Players who are out or will probably miss the next game start checked.", ("On the slate,", "a player in doubt counts by his chance of missing the game."), title="Who starts checked"))
 
     def checked(s, t):
@@ -750,7 +750,7 @@ def register(input, output, session, nba_color):
                 ui.tags.tbody(*[ui.tags.tr(ui.tags.td(*[result(g) for g in ga]),
                                            ui.tags.td(name, ui.div(f"{(home if e > 0 else away)['abbr']} by {abs(e):.0f}", class_="muted"), class_="stat-name"),
                                            ui.tags.td(*[result(g) for g in gh])) for name, gh, ga, e in rows]), class_="compare"),
-            ui.p("For context only: the ratings already weigh every result by the opponent.", class_="muted"))
+            ui.p("This is for context only. The ratings already weigh every result by the opponent.", class_="muted"))
 
     @render.ui
     def cbb_compare():
@@ -835,7 +835,7 @@ def register(input, output, session, nba_color):
                   "photo": lambda L, i: ui.tags.img(src=NBA_HEADSHOT.format(int(L.c["id"][i])), class_="headshot", alt="", loading="lazy", onerror="this.style.visibility='hidden'")},
         "teams": lambda L, season: {i: t[0] for i, t in L.teams[season].items()}, "photo": comp_face, "color": lambda L, i: comp_team(L, i)["color"],
         "face": lambda L, i: HEADSHOT.format(comp_photo(L, i)) if comp_photo(L, i) else comp_team(L, i)["logo"] or "", "headshots": lambda L, i: bool(comp_photo(L, i)),
-        "impact": "Impact is the points a game a player adds over an average Division I player: RAPM x minutes / 40, at 70 possessions a game. RAPM here covers that "
+        "impact": "Impact is the points a game a player adds over an average Division I player. The formula is RAPM x minutes / 40, at 70 possessions a game. RAPM here covers that "
                   "season and up to two before it, so it differs a little from Model value on Player Rankings."})
 
     history_page = player_history_view.switch(input, "cbb_hist_kind", history_teams, history_players)
@@ -846,7 +846,7 @@ def register(input, output, session, nba_color):
     compare_page = compare_view.register(input, output, "cbb_cmp", hist, comp_league, {
         "folder": DATA / "comp", "file": lambda season: f"{int(season[:4]) + 1}.json", "since": "2010-11", "factors": factors, "roster": lambda t: t["roster"],
         "ratings": [("off", "Rating", "Points scored per 100 possessions above average, adjusted for opponents", "+1", 1),
-                    ("def", "Rating", "Points prevented per 100 possessions above average, adjusted for opponents (higher is better)", "+1", 1)],
+                    ("def", "Rating", "Points prevented per 100 possessions above average, adjusted for opponents. Higher is better", "+1", 1)],
         "net": "Points better than an average Division I team per 100 possessions, adjusted for opponents", "stars": STARS,
         "badge": lambda t, size: badge(look_of(t), size), "colors": lambda t: (t["look"][2], t["look"][3]), "top_team": top_team, "short": lambda t: f'{t["abbr"]} {t["season"][2:]}',
         "teams": lambda L, season: {i: t[0] for i, t in L.teams[season].items()}, "face": lambda season, team, name, _, t: face(season, team, name, look_of(t) if t else team_look(season, team)),
@@ -874,30 +874,30 @@ def register(input, output, session, nba_color):
         coef = {**m["stage1"], **{k: c for k, c in m["stage2"].items() if k != "my"}}
         imp = sorted(((k, coef[k], m["x_sd"][k]) for k in coef), key=lambda t: -abs(t[1] * t[2]))
         return ui.TagList(
-            look.about_top(f"{MODEL} for college basketball", f"Predicts games between any two of the {a['teams']} Division I men's teams, using only what's known before tip-off.", [
-                ("The method", "The NBA tab's method (Spread from Home court, Availability and Quality), rebuilt and fit on college games."),
+            look.about_top(f"{MODEL} for college basketball", f"{MODEL} predicts games between any two of the {a['teams']} Division I men's teams, using only what's known before tip-off.", [
+                ("The method", "It's the NBA tab's method (Spread from Home court, Availability and Quality), rebuilt and fit on college games."),
                 ("The spread", f"A linear regression on {m['n']:,} games from {yr(m['seasons'][0])} to {yr(m['seasons'][1])}, on the variables below."),
-                ("Player values", "Regularized adjusted plus-minus (RAPM): how a team does with a player on the floor, given the other nine, from every possession since 2010-11. It carries over between "
-                 "seasons, along a class-year curve, and through transfers. A freshman starts from his recruiting grade and program."),
-                ("Preseason ratings", "Last year's team rating, the program's last three years and the projected roster. They fade as games are played."),
-                ("Injuries", "From Covers' list, checked through the day. Colleges don't have to report most injuries, so a player who is questionable or has quietly stopped playing counts by how often regulars "
+                ("Player values", "Regularized adjusted plus-minus (RAPM) is how a team does with a player on the floor, given the other nine, from every possession since 2010-11. It carries over from "
+                 "season to season and through transfers, and changes with a player's class year. A freshman starts from his recruiting grade and program."),
+                ("Preseason ratings", "Last year's team rating, the program's last three years and the projected roster. They count less as games are played."),
+                ("Injuries", "From Covers' list, checked through the day. Colleges don't have to report most injuries, so a player who is questionable or has stopped playing without a report counts by how often regulars "
                  "have played after missing as many games in a row: " + ", ".join(f"{v:.0%} after {k}" for k, v in enumerate(m.get("returns", [])[:4], 1)) + "."),
-                ("Win and cover chances", f"A normal curve around the spread. Its width, the game's volatility, averages {m['sd']:.2f} points: wider for fast teams, lopsided games and early in the season.")]),
+                ("Win and cover chances", f"A bell curve around the spread. Its width, the game's volatility, averages {m['sd']:.2f} points. It's wider for fast teams, lopsided games and early in the season.")]),
             ui.div(
                 ui.h2("Accuracy"),
                 facts(fact("Winners picked", v(cur["picked_line"], "%"), f"Vegas {v(cur['picked_vegas'], '%')}"), fact("Error", f"{v(cur['rmse'])} pts", f"{cur['n']:,} games this season"),
                       fact("Against Vegas", f"{v(cur['rmse_line'])} pts", f"Vegas {v(cur['rmse_vegas'])}, same games")) if cur else None,
                 ui.p("Error is the standard error of the predicted margin, in points. Every season is predicted by a regression fit only on earlier ones. The last four columns "
-                     "use games with a closing line; ESPN's archive has none for 2023-24 and 2024-25.", class_="muted"),
+                     "use games with a closing line. ESPN's archive has none for 2023-24 and 2024-25.", class_="muted"),
                 table(["Season", "Games", "Error, all", f"{MODEL} error", "Vegas error", f"{MODEL} winners", "Vegas winners"], acc),
                 look.notes(f"Past seasons have no injury reports. Knowing who sat out would lower the error from {tot['rmse']} to {a['know_outs']['rmse']}.",
-                           "A few settings, such as how much shooting luck to remove, were picked on these same seasons, which flatters the numbers a little.", title="Two caveats"),
+                           "A few settings, such as how much shooting luck to remove, were picked on these same seasons, so the numbers look a little better than they should.", title="Two caveats"),
                 ui.h3("When it says 70%, does the favorite win 70%?"),
                 table(["Win probability", "Games", "Average said", "Actually won"],
                       [[f"{b['lo']:.0%} to {b['lo'] + .1:.0%}", f"{b['n']:,}", f"{b['said']:.1%}", look.bar_td(f"{b['won']:.1%}", b["won"], 0, 1, "var(--s)", "num")] for b in a["calibration"]]), class_="card about"),
             ui.div(
                 ui.h2("The variables"),
-                ui.p("Biggest effect first: how many points a typical gap between two teams (one standard deviation, SD) is worth.", class_="muted"),
+                ui.p("How many points a typical gap between two teams is worth, biggest first. A typical gap is one standard deviation (SD).", class_="muted"),
                 ui.tags.table(ui.tags.thead(ui.tags.tr(ui.tags.th("Variable"), ui.tags.th("Points per 1 SD"), ui.tags.th("Coefficient"))),
                               ui.tags.tbody(*[ui.tags.tr(ui.tags.td(ui.div(VARIABLES[k][0], class_="strong"), ui.div(VARIABLES[k][1], class_="muted")),
                                                          look.effect(c * s, max(abs(c * s) for _, c, s in imp)), ui.tags.td(f"{c:+.3f}", class_="num")) for k, c, s in imp]), class_="vars"),

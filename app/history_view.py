@@ -273,7 +273,7 @@ def register(input, output, p, hist, top_team, players, cfg):
                    ui.span(ui.span(class_="sw hd-key"), "Other teams (click to select)", class_="key"),
                    class_="legend"),
             map_svg(h, sel, near, value("x", cfg["x"]), p, cfg),
-            ui.p("Teams are placed by where they stood in their era: standard deviations (SD) from the average of their season and the ones beside it." + note, class_="muted"))
+            ui.p("Each team is placed by how many standard deviations (SD) it was from the average of its season and the ones beside it." + note, class_="muted"))
 
     @output(id=f"{p}_table")
     @render.ui

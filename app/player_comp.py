@@ -32,7 +32,7 @@ SKILLS = [   # key, name, what it's made of
     ("fouls", "Foul Drawing", "free throw attempts per shot and free throws made per 36 minutes")]
 NAMES = {k: n for k, n, _ in SKILLS}
 STATS = [   # key, label, format, description
-    ("lean", "Off. lean", "+1", "Offensive RAPM minus defensive RAPM: above zero, more of his value is on offense."),
+    ("lean", "Off. lean", "+1", "Offensive RAPM minus defensive RAPM. Above zero, more of his value is on offense."),
     ("ast_pct", "AST%", "pct", "Share of his teammates' baskets he assisted while on the floor."),
     ("reb_pct", "REB%", "pct", "Share of the available rebounds he got while on the floor."),
     ("rim_sh", "Rim", "pct", "Share of his shots taken at the rim."),

@@ -33,12 +33,12 @@ FEATURES = {
     "score_diff": ("Team rating", "Margins of every game this season (big wins count less past 28 points), solved for all of Division I at once, so "
                    "beating good teams counts more. It starts the season at last year's rating pulled toward roster talent, returning "
                    "production and whether the coach is new."),
-    "gap_diff": ("Mismatch", "Rating gap beyond 25 points: very lopsided games end a little closer than the ratings say."),
+    "gap_diff": ("Mismatch", "The rating gap beyond 25 points, because lopsided games end a little closer than the ratings say."),
     "succ_diff": ("Success rate", "Share of plays that stay on schedule, offense against defense, opponent-adjusted, compared with the team rating."),
     "mkt_diff": ("Earlier Vegas lines", "How the closing spreads of games already played rate each team, compared with the team rating. The line on the "
                  "game itself is never used."),
-    "qb_diff": ("QB talent", "The starter's EPA per dropback: his recruiting grade and year in college, updated by every college dropback."),
-    "qb_change_diff": ("QB change", "The starter's talent minus the QBs the team has been playing: negative when a backup starts."),
+    "qb_diff": ("QB talent", "The starter's EPA per dropback. It starts from his recruiting grade and year in college, and every college dropback updates it."),
+    "qb_change_diff": ("QB change", "The starter's talent minus the QBs the team has been playing. It's negative when a backup starts."),
     "rest_diff": ("Rest days", "Days since the last game (capped at 14)."),
     "home": ("Home field", "1 at home, 0 at a neutral site."),
 }
@@ -174,7 +174,7 @@ def register(input, output, session):
 
     def span_text(a, b):
         a, b = date.fromisoformat(a), date.fromisoformat(b)
-        end = "" if a == b else f"\u2013{b.day}" if a.month == b.month else f"\u2013{b.strftime('%b')} {b.day}"
+        end = "" if a == b else f"-{b.day}" if a.month == b.month else f"-{b.strftime('%b')} {b.day}"
         return f"{a.strftime('%b')} {a.day}{end}"
 
     def game_card(g, sel):
@@ -361,7 +361,7 @@ def register(input, output, session):
                                  ui.tags.button("Simulate again" if rng is not None else "Simulate the tournament", type="button", class_="pill po-run", onclick=send("cfb_po_run", "run")),
                                  class_="po-actions") if not done else None, class_="card-head"),
                    banner, ui.div(*cols, class_="po-bracket", tabindex="0", role="region", aria_label="Bracket"),
-                   look.notes(("Percentages", "are each team's chance to win that game. First-round games are at the higher seed; the rest are at neutral sites."),
+                   look.notes(("Percentages", "are each team's chance to win that game. First-round games are at the higher seed, and the rest are at neutral sites."),
                               ("Simulating", f"plays the rest of the bracket once, with scores from {MODEL}'s drive-by-drive simulation. The odds in the table combine every way it can play out, so they don't change from run to run."),
                               "Injuries and opt-outs aren't included."), class_="card"))
 
@@ -412,13 +412,13 @@ def register(input, output, session):
                        ui.tags.th("Defense", colspan="3", class_="grp-head"), ui.tags.th("", class_="grp-blank"), class_="grp-row"),
             ui.tags.tr(ui.tags.th("#"), th("team", "Team"), th("record", "Record", "Sort by winning percentage"),
                        th("net", "Net", f"Points {MODEL} expects the team to beat an average FBS team by on a neutral field", "bar-cell"),
-                       th("sos", "SOS", "Strength of schedule: the average net rating of the opponents played"),
+                       th("sos", "SOS", "Strength of schedule, the average net rating of the opponents played"),
                        th("off_pts", "Pts", "Offense's share of the net rating, in points", " stat first grp"),
                        th("o_pass", "Pass", "EPA per dropback above an average FBS defense's allowance, opponent-adjusted", " stat"),
                        th("o_run", "Rush", "EPA per run, the same way", " stat"),
                        th("def_pts", "Pts", "Defense's share of the net rating, in points", " stat first grp"),
-                       th("d_pass", "Pass", "EPA per dropback prevented, opponent-adjusted (higher is better)", " stat"),
-                       th("d_run", "Rush", "EPA per run prevented, opponent-adjusted (higher is better)", " stat"),
+                       th("d_pass", "Pass", "EPA per dropback prevented, opponent-adjusted. Higher is better", " stat"),
+                       th("d_run", "Rush", "EPA per run prevented, opponent-adjusted. Higher is better", " stat"),
                        th("qb_pts", "Quarterback", "Latest starter and his share of the net rating, with his recruiting stars and year in college", "stat first qb-cell")))
         ap_date = meta().get("ap_date")
         return ui.TagList(
@@ -445,7 +445,7 @@ def register(input, output, session):
         groups = {lev: {str(t["id"]): t["name"] for t in sorted(ts.values(), key=lambda t: t["name"]) if t["level"] == lev} for lev in ("FBS", "FCS")}
         away, home = top[1], top[0]
         return ui.TagList(
-            look.page_top("Game Simulator", "Any two Division I teams, played out thousands of times."),
+            look.page_top("Game Simulator", f"Pick any two Division I teams, and {MODEL} plays the game thousands of times."),
             ui.div(
                 ui.div(ui.input_selectize("cfb_away", "Away team", groups, selected=str(away["id"])),
                        ui.tags.button(look.icon("swap"), "Swap", type="button", class_="pill", onclick="Shiny.setInputValue('cfb_swap', Date.now(), {priority: 'event'})"),
@@ -520,7 +520,7 @@ def register(input, output, session):
             ui.h3("Where the spread comes from"), look.factor_bars(home, away, c, rows, MODEL, final),
             look.notes(("The margins", f"come from playing this game drive by drive {SIMS:,} times with both teams' current ratings and college overtime, reweighted so their average matches the regression."),
                        ("Injuries and opt-outs", "aren't included. If the usual starter is out, change the quarterback above."),
-                       ("Missing data:", f"no play-by-play for {' or '.join(thin)}, so ratings there rest on scores.") if thin else None, title="How this is made"))
+                       ("No play-by-play", f"is available for {' or '.join(thin)}, so ratings there come from scores alone.") if thin else None, title="How this is made"))
 
     @render.ui
     def cfb_mutual():
@@ -551,7 +551,7 @@ def register(input, output, session):
                 ui.tags.tbody(*[ui.tags.tr(ui.tags.td(*[result(g) for g in ga]),
                                            ui.tags.td(name, ui.div(f"{(home if e > 0 else away)['abbr']} by {abs(e):.0f}", class_="muted"), class_="stat-name"),
                                            ui.tags.td(*[result(g) for g in gh])) for name, gh, ga, e in rows]), class_="compare"),
-            ui.p(f"For context only. {MODEL} doesn't use this, because its ratings already weigh every result by the opponent.", class_="muted"))
+            ui.p(f"This is for context only. {MODEL} doesn't use this, because its ratings already weigh every result by the opponent.", class_="muted"))
 
     @render.ui
     def cfb_compare():
@@ -567,7 +567,7 @@ def register(input, output, session):
                  ("Defense (points)", "def_pts", lambda r: f"{r['def_pts']:+.1f}", True), ("Pass defense (EPA/play)", "d_pass", lambda r: epa(r["d_pass"]), True),
                  ("Run defense (EPA/play)", "d_run", lambda r: epa(r["d_run"]), True), ("Quarterback (points)", "qb_pts", lambda r: f"{r['qb_pts']:+.1f}", True),
                  ("4th-down go rate", "aggr", lambda r: f"{r['aggr']:.0%}", None), ("Red-zone TD rate", "rz_off", lambda r: f"{r['rz_off']:.0%}", True),
-                 ("Red-zone TD rate allowed", "rz_def", lambda r: f"{r['rz_def']:.0%}", False), ("Seconds per play (vs. average)", "pace", lambda r: f"{r['pace']:.2f}x", None)]
+                 ("Red-zone TD rate allowed", "rz_def", lambda r: f"{r['rz_def']:.0%}", False), ("Seconds per play, against average", "pace", lambda r: f"{r['pace']:.2f}x", None)]
         rows = []
         for label, k, fmt, high in stats:
             vals = sorted((r[k] for r in pool if r[k] is not None), reverse=high is not False)
@@ -598,19 +598,19 @@ def register(input, output, session):
         age = look.Heat([v for r in a["aging"] or () for v in r["epa"]])
         imp = sorted(((k, c["stage1"][k], c["stage1_sd"][k]) for k in c["stage1"]), key=lambda t: -abs(t[1] * t[2]))
         return ui.TagList(
-            look.about_top(MODEL, "Predicts games between any two Division I teams, FBS or FCS, using only what's known before kickoff.", [
-                ("The name", "Logistic And Monte-carlo Adjusted Ratings: opponent-adjusted team ratings, turned into win chances by a logistic regression and a simulation that plays each game thousands of "
-                 "times. It's the NFL tab's method, fit separately to college games."),
-                ("Ratings and schedule", "One rating per team, solved from every Division I result at once, so strength of schedule is built in. Early on it leans on last year's rating, roster talent, "
+            look.about_top(MODEL, f"{MODEL} predicts games between any two Division I teams, FBS or FCS, using only what's known before kickoff.", [
+                ("The name", "Logistic And Monte-carlo Adjusted Ratings. A logistic regression and a simulation turn opponent-adjusted team ratings into win chances. The simulation plays each game "
+                 "thousands of times. It's the NFL tab's method, fit separately to college games."),
+                ("Ratings and schedule", "Each team has one rating, solved from every Division I result at once, so strength of schedule is built in. Early on it depends more on last year's rating, roster talent, "
                  f"returning production and whether the coach is new. {MODEL} also corrects the gap between FBS and FCS, which has been widening since about 2022."),
                 ("The margin", f"A ridge regression on {c['n_train']:,} games from {first} to {last}, adjusted for conference games and for how far the model has run from Vegas in each team's games this season."),
-                ("Win probability", f"{m['w_logit']:.0%} logistic regression, {1 - m['w_logit']:.0%} drive-by-drive simulation centered on the regression's margin. The mix is whatever did best in earlier seasons."),
+                ("Win probability", f"{m['w_logit']:.0%} logistic regression, {1 - m['w_logit']:.0%} drive-by-drive simulation centered on the regression's margin. The mix is the one that did best in earlier seasons."),
                 ("Playoff", "Every possible matchup gets a win probability, and a team's chance of reaching a round combines every path to it."),
-                ("Data limits", "FBS play-by-play starts in 2014, FCS in 2022, so older FCS ratings rest on scores. Injuries and bowl opt-outs aren't in the data.")]),
+                ("Data limits", "FBS play-by-play starts in 2014, FCS in 2022, so older FCS ratings come from scores alone. Injuries and bowl opt-outs aren't in the data.")]),
             ui.div(
                 ui.h2("Quarterbacks"),
-                ui.p("Where a quarterback starts, by recruiting grade and year in college: EPA per dropback against an average FBS defense. His own dropbacks then move him above or below that curve, "
-                     "recent seasons counting more.", class_="muted"),
+                ui.p("Where a quarterback starts, by recruiting grade and year in college, in EPA per dropback against an average FBS defense. His own dropbacks then move him above or below that curve, "
+                     "with recent seasons counting more.", class_="muted"),
                 ui.div(ui.tags.table(ui.tags.thead(ui.tags.tr(ui.tags.th("Recruit"), *[ui.tags.th(h) for h in ("1st year", "2nd", "3rd", "4th", "5th")])),
                                      ui.tags.tbody(*[ui.tags.tr(ui.tags.td(r["label"]), *[ui.tags.td(epa(v), class_="num" + age(v)) for v in r["epa"]]) for r in a["aging"]]), class_="vars"), class_="table-scroll")
                 if a["aging"] else None, class_="card about"),
@@ -618,18 +618,18 @@ def register(input, output, session):
                 ui.h2("Accuracy"),
                 ui.p("Error is the standard error of the predicted margin, in points, on games with a closing line. Every season is predicted by a model fit only on earlier ones.", class_="muted"),
                 ui.h3(f"{a['season']} so far"), acc_table(cur), ui.h3("Since 2023"), acc_table(ho),
-                ui.p("Settings were tuned on 2019 to 2022. The FBS-FCS correction came later, after seeing misses since 2023, so that row is a little flattering.", class_="muted"), class_="card about"),
+                ui.p("Settings were tuned on 2019 to 2022. The FBS-FCS correction came later, after seeing misses since 2023, so that row looks a little better than it should.", class_="muted"), class_="card about"),
             ui.div(
                 ui.h2("The simulation"),
-                ui.p(f"On {sim['games']:,} games it didn't train on."),
+                ui.p(f"These results are from {sim['games']:,} games it didn't train on."),
                 facts(fact("Margin of exactly 3", f"{sim['pred_abs3']:.1%}", f"actual {sim['actual_abs3']:.1%}"), fact("Margin of exactly 7", f"{sim['pred_abs7']:.1%}", f"actual {sim['actual_abs7']:.1%}"),
                       fact("Total points", f"{sim['total_sim']:.0f}", f"actual {sim['total']:.0f}"),
-                      fact("Win prob. log loss", f"{sim['logloss_blend']:.4f}", f"blended; logistic {sim['logloss_logit']:.4f}, simulation {sim['logloss_sim']:.4f}")),
+                      fact("Win chance log loss", f"{sim['logloss_blend']:.4f}", f"blended, logistic {sim['logloss_logit']:.4f}, simulation {sim['logloss_sim']:.4f}")),
                 ui.p("Lower log loss is better.", class_="muted"),
                 class_="card about"),
             ui.div(
                 ui.h2("The variables"),
-                ui.p("Biggest effect first: how many points a typical gap between two teams (one standard deviation, SD) is worth.", class_="muted"),
+                ui.p("How many points a typical gap between two teams is worth, biggest first. A typical gap is one standard deviation (SD).", class_="muted"),
                 ui.tags.table(ui.tags.thead(ui.tags.tr(ui.tags.th("Variable"), ui.tags.th("Points per 1 SD"), ui.tags.th("Coefficient"))),
                               ui.tags.tbody(*[ui.tags.tr(ui.tags.td(ui.div(FEATURES[k][0], class_="strong"), ui.div(FEATURES[k][1], class_="muted")),
                                                          look.effect(v * s, max(abs(v * s) for _, v, s in imp)), ui.tags.td(f"{v:+.3f}", class_="num")) for k, v, s in imp]), class_="vars"),

@@ -41,15 +41,15 @@ ROTATION_MPG = 12   # injured players shown on Team Rankings: rotation players o
 RANK_GROUPS = {
     # ortg/drtg/net here are the season's ratings with 3-point luck taken out (rankings.json season_x)
     "ratings": ("Ratings", [
-        ("ortg", "Off. rtg", "Offensive rating, 3P luck-adjusted: points scored per 100 possessions, with "
-         "made threes replaced by what the shots were expected to make", "1"),
-        ("drtg", "Def. rtg", "Defensive rating, 3P luck-adjusted: points allowed per 100 possessions, with "
-         "opponents' made threes replaced by what the shots were expected to make (lower is better)", "1"),
-        ("net", "Net rtg", "Net rating, 3P luck-adjusted: off. rating minus def. rating", "+1"),
+        ("ortg", "Off. rtg", "Offensive rating with 3-point luck removed. Points scored per 100 possessions, counting "
+         "each three for the points it was expected to make", "1"),
+        ("drtg", "Def. rtg", "Defensive rating with 3-point luck removed. Points allowed per 100 possessions, counting "
+         "each opponent's three for the points it was expected to make. Lower is better", "1"),
+        ("net", "Net rtg", "Net rating with 3-point luck removed. Offensive rating minus defensive rating", "+1"),
         ("pace", "Pace", "Possessions per 48 minutes", "1")]),
     "factors": ("Four factors", [
-        ("efg", "eFG%", "Effective field goal %: 3s count 1.5 times", "pct"),
-        ("tov_pct", "TOV%", "Turnovers per possession (lower is better)", "pct"),
+        ("efg", "eFG%", "Field goal % with threes counted 1.5 times", "pct"),
+        ("tov_pct", "TOV%", "Turnovers per possession. Lower is better", "pct"),
         ("oreb_pct", "OREB%", "Share of their own misses they rebound", "pct"),
         ("ft_rate", "FT rate", "Free throw attempts per field goal attempt", "pct")]),
     "style": ("Shot mix", [
@@ -68,11 +68,11 @@ RAPM_SPANS = [("season", "This season"), ("model", "Model value")]
 ALL_ROWS = 200                            # most players shown in All Time
 _RAPM = ("rapm", "RAPM", "+.1f", "Points per 100 possessions better than an average player", " stat first strong")
 _VALUE = [("box", "Box value", "+.1f", "His value from the box score alone, where his RAPM starts", " stat"),
-          ("adj", "Lineup effect", "+.1f", "RAPM minus box value: what his teams' results with him on the floor add or take away", " stat")]
-_IMPACT = ("impact", "Impact", "+.1f", "Points a game above a replacement-level player in his minutes: what he adds to his team's roster "
-           "strength (his last-10 minutes)", " stat first strong")
+          ("adj", "Lineup effect", "+.1f", "RAPM minus box value. This is what his teams' results with him on the floor add or take away", " stat")]
+_IMPACT = ("impact", "Impact", "+.1f", "Points a game he adds over a replacement-level player, at his minutes over the last 10 games. "
+           "It's his part of the team's roster strength", " stat first strong")
 _THREE = ("rapm3", "3-yr RAPM", "+.1f", "RAPM over that season and the two before it, each season back counting 80% as much", " stat")
-_OFF, _DEF = "Points per 100 possessions he adds on offense", "Points per 100 possessions he takes away on defense: higher is better"
+_OFF, _DEF = "Points per 100 possessions he adds on offense", "Points per 100 possessions he takes away on defense. Higher is better"
 _SIDES = [("off", "Offense", "+.1f", _OFF, " stat first"), ("def", "Defense", "+.1f", _DEF, " stat")]
 _SKILLS = ("skills", "Primary skills", "", "First his best skill against others at his position, then his best against all players, as on Historical Comps. Players with few minutes have none", "")
 _BOX = [_SKILLS, ("g", "G", "d", "Regular-season games played", ""), *box_stats.COLS]
@@ -221,8 +221,8 @@ def player_label(p):
     worth_txt = f", worth {worth:+.1f} pts" if worth is not None else ""
     return ui.span(ui.span(p["name"], class_="pname"), chip,
                    ui.span(usage + worth_txt, class_="muted",
-                           title=f"Player value {p['value']:+.1f} per 100 possessions (0 = average player, "
-                                 "-2 = replacement level). Worth = how much the projected margin moves "
+                           title=f"Player value is {p['value']:+.1f} points per 100 possessions. An average player is 0 and a "
+                                 "replacement-level player is -2. Worth is how much the projected margin moves "
                                  "if he plays instead of sitting."),
                    played, class_="plabel")
 
@@ -289,31 +289,31 @@ def cover_chart(game, spread, sd):
 # stage-1 inputs, in plain words (every one is home minus away unless noted)
 FEATURES = [
     ("net_edge_dc", "Net rating",
-     "Points scored minus points allowed per 100 possessions, with recent games counting more "
-     "(each game back counts 3% less) and last season's rating filling in early on. 3-point luck is taken out on both ends: made threes are "
-     "replaced by what each shot was expected to make: the league make rate for a three of its "
-     "distance and type (corner, pull-up, fastbreak, second chance) plus the shooter's skill above "
-     "the quality of his shots, from his past seasons (with a bump for young players, who improve) "
-     "and this season, regressed toward what shooters with his volume make."),
+     "Points scored minus points allowed per 100 possessions. Each game back counts 3% less, and last season's "
+     "rating fills in early on. 3-point luck is taken out on both ends, so a three counts for what the shot was "
+     "expected to make. That starts from the league's make rate for a three of its distance and type (corner, "
+     "pull-up, fastbreak, second chance). It adds how far the shooter has beaten the quality of his shots, in past "
+     "seasons and this one, pulled toward what shooters with his volume make. Young players' past seasons get a "
+     "bump, because they improve."),
     ("rvor_edge", "Roster strength",
      "Each available player's box-score value above a replacement-level player, weighted by the minutes "
      "he's expected to play. Injuries lower it. A player's value starts from his box score and moves with how his teams do with him on the floor "
-     "(adjusted plus-minus). The box-score part blends this season with "
-     "a prior from his past seasons (each one back counting half as much, adjusted for age: players "
-     "improve through about their sixth season, then slip, faster from their tenth)."),
+     "(adjusted plus-minus). The box-score part blends this season with his past seasons, each one back counting "
+     "half as much. It adjusts for age, because players improve through about their sixth season and then decline, "
+     "faster from their tenth."),
     ("home_court", "Home court", "1 when the home team is at home, 0 at a neutral site."),
     ("no_fans", "No fans", "1 for games without crowds (the 2020 bubble) or with few fans (2020-21)."),
     ("b2b_diff", "Back-to-back", "1 if the team also played the night before."),
     ("sos_diff", "Strength of schedule", "Average net rating of the opponents a team has faced so far."),
     ("momentum_diff", "Momentum", "Net rating over the last 10 games minus the season net rating."),
-    ("eliminated_diff", "Eliminated", "Final 20 games: 1 if the team is out of, or more than 4 games from, the play-in."),
-    ("tank_diff", "Tanking", "Final 20 games: 1 for a bottom-five record (draft lottery incentive)."),
-    ("race_diff", "Seeding race", "Final 20 games: 1 if within 3 games of a playoff or play-in line."),
-    ("secure_diff", "Clinched", "Final 20 games: 1 once a playoff spot is locked up (rest risk)."),
+    ("eliminated_diff", "Eliminated", "In the final 20 games, 1 if the team is out of the play-in race or more than 4 games back."),
+    ("tank_diff", "Tanking", "In the final 20 games, 1 for a bottom-five record, which helps in the draft lottery."),
+    ("race_diff", "Seeding race", "In the final 20 games, 1 if within 3 games of a playoff or play-in line."),
+    ("secure_diff", "Clinched", "In the final 20 games, 1 once a playoff spot is clinched, when teams may rest players."),
 ]
 VEGAS_GAP = ("bias_diff", "Vegas gap",
              "How far the model's predictions have run above the Vegas line in the team's games this season, "
-             "recent games counting more. A team the model keeps rating above Vegas gets marked down.")
+             "with recent games counting more. A team the model keeps rating above Vegas gets marked down.")
 VARIABLES = FEATURES[:7] + [VEGAS_GAP] + FEATURES[7:]
 
 
@@ -429,7 +429,7 @@ _PTS = ("pts_pg", "PTS", "1", "Points per game")
 _REB = ("reb_pg", "REB", "1", "Rebounds per game")
 _AST = ("ast_pg", "AST", "1", "Assists per game")
 _MIN = ("mpg", "MIN", "1", "Minutes per game")
-_BPM = ("bpm", "BPM", "+1", "Box plus/minus: points per 100 possessions above an average player")
+_BPM = ("bpm", "BPM", "+1", "Box plus/minus, in points per 100 possessions above an average player")
 _WAR = ("war", "WAR", "1", "Wins above replacement over 82 games at this rate and share of minutes")
 AWARD_INFO = [
     ("mvp", "Most Valuable Player", [_PTS, _REB, _AST, ("stocks_pg", "STL+BLK", "1", "Steals plus blocks per game"),
@@ -439,7 +439,7 @@ AWARD_INFO = [
         ("dreb_pg", "DREB", "1", "Defensive rebounds per game"),
         ("dbpm", "DBPM", "+1", "Defensive box plus/minus"),
         ("dwar", "DWAR", "1", "Defensive wins above replacement over 82 games"),
-        ("team_drtg_rel", "Team DRtg", "+1", "Team defensive rating vs. the league (negative is better)")]),
+        ("team_drtg_rel", "Team DRtg", "+1", "Team defensive rating against the league. Negative is better")]),
     ("roy", "Rookie of the Year", [_MIN, _PTS, _REB, _AST, _BPM, _WAR]),
     ("smoy", "Sixth Man of the Year", [("bench_gp", "Bench G", "0", "Games off the bench"), _MIN, _PTS, _REB, _AST,
                                        _BPM, _WAR]),
@@ -752,9 +752,9 @@ def server(input, output, session):
         return ui.TagList(
             look.versus(side(g["away"]), side(g["home"]), matchup_colors(g["home"], g["away"]), p_home),
             facts(fact(f"{MODEL} spread", spread_text(g, spread)), fact("Vegas", vegas_text(g) or "No line"),
-                  fact("Your changes", "None" if abs(delta) < 0.05 else f"{(g['home'] if delta > 0 else g['away'])['abbr']} +{abs(delta):.1f}", "points, from the players you check"),
+                  fact("Your changes", "None" if abs(delta) < 0.05 else f"{(g['home'] if delta > 0 else g['away'])['abbr']} +{abs(delta):.1f}", "points from the players you check"),
                   fact("Result", f"{(g['home'] if hs > as_ else g['away'])['abbr']} by {abs(hs - as_)}") if final and hs != as_ else None,
-                  fact("Volatility", f"{g['sd']:.1f}", f"points; an average game is {meta()['model']['no_line']['sd']:.1f}")))
+                  fact("Volatility", f"{g['sd']:.1f}", f"points. An average game is {meta()['model']['no_line']['sd']:.1f}")))
 
     @render.ui
     def detail_chart():
@@ -762,7 +762,7 @@ def server(input, output, session):
         if g is None:
             return None
         out = chosen_out(g)[1]
-        return ui.div(ui.h3(f"Chance {g['home']['name']} cover each spread"),
+        return ui.div(ui.h3(f"Chance the {g['home']['name']} cover each spread"),
                       cover_chart(g, project(g, meta()["coef_roster"], out["home"], out["away"])[0], g["sd"]),
                       ui.p("Teams that take and give up more threes are more volatile, which flattens the curve.", class_="muted"))
 
@@ -825,12 +825,12 @@ def server(input, output, session):
             return sort_th("clutch_sort", k, label, (col, desc), tip, cls)
         groups = [("Net rating", "net", "+1", "points scored minus allowed per 100 possessions"),
                   ("Off. rating", "ortg", "1", "points per 100 possessions"),
-                  ("Def. rating", "drtg", "1", "points allowed per 100 possessions (lower is better)"),
-                  ("TS%", "ts", "pct", "true shooting: points / (2 x (FGA + 0.44 x FTA))")]
+                  ("Def. rating", "drtg", "1", "points allowed per 100 possessions. Lower is better"),
+                  ("TS%", "ts", "pct", "true shooting, which is points / (2 x (FGA + 0.44 x FTA))")]
         heads = []
         for name, k, _, tip in groups:
-            heads += [th(f"{k}_clutch", "Clutch", f"Clutch time: {tip}", " stat first grp"),
-                      th(f"{k}_other", "Other", f"The rest of the game: {tip}", " stat"),
+            heads += [th(f"{k}_clutch", "Clutch", f"In clutch time, {tip}", " stat first grp"),
+                      th(f"{k}_other", "Other", f"In the rest of the game, {tip}", " stat"),
                       th(f"{k}_change", "Change", "Clutch minus other", " stat")]
 
         def chg(v, fmt):
@@ -858,13 +858,13 @@ def server(input, output, session):
                        th("clutch_record", "Clutch games", "Record in games that had clutch time"),
                        th("minutes", "Min", "Minutes of clutch time played"), *heads))
         win = c["window"]
-        return ui.TagList(rank_top("How each team plays in close games, against the rest of its season."), ui.div(
+        return ui.TagList(rank_top("How each team plays in close games, compared with the rest of its season."), ui.div(
             ui.div(group_switch("clutch"), look.SCALE, class_="card-head"),
             ui.div(ui.tags.table(head, ui.tags.tbody(*rows), class_="rank-table grp-table",
                                  data_m="Net rating/Clutch|Net rating/Other|Net rating/Change"), class_="table-scroll"),
-            look.notes(("Clutch time", f"is the NBA's definition: the last {win['secs'] // 60} minutes of the 4th quarter or overtime with the score within {win['pts']} points."),
+            look.notes(("Clutch time", f"is the last {win['secs'] // 60} minutes of the 4th quarter or overtime with the score within {win['pts']} points, the NBA's definition."),
                        ("Change", "is clutch minus the rest of the team's games."),
-                       ("Possessions", "are the NBA's estimate: FGA + TOV + 0.44 x FTA - OREB."),
+                       ("Possessions", "are the NBA's estimate, FGA + TOV + 0.44 x FTA - OREB."),
                        (f"{MODEL} doesn't use these.", "Clutch results don't carry over well, and adding them didn't improve its predictions.")),
             class_="card"))
 
@@ -937,14 +937,14 @@ def server(input, output, session):
         return ui.TagList(
             rank_top(f"{MODEL}'s predicted margin against an average team on a neutral court."),
             look.team_map([(badge({"abbr": r["abbr"], "id": r["id"]}, "sm"), r["name"], r["season_x"]["ortg"] - mean["ortg"], mean["drtg"] - r["season_x"]["drtg"])
-                           for r in data if r.get("season_x")], "Offense and defense", "Points per 100 possessions better than average this season, 3-point luck removed."),
+                           for r in data if r.get("season_x")], "Offense and defense", "Points per 100 possessions better than average this season, with 3-point luck removed."),
             ui.div(
                 ui.div(group_switch(group), look.SCALE, class_="card-head"),
                 ui.div(ui.tags.table(
                     ui.tags.thead(ui.tags.tr(th("rank", "#"), th("team", "Team"), th("record", "Record"),
                                              th("rating", "Rating", "Predicted margin against an average healthy team, with today's injuries", "bar-cell"),
                                              th("healthy", "Healthy", "The same with every injured player back"),
-                                             th("luck", "3P luck", "Points per 100 possessions that came from 3-point luck. Above zero: lucky"),
+                                             th("luck", "3P luck", "Points per 100 possessions that came from 3-point luck. Above zero is lucky"),
                                              th("vol", "Volatility", VOL_TIP),
                                              *[th(k, label, tip, "stat" + (" first" if i == 0 else "")) for i, (k, label, tip, _) in enumerate(stat_cols)],
                                              th("out", "Injured", f"Rotation players ({ROTATION_MPG}+ minutes a game) who are out, and the points each adds back to the rating", "txt"))),
@@ -952,9 +952,9 @@ def server(input, output, session):
                     data_m="Rating|Healthy|" + ("3P luck" if group == "ratings" else stat_cols[0][1])), class_="table-scroll"),
                 look.notes(("Rating", "counts today's injuries. Healthy has everyone back."),
                            ("The number by an injured player", "is what his team's rating gains when he returns. Below zero, the model prefers the players taking his minutes. "
-                            f"Listed: rotation players ({ROTATION_MPG}+ minutes a game) who are Out, Doubtful or gone for a long time."),
-                           ("3P luck", "is how much the actual net rating differs from one where every three counts for what it was expected to make, given the shot and the shooter. "
-                            "Offensive, defensive and net ratings here have it taken out on both ends."),
+                            f"The column lists rotation players ({ROTATION_MPG}+ minutes a game) who are Out, Doubtful or gone for a long time."),
+                           ("3P luck", "is how many points of net rating came from threes going in more or less often than expected, given the shot and the shooter. "
+                            "The offensive, defensive and net ratings here leave it out."),
                            ("Volatility", "is how far a team's games typically land from the spread. Teams that take and give up more threes are more volatile."),
                            ("Purple", "marks more of something that isn't better or worse, such as pace.")),
                 class_="card"))
@@ -1036,8 +1036,8 @@ def server(input, output, session):
 
     def count_note(n, rows, now):
         """How many players an All Time table has."""
-        return ui.p(f"{n:,} player-seasons qualify" + (f"; {len(rows):,} match" if len(rows) != n else "")
-                    + (f"; showing the first {ALL_ROWS}." if len(rows) > ALL_ROWS else ".")
+        return ui.p(f"{n:,} player-seasons qualify" + (f", {len(rows):,} matching" if len(rows) != n else "")
+                    + (f", showing the first {ALL_ROWS}." if len(rows) > ALL_ROWS else ".")
                     + (f" * {now} is still going." if now else f" This season joins once teams have played {team_seasons.ENOUGH['nba']} games."),
                     class_="muted")
 
@@ -1150,15 +1150,15 @@ def server(input, output, session):
                                      data_m="PTS|REB|RAPM" if view == "stats" else "Offense|Defense|Impact" if model else "Offense|Defense|RAPM"), class_="table-scroll")
                 if data else ui.div("No players match." if n else "No players have played that much yet.", class_="empty-note"),
                 look.notes(
-                    ("RAPM", "is how many points per 100 possessions better than average a player is, given the nine others on the floor. He starts at his box-score value and moves as far as his "
-                     "teams' results with him on the floor support. It's offense plus defense, and defense is the less certain half."),
-                    ("Model value", f"is the version {MODEL} uses for roster strength and injuries: this season and the three before it, each one back counting 80% as much. It isn't on the same scale as This season.") if model else
-                    ("This season", "is a small sample, so expect big swings from week to week.") if not past else "Playoffs are included." + (" Seasons go back to 1996-97." if ever else ""),
+                    ("RAPM", "is how many points per 100 possessions better than average a player is, given the nine others on the floor. He starts at his box-score value, and his teams' results "
+                     "with him on the floor move him up or down. It's offense plus defense, and the defense half is less certain."),
+                    ("Model value", f"is the RAPM {MODEL} uses for roster strength and injuries. It covers this season and the three before it, with each one back counting 80% as much. It isn't on the same scale as This season.") if model else
+                    ("This season", "is a small sample, so ratings can move a lot from week to week.") if not past else "Playoffs are included." + (" Seasons go back to 1996-97." if ever else ""),
                     ("Impact", "turns RAPM and minutes into points a game above a replacement-level player.") if model else None,
                     ("3-yr RAPM", "adds the two seasons before, which makes it steadier.") if span == "season" and longer else None,
-                    ("Across seasons,", "RAPM isn't standardized: the spread between players is 2.8 to 3.1 points every season, no more change than chance would give.") if ever else None,
+                    ("Across seasons,", "RAPM isn't standardized. The spread between players is 2.8 to 3.1 points every season, and chance alone would move it that much.") if ever else None,
                     ("Box scores", f"are per-game averages over {over}, regular season only. " + box_stats.FEW_NOTE) if view == "stats" else None,
-                    ("Who's listed:", f"players with {box_stats.MIN_MPG} minutes for every game of the season" + (", or 410 over 82 games." if ever else f", {box_stats.MIN_MPG * games:,} {'that season' if past else 'so far'}.")) if names else None),
+                    ("Listed players", f"have played at least {box_stats.MIN_MPG} minutes for every game of the season" + (", or 410 over 82 games." if ever else f", {box_stats.MIN_MPG * games:,} {'that season' if past else 'so far'}.")) if names else None),
                 class_="card"))
 
     # ---- Skills
@@ -1192,8 +1192,8 @@ def server(input, output, session):
                 for key, label, desc in sorted(VARIABLES, key=lambda v: -abs(eff[v[0]][0]))]
         n = a["n"]
         return ui.TagList(
-            look.about_top(MODEL, "Predicts the final margin of every NBA game, using only what's known before tip-off.", [
-                ("The name", "Spread from Home court, Availability and Quality: where the game is, who can play and how good each team is."),
+            look.about_top(MODEL, f"{MODEL} predicts the final margin of every NBA game, using only what's known before tip-off.", [
+                ("The name", "Spread from Home court, Availability and Quality. Those are where the game is, who can play and how good each team is."),
                 ("The regression", f"Ordinary least squares on regular-season games from {first} to {last}. Each input is the home team's number minus the away team's."),
                 ("Win probability", f"Results land around the prediction in a bell curve with a standard deviation of {nl['sd']:.1f} points. The home team's chance is the share of that curve above zero."),
                 ("Volatility", "The curve widens when two teams take and give up more threes than usual, and narrows when they take fewer. That moves win and cover chances, not the spread.")]),
@@ -1213,7 +1213,7 @@ def server(input, output, session):
                 class_="card about"),
             ui.div(
                 ui.h2("The variables"),
-                ui.p("Biggest effect first: how many points a typical gap between two teams (one standard deviation, SD) is worth.", class_="muted"),
+                ui.p("How many points a typical gap between two teams is worth, biggest first. A typical gap is one standard deviation (SD).", class_="muted"),
                 ui.tags.table(ui.tags.thead(ui.tags.tr(ui.tags.th("Variable"), ui.tags.th("Points per 1 SD"), ui.tags.th("Coefficient", title="Points per unit"), ui.tags.th("Std. error", class_="se"))),
                               ui.tags.tbody(*rows), class_="vars"),
                 class_="card about"))
@@ -1272,15 +1272,15 @@ def server(input, output, session):
                 for key, title, _ in AWARD_INFO]
         steps = [
             ("Projected", "is a player's expected share of all ballot points, allowing for how much can change in the games left. Shares add up to 100%. A unanimous winner gets 38% for MVP "
-             "(10 of the 26 points on each ballot) and 56% for the others (5 of 9). Before 2002-03 voters named one player for those, so 100%."),
+             "(10 of the 26 points on each ballot) and 56% for the others (5 of 9). Before 2002-03, voters named one player for the others, so a unanimous winner got 100%."),
             ("Win chance", "is how often a player in his position has gone on to win. Over all five awards, players given 20-35% won 27% of the time and players given 50-70% won 56%. "
              "Favorites above 95% won about 90% of the time, so nothing higher is shown."),
-            ("Who's eligible:", "the live ladders leave out players who can no longer reach 65 games of 20+ minutes (two games of 15-20 minutes also count). Rookie of the Year has no minimum."),
+            ("Eligible players", "on this season's lists can still reach 65 games of 20+ minutes. Two games of 15 to 20 minutes also count. Rookie of the Year has no minimum."),
             ("The score.", f"Each candidate's stats are multiplied by the weights below and added up. The weights are the ones whose ballots best reproduce the actual votes from {first} to {last}, "
              f"with recent seasons counting more (a season {hl} years back counts half)."),
-            ("From scores to votes.", "Each voter names players in turn, and a higher score makes a player more likely at every spot. So the field matters: the same stat line wins easily "
-             "against weak competition and gets a small slice against strong competition."),
-            ("Early in the season,", "leads fade, so scores count about half as much after 12 games and in full by the end. Injuries still to come aren't predicted, including ones that would "
+            ("From scores to votes.", "The model has each voter name players in turn, and a higher score makes a player more likely at every spot. The same stat line can win "
+             "against weak candidates and get few votes against strong ones."),
+            ("Early in the season,", "leads often shrink, so scores count about half as much after 12 games and in full by the end. The model doesn't predict injuries still to come, including ones that would "
              "leave a player short of 65 games."),
             ("Past seasons", "are each predicted by a model that never saw that season's vote, so the highlighted winners are a fair test."),
             ("Inputs", "are box scores, refreshed daily. WAR estimates the wins a player adds over a replacement-level one. Per-game stats are measured against the season's other candidates."),
@@ -1288,11 +1288,11 @@ def server(input, output, session):
         return ui.div(
             ui.h2("How the projections work"),
             look.notes(*steps, title="Read the method"),
-            look.notes(ui.p("How much one standard deviation more of each input multiplies a player's odds of being named first. \u00D71 means no effect; below 1 lowers it. Bold: the strongest."),
+            look.notes(ui.p("How much one standard deviation more of each input multiplies a player's odds of being named first. \u00D71 means no effect, and below 1 lowers them. The strongest are in bold."),
                        ui.div(ui.tags.table(
                            ui.tags.thead(ui.tags.tr(ui.tags.th("Award"), ui.tags.th("Candidates"), ui.tags.th("Weight per 1 SD"), ui.tags.th("Winner picked"))),
                            ui.tags.tbody(*rows), class_="vars aw-method"), class_="aw-scroll"),
-                       ui.p("Winner picked: seasons where the model's first choice won, predicted without seeing that season's vote."), title="See the weights for each award"),
+                       ui.p("Winner picked counts the seasons where the model's first choice won. It predicted each one without seeing that season's vote."), title="See the weights for each award"),
             class_="card about")
 
     @render.ui
@@ -1375,7 +1375,7 @@ def server(input, output, session):
         "photo": lambda L, i: headshot(int(L.c["id"][i])),
         "face": lambda L, i: HEADSHOT_URL.format(id=int(L.c["id"][i])), "headshots": lambda L, i: True,
         "color": lambda L, i: team_color(L.c["abbr"][i]),
-        "impact": "is the points a game a player adds over a replacement-level one: (RAPM + 2) x minutes / 48. RAPM here covers that season and the two "
+        "impact": "is the points a game a player adds over a replacement-level one. The formula is (RAPM + 2) x minutes / 48. RAPM here covers that season and the two "
                   "before it, so it differs a little from Model value on Player Rankings."})
     history_page = player_history_view.switch(input, "hist_kind", history_teams, history_one)
 

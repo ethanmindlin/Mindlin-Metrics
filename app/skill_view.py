@@ -11,14 +11,14 @@ PARTS = {   # the two numbers behind each skill: column of League.c, label, form
     "play": [("apg", "AST", "1", "Assists a game"), ("ato", "AST/TO", "1", "Assists per turnover")],
     "three": [("talent", "3P talent", "+pct", "Points of 3P% better than an average shooter, pulled toward average when he has few attempts"),
               ("tpm36", "3PM/36", "1", "Threes made per 36 minutes")],
-    "perimeter": [("stl36", "STL/36", "1", "Steals per 36 minutes"), ("def", "Def. RAPM", "+1", "Points per 100 possessions he takes away on defense: higher is better")],
-    "interior": [("blk36", "BLK/36", "1", "Blocks per 36 minutes"), ("def", "Def. RAPM", "+1", "Points per 100 possessions he takes away on defense: higher is better")],
+    "perimeter": [("stl36", "STL/36", "1", "Steals per 36 minutes"), ("def", "Def. RAPM", "+1", "Points per 100 possessions he takes away on defense. Higher is better")],
+    "interior": [("blk36", "BLK/36", "1", "Blocks per 36 minutes"), ("def", "Def. RAPM", "+1", "Points per 100 possessions he takes away on defense. Higher is better")],
     "volume": [("fgapg", "FGA", "1", "Shots a game"), ("off", "Off. RAPM", "+1", "Points per 100 possessions he adds on offense")],
     "rebound": [("orb_pct", "OREB%", "pct", "Share of the available offensive rebounds he got while on the floor"),
                 ("drb_pct", "DREB%", "pct", "Share of the available defensive rebounds he got while on the floor")],
     "rim": [("rim_sh", "Rim share", "pct", "Share of his shots taken at the rim"), ("rim_pct", "Rim FG%", "pct", "How many of them go in")],
     "mid": [("mid_sh", "Mid share", "pct", "Share of his shots that were twos away from the rim"), ("mid_pct", "Mid FG%", "pct", "How many of them go in")],
-    "efficient": [("ts", "TS%", "pct", "True shooting percentage: scoring per shot, counting threes and free throws"),
+    "efficient": [("ts", "TS%", "pct", "True shooting percentage, which is scoring per shot with threes and free throws counted"),
                   ("off", "Off. RAPM", "+1", "Points per 100 possessions he adds on offense")],
     "fouls": [("ftr", "FTA/FGA", "2", "Free throw attempts per shot"), ("ftm36", "FTM/36", "1", "Free throws made per 36 minutes")]}
 KEYS = [k for k, *_ in C.SKILLS]
@@ -120,12 +120,12 @@ def register(input, p, league, cfg):
             ui.div(
                 ui.div(ui.div(look.segs(f"{p}_pick", VIEWS, view, "Skill:"), None if big else look.segs(f"{p}_pos", [("all", "All"), *[(x, x) for x in C.POSITIONS]], spot(), "Position:"), extra),
                        look.SCALE, class_="card-head"),
-                ui.p(f"{n:,} {'player-seasons' if ever else 'players'} ranked" + (f"; {len(found):,} match" if len(found) != n else "") + (f"; showing {ROWS}." if len(found) > ROWS else "."), class_="muted"),
+                ui.p(f"{n:,} {'player-seasons' if ever else 'players'} ranked" + (f", {len(found):,} matching" if len(found) != n else "") + (f", showing the first {ROWS}." if len(found) > ROWS else "."), class_="muted"),
                 ui.div(ui.tags.table(head, ui.tags.tbody(*rows), class_="rank-table", data_m="|".join(["Score", *[x[1] for x in PARTS[key]]])), class_="table-scroll")
                 if rows else ui.div("No players match.", class_="empty-note"),
                 look.notes((f"{name}:", f"{what}, half each" + (", among centers." if big else ".")),
                            ("Score", f"is how many standard deviations above the average {'center' if big else 'player'} he is. Each season is measured against the players of three: the one before, his own and the one after."),
                            ("Primary skills", "come from these scores."),
-                           ("Who's ranked:", f"{cfg['who']}." + (f" * {L.current} is still going." if going else f" This season joins once teams have played {cfg['enough']} games." if ever and L.current else ""))),
+                           ("Ranked players", f"play {cfg['who']}." + (f" * {L.current} is still going." if going else f" This season joins once teams have played {cfg['enough']} games." if ever and L.current else ""))),
                 class_="card"))
     return page

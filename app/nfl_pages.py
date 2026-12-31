@@ -29,20 +29,20 @@ REST = {"7": "Normal week (7 days)", "4": "Short week (Thursday, 4 days)", "6": 
         "10": "Extra rest (10 days)", "14": "Off a bye (14 days)"}
 QB_FEATS = {"qb_diff": "qb_talent", "qb_yoe_diff": "qb_yoe", "qb_change_diff": "qb_vs_team"}
 FEATURES = {
-    "off_diff": ("Offense", "Opponent-adjusted EPA per play on offense, an Elo-style rating that moves after every "
-                 "game (passing counts 58%, rushing 42%; garbage time counts a quarter)."),
+    "off_diff": ("Offense", "Opponent-adjusted EPA per play on offense. It's an Elo-style rating that moves after every game. "
+                 "Passing counts 58% and rushing 42%, and garbage time counts a quarter."),
     "def_diff": ("Defense", "The same for EPA per play allowed. A lower rating is a better defense, so the "
                  "coefficient is negative."),
     "mkt_diff": ("Earlier Vegas lines", "How the closing spreads of games already played have rated each team, with "
                  "opponents accounted for and recent weeks counting most. The line on the game itself is never used."),
     "succ_diff": ("Success rate", "Share of plays that gain enough to stay on schedule, offense against defense, "
-                  "opponent-adjusted. Steadier than EPA, which big plays and turnovers swing."),
+                  "opponent-adjusted. It's steadier than EPA, which big plays and turnovers move a lot."),
     "st_diff": ("Special teams", "EPA per game on kicks, punts and returns, opponent-adjusted."),
     "qb_diff": ("QB talent", "The starter's EPA per dropback, this season blended with his past seasons and "
-                "shrunk toward a replacement-level QB when the sample is small."),
+                "pulled toward a replacement-level QB when the sample is small."),
     "qb_yoe_diff": ("QB experience", "Years in the league (capped at 10)."),
-    "qb_change_diff": ("QB change", "The starter's talent minus the team's usual starter: positive when a "
-                       "better QB returns, negative when a backup plays."),
+    "qb_change_diff": ("QB change", "The starter's talent minus the team's usual starter's. It's positive when a "
+                       "better QB returns and negative when a backup plays."),
     "rest_diff": ("Rest days", "Days since the last game (capped at 14)."),
     "short_diff": ("Short week", "1 on 5 or fewer days of rest (Thursday games)."),
     "bye_diff": ("Off a bye", "1 with 12 or more days of rest."),
@@ -50,15 +50,15 @@ FEATURES = {
     "playoff": ("Playoff game", "1 in the playoffs, where the home team is the higher seed."),
 }
 HEADSHOT = "https://static.www.nfl.com/image/"
-_OFF = [("epa_play", "EPA/play", "+3", "EPA per play: dropbacks, carries and targets"),
-        ("epa", "EPA", "+1", "Total EPA: points added passing, rushing and receiving"),
-        ("yards", "YDS", "0", "Quarterbacks: passing + rushing yards. Everyone else: rushing + receiving yards"),
-        ("all_tds", "TD", "0", "Quarterbacks: passing + rushing + receiving touchdowns. Everyone else: rushing, receiving and return touchdowns"),
+_OFF = [("epa_play", "EPA/play", "+3", "EPA per play, counting dropbacks, carries and targets"),
+        ("epa", "EPA", "+1", "Total EPA, the points added passing, rushing and receiving"),
+        ("yards", "YDS", "0", "Passing + rushing yards for quarterbacks, rushing + receiving yards for everyone else"),
+        ("all_tds", "TD", "0", "Passing, rushing and receiving touchdowns for quarterbacks. Rushing, receiving and return touchdowns for everyone else"),
         ("turnovers", "TO", "0", "Interceptions thrown + fumbles lost")]
 _DEF = [("def_sacks", "SACK", "1", "Sacks"), ("def_interceptions", "INT", "0", "Interceptions"),
         ("def_pass_defended", "PD", "0", "Passes defended"), ("def_fumbles_forced", "FF", "0", "Forced fumbles"),
         ("tackles", "TKL", "0", "Tackles, solo + assisted"), ("def_tds", "TD", "0", "Defensive touchdowns"),
-        ("def_epa", "Team D", "+3", "Team EPA per play allowed (negative is better)")]
+        ("def_epa", "Team D", "+3", "Team EPA per play allowed. Negative is better")]
 AWARDS = [("mvp", "Most Valuable Player", _OFF, "Regulars at QB, RB, WR and TE."),
           ("opoy", "Offensive Player of the Year", _OFF, "Same as MVP."),
           ("dpoy", "Defensive Player of the Year", [*_DEF, ("all_pro", "All-Pro", "1", "All-Pro teams in the three seasons before (second team counts half)")], "Defenders who have played 60% of their team's games, with regular production."),
@@ -68,7 +68,7 @@ AWARD_ASC = {"rank", "turnovers", "def_epa"}     # columns whose first click sor
 STAGE2_TXT = {
     "div_base": ("Divisional game", "The margin times 1 for teams in the same division."),
     "bias_diff": ("Vegas gap", "How far the regression has run above the Vegas line in each team's games this "
-                  "season, recent games counting more. A team the model keeps rating above Vegas gets marked "
+                  "season, with recent games counting more. A team the model keeps rating above Vegas gets marked "
                   "down."),
 }
 POS = {"WR": "wide receiver", "TE": "tight end", "RB": "running back", "RUSH": "pass rusher",
@@ -314,13 +314,13 @@ def injury_side(team, players):
         if p["kind"] == "back":
             chip = ui.span("Returning", class_="chip available")
         elif p["kind"] == "new":
-            chip = ui.span("New starter", class_="chip new", title="Joined the team or became a starter recently: "
-                           "most of the team's rating was built before his first game for it")
+            chip = ui.span("New starter", class_="chip new", title="Joined the team or became a starter recently. "
+                           "Most of the team's rating was built before his first game for it")
         elif st == "Injured reserve":
             chip = ui.span("IR", class_="chip out")
         elif "last week" in st:
-            chip = ui.span("Out (carried)", class_="chip doubtful", title="Missed the last game while listed Out; "
-                           "this week's report isn't out yet")
+            chip = ui.span("Out (carried)", class_="chip doubtful", title="Missed the last game while listed Out. "
+                           "This week's report isn't out yet")
         else:
             chip = ui.span(st, class_=f"chip {st.lower()}")
         worth = (("≈0 pts" if abs(p["worth"]) < 0.05 else f"{p['worth']:+.1f} pts") if p.get("worth") is not None else
@@ -510,24 +510,24 @@ def register(input, output, session):
                 for key, title, _, who in AWARDS]
         steps = [
             ("The model", f"is a logistic regression for each award, fit to the AP winners from {first} to {last}. A player's inputs times the weights below give him a score, and the season's "
-             f"candidates split the win chance by score, so the field matters. For MVP, the winner's share of the vote counts too. A season {now['half_life']} years back counts half."),
+             f"candidates split the win chance by score. For MVP, the winner's share of the vote counts too. A season {now['half_life']} years back counts half."),
             ("Inputs", "are EPA per play, yards, touchdowns and turnovers against that season's regulars at the same position, or defensive stats against all regular defenders. Totals are on a "
              "17-game pace, so missed games cost a player. Positions are measured against wide receivers on offense and linebackers on defense. Defensive Player of the Year also counts "
-             "All-Pro teams from the three seasons before: voters favor established names, and box scores miss a lot of what defenders do."),
-            ("During the season,", "early leads fade, so scores count about a third as much after two weeks and in full by the end. Favorites were winning less often than their scores implied, "
+             "All-Pro teams from the three seasons before, because voters favor established names, and box scores miss a lot of what defenders do."),
+            ("During the season,", "early leads often shrink, so scores count about a third as much after two weeks and in full by the end. Favorites won less often than their scores implied, "
              "so chances above 50% are trimmed."),
             ("Past seasons", "are predicted without seeing that season's vote. The actual winner is highlighted."),
-            ("What it misses:", "injuries still to come, blocking, coverage that keeps the ball away, and storylines. Defensive Player of the Year is the hardest to call."),
+            ("The model misses", "injuries still to come, blocking, coverage that keeps the ball away, and storylines. Defensive Player of the Year is the hardest to call."),
         ]
         return ui.div(
             ui.h2("How the projections work"),
             look.notes(*steps, title="Read the method"),
-            look.notes(ui.p("How much one standard deviation more of each input multiplies a player's odds of winning. \u00D71 means no effect; below 1 lowers it. Bold: the strongest. "
+            look.notes(ui.p("How much one standard deviation more of each input multiplies a player's odds of winning. \u00D71 means no effect, and below 1 lowers them. The strongest are in bold. "
                             "Inputs overlap (yards, touchdowns and EPA rise together), so read them as a set."),
                        ui.div(ui.tags.table(
                            ui.tags.thead(ui.tags.tr(ui.tags.th("Award"), ui.tags.th("Candidates"), ui.tags.th("Weight per 1 SD"), ui.tags.th("Winner picked"), ui.tags.th("Winner in top 3"))),
                            ui.tags.tbody(*rows), class_="vars aw-method"), class_="aw-scroll"),
-                       ui.p("Winner picked and top 3: past seasons, each predicted without seeing its own vote."), title="See the weights for each award"),
+                       ui.p("Winner picked and Winner in top 3 count past seasons, each predicted without seeing its own vote."), title="See the weights for each award"),
             class_="card about")
 
     @render.ui
@@ -653,8 +653,8 @@ def register(input, output, session):
                 ui.div(injury_side(away, g["away"]["injuries"]), injury_side(home, g["home"]["injuries"]), class_="sides"),
                 look.notes(("Points", "are what each player moves his team's margin."),
                            ("Starters", "played at least half the snaps in the games they played of the team's last 17."),
-                           ("Missing the game:", "Out, Doubtful or on injured reserve. Questionable counts as playing. Before a week's report comes out, a player who missed the last game while listed Out stays out."),
-                           ("An absence counts", "by how much of the team's rating was built in games he played: in full for a player just hurt, very little for one out for months."),
+                           ("Players who miss the game", "are Out, Doubtful or on injured reserve. Questionable counts as playing. Before a week's report comes out, a player who missed the last game while listed Out stays out."),
+                           ("An absence counts", "by how much of the team's rating was built in games he played. A player just hurt counts in full, and one out for months counts for little."),
                            ("Returning players and new starters", "count by the part of the rating built without them. A return is worth almost nothing on its own, while a new starter usually means the old one left."),
                            title="How injuries count"))
         c = colors(home, away)
@@ -671,7 +671,7 @@ def register(input, output, session):
             dist_svg(home, away, pm, g["spread"], g["vegas"], result),
             ui.div(ui.div(ui.h3("Where the spread comes from"), look.factor_bars(home, away, c, [tuple(x) for x in g["factors"]], MODEL, g["spread"])),
                    ui.div(ui.h3(f"Chance the {home['name']} cover each spread"), cover_chart(home, pm, g["spread"], g["vegas"])), class_="two-col"),
-            look.notes(("The margins", f"come from {10000:,} drive-by-drive simulations, reweighted so their average matches the regression. 3 and 7 stand out because of how football is scored."),
+            look.notes(("The margins", f"come from {10000:,} drive-by-drive simulations, reweighted so their average matches the regression. 3 and 7 stand out because a field goal is worth 3 points and a touchdown with the extra point 7."),
                        ("Win probability", f"blends a logistic regression ({pf_l:.0%} for the favorite) with the simulation ({pf_s:.0%})."), title="How these are made"))
 
     # ---------------------------------------------------------------- team rankings
@@ -740,13 +740,13 @@ def register(input, output, session):
                                               "neutral field, with today's injuries", "bar-cell"),
                        th("healthy", "Healthy", "The same with every injured starter back"),
                        th("off_pts", "Pts", "Offense's share of the rating, in points", " stat first grp"),
-                       th("o_pass", "Pass", "Passing offense: EPA per dropback above league average, opponent-adjusted",
+                       th("o_pass", "Pass", "Passing offense, in EPA per dropback above league average, opponent-adjusted",
                           " stat"),
-                       th("o_run", "Rush", "Rushing offense: EPA per run above league average, opponent-adjusted", " stat"),
+                       th("o_run", "Rush", "Rushing offense, in EPA per run above league average, opponent-adjusted", " stat"),
                        th("def_pts", "Pts", "Defense's share of the rating, in points", " stat first grp"),
-                       th("d_pass", "Pass", "Pass defense: EPA per dropback allowed below league average "
-                                            "(higher is better)", " stat"),
-                       th("d_run", "Rush", "Run defense: EPA per run allowed below league average (higher is better)",
+                       th("d_pass", "Pass", "Pass defense, in EPA per dropback allowed below league average. "
+                                            "Higher is better", " stat"),
+                       th("d_run", "Rush", "Run defense, in EPA per run allowed below league average. Higher is better",
                           " stat"),
                        th("qb_pts", "Quarterback", "Expected starter and his share of the rating, in points", "stat first qb-cell"),
                        th("missing", "Injured", "Starters who miss the next game, and the points each adds back to the rating", "txt")))
@@ -758,7 +758,7 @@ def register(input, output, session):
                 ui.div(ui.tags.table(head, ui.tags.tbody(*body), class_="rank-table grp-table nfl-rank", data_m="Rating|Healthy|Offense/Pts"), class_="table-scroll"),
                 look.notes(("Rating", "counts today's injuries. Healthy has every injured starter back."),
                            ("The number by an injured player", "is what his team's rating gains when he returns. It's small for a starter out for months, because the rating already comes from games without him."),
-                           ("What adds up:", "offense, defense, quarterback, injuries, and three parts not shown: success rate, special teams and how earlier Vegas lines rated the team."),
+                           ("The rating adds up", "offense, defense, quarterback, injuries, and three parts not shown: success rate, special teams and how earlier Vegas lines rated the team."),
                            ("Pass and Rush", "are opponent-adjusted EPA per play against league average. For defenses, positive means allowing less.")),
                 class_="card"))
 
@@ -808,10 +808,10 @@ def register(input, output, session):
             ("team", "Team", "Sort", "", lambda r: team_cell(r["team"])),
             ("close_pct", "Close games", "Record in games decided by 8 points or fewer", "",
              lambda r: ui.tags.td(r["close_record"], class_="num")),
-            ("total", "Total", "Clutch EPA per play on offense minus clutch EPA per play allowed: how well the "
+            ("total", "Total", "Clutch EPA per play on offense minus clutch EPA per play allowed. This is how well the "
              "team plays in the clutch", "", lambda r: num(r, "total", "num strong")),
-            ("net", "Change", "Offense's clutch change plus the defense's (both positive when better): how much "
-             "better than usual the team plays in the clutch", "", lambda r: num(r, "net", "num")),
+            ("net", "Change", "Offense's clutch change plus the defense's. Above zero, the team plays "
+             "better than usual in the clutch", "", lambda r: num(r, "net", "num")),
             ("off_plays", "Plays", "Clutch plays on offense", " stat first grp",
              lambda r: ui.tags.td(str(r["off_plays"]), class_="num stat first grp")),
             ("off_clutch", "Clutch", "EPA per play on clutch plays", " stat", lambda r: num(r, "off_clutch")),
@@ -821,7 +821,7 @@ def register(input, output, session):
              lambda r: ui.tags.td(str(r["def_plays"]), class_="num stat first grp")),
             ("def_clutch", "Clutch", "EPA per play allowed on clutch plays", " stat", lambda r: num(r, "def_clutch")),
             ("def_other", "Other", "EPA per play allowed on every other play", " stat", lambda r: num(r, "def_other")),
-            ("def_better", "Change", "Other minus clutch EPA allowed: positive when the defense is better in the clutch",
+            ("def_better", "Change", "Other minus clutch EPA allowed. It's positive when the defense is better in the clutch",
              " stat", lambda r: num(r, "def_better", "num stat strong")),
             ("qb_change", "Quarterback", f"Expected starter's clutch change on dropbacks, each past season weighted "
                                          f"{c['decay']} times the season after it", " stat first txt",
@@ -845,7 +845,7 @@ def register(input, output, session):
         ]
         by_name = {"team": lambda r: r["full"], "qb": lambda r: r["qb"]}
         return ui.TagList(
-            rank_top("How each team plays when the game is close and late, against the rest of its plays."),
+            rank_top("How each team plays when the game is close and late, compared with the rest of its plays."),
             ui.div(
                 ui.div(view_switch(), look.SCALE, class_="card-head"),
                 ui.h2(f"Teams, {c['season']}", style="margin-bottom:8px"),
@@ -881,7 +881,7 @@ def register(input, output, session):
             "logo": lambda t: tm(t["team_id"]).get("logo") or "", "badge": lambda t: badge(tm(t["team_id"]), "sm"),
             "short": lambda t: f"{t['abbr']} {t['season']}", "color": lambda t: tm(t["team_id"])["color"],
             "stars": {1: "Reached the conference championship", 2: "Reached the Super Bowl", 3: "Won the Super Bowl"},
-            "note": " Blitz rate is recorded from 2016; teams before that are compared on the other stats."})
+            "note": " Blitz rate is recorded from 2016. Teams before that are compared on the other stats."})
 
     def history_page():
         used = [st for st in history()["stats"] if st["group"] in ("style", "success")]
@@ -894,7 +894,7 @@ def register(input, output, session):
         choices = {a: t["full"] for a, t in sorted(ts.items(), key=lambda kv: kv[1]["full"])}
         top = sorted(ts.values(), key=lambda t: -t["net"])
         return ui.TagList(
-            look.page_top("Game Simulator", "Any two teams, played out thousands of times."),
+            look.page_top("Game Simulator", f"Pick any two teams, and {MODEL} plays the game thousands of times."),
             ui.div(
                 ui.div(ui.input_select("nfl_sim_away", "Away team", choices, selected=top[1]["abbr"]),
                        ui.tags.button(look.icon("swap"), "Swap", type="button", class_="pill", onclick="Shiny.setInputValue('nfl_sim_swap', Date.now(), {priority: 'event'})"),
@@ -969,7 +969,7 @@ def register(input, output, session):
             ("4th-down go rate", "aggr", lambda r: "-" if r["aggr"] is None else f"{r['aggr']:.0%}", None),
             ("Red-zone TD rate", "rz_off", lambda r: "-" if r["rz_off"] is None else f"{r['rz_off']:.0%}", True),
             ("Red-zone TD rate allowed", "rz_def", lambda r: "-" if r["rz_def"] is None else f"{r['rz_def']:.0%}", False),
-            ("Seconds per play (vs. average)", "pace", lambda r: "-" if r["pace"] is None else f"{r['pace']:.2f}x", None),
+            ("Seconds per play, against average", "pace", lambda r: "-" if r["pace"] is None else f"{r['pace']:.2f}x", None),
         ]
         rows = []
         for label, k, fmt, high in stats:
@@ -979,7 +979,7 @@ def register(input, output, session):
             rows.append((label, fmt(away), fmt(home), vals.index(va) + 1, vals.index(vh) + 1, best, len(all_t)))
         rows.append(("Expected starting QB", away.get("qb") or "-", home.get("qb") or "-", None, None, None, len(all_t)))
         return look.compare_table(side(away), side(home), colors(home, away), rows,
-                                  "Bars and small numbers show each team's rank. EPA per play is opponent-adjusted, against league average; for defenses, positive means allowing less.")
+                                  "Bars and small numbers show each team's rank. EPA per play is opponent-adjusted, against league average. For defenses, positive means allowing less.")
 
     # ---------------------------------------------------------------- about
     def about_page():
@@ -1015,30 +1015,30 @@ def register(input, output, session):
         if sim:
             sim_card = ui.div(
                 ui.h2("The drive simulation"),
-                ui.p("Every game is played out thousands of times, one drive at a time. In past games it hit the margins football is known for:"),
+                ui.p(f"{MODEL} plays every game thousands of times, one drive at a time. In past games, these results came up about as often in the simulation as on the field."),
                 facts(fact("Margin of exactly 3", f"{sim['pred_abs3']:.1%}", f"actual {sim['actual_abs3']:.1%}"),
                       fact("Margin of exactly 7", f"{sim['pred_abs7']:.1%}", f"actual {sim['actual_abs7']:.1%}"),
                       fact("Ties", f"{sim['pred_tie']:.2%}", f"actual {sim['actual_tie']:.2%}"),
-                      fact("Win prob. log loss", f"{sim['logloss_sim']:.3f}", f"logistic {sim['logloss_logit']:.3f}" + (f", blend {sim['logloss_blend']:.3f}" if sim.get("logloss_blend") else ""))),
+                      fact("Win chance log loss", f"{sim['logloss_sim']:.3f}", f"logistic {sim['logloss_logit']:.3f}" + (f", blend {sim['logloss_blend']:.3f}" if sim.get("logloss_blend") else ""))),
                 look.notes(
                     ("A drive", "starts where the last one left the ball and ends in one of eight ways: reaching the red zone, a long touchdown, a field goal try, a punt, a turnover, a defensive "
                      "touchdown, a turnover on downs or a safety."),
                     ("The odds", "come from a multinomial logistic regression on both teams' passing and rushing ratings, the QB, 4th-down aggressiveness, weather, field position, score and clock. "
-                     "Trailing teams hurry and take more risk late; leading teams run the clock."),
+                     "Trailing teams hurry and take more risk late, and leading teams run the clock."),
                     ("Red-zone trips", "end in a touchdown, field goal try or turnover by the teams' red-zone rates. Field goals are made or missed by distance, wind and cold. Drive length and the "
                      "next drive's start come from real drives, scaled by each offense's pace."),
-                    ("Overtime", "follows that season's rules. In the regular season from 2025 on: 10 minutes, both teams get the ball even after a touchdown, and the game can end tied. In the "
+                    ("Overtime", "follows that season's rules. In the regular season from 2025 on, it lasts 10 minutes, both teams get the ball even after a touchdown, and the game can end tied. In the "
                      "playoffs, periods repeat until someone wins."),
-                    ("Reweighting:", "the simulated margins are shifted so their average equals the regression's, while every margin stays a whole number. A bell curve can't do that."),
+                    ("Reweighting", "shifts the simulated margins so their average equals the regression's, and every margin stays a whole number. A bell curve can't do that."),
                     ("The backtest", f"covers {sim['games']:,} games from {sim['seasons'][0]} to {sim['seasons'][1]}, out of sample. Lower log loss is better. The blend ({m['w_logit']:.0%} logistic, "
                      f"{1 - m['w_logit']:.0%} simulation this season) is the mix that did best in the seasons before."), title="How a game is simulated"),
                 class_="card about")
         return ui.TagList(
-            look.about_top(MODEL, "Predicts the final margin of every NFL game and each team's chance to win, using only what's known before kickoff.", [
-                ("The name", "Logistic And Monte-carlo Adjusted Ratings: opponent-adjusted team ratings, turned into win chances by a logistic regression and a simulation that plays each game thousands of times."),
+            look.about_top(MODEL, f"{MODEL} predicts the final margin of every NFL game and each team's chance to win, using only what's known before kickoff.", [
+                ("The name", "Logistic And Monte-carlo Adjusted Ratings. A logistic regression and a simulation turn opponent-adjusted team ratings into win chances. The simulation plays each game thousands of times."),
                 ("The margin", f"A ridge regression on games from {first} to {last}, each input the home team's number minus the away team's. It's fit to a blend of each past game's final margin (25%) and "
                  "closing Vegas spread (75%). The line on the game being predicted is never used."),
-                ("Win probability", f"NFL margins are lumpy, so LAMAR blends a logistic regression ({m['w_logit']:.0%} this season) with a drive-by-drive simulation centered on the regression's margin."),
+                ("Win probability", f"NFL games end on some margins, such as 3 and 7, far more than others, so {MODEL} blends a logistic regression ({m['w_logit']:.0%} this season) with a drive-by-drive simulation centered on the regression's margin."),
                 ("Ratings", "Every team is rated on passing and rushing, on offense and defense, in expected points added (EPA) per play. Each rating moves after every game, given the opponent, and "
                  "regresses toward average between seasons. Garbage time counts a quarter.")]),
             ui.div(
@@ -1049,13 +1049,13 @@ def register(input, output, session):
                       fact("Log loss, logistic", f"{cur['logloss_logit']:.3f}" if n else "-", f"Vegas {cur['logloss_vegas']:.3f}" if n else None)),
                 ui.h3("How far off each game was"),
                 look.error_hist(a["pairs"], co["sd"]) if a["pairs"] else ui.div("No games yet.", class_="empty-note"),
-                ui.p(f"Since 2023, on seasons its tuning never saw: standard error {ho.get('rmse_lamar', 0):.1f} points against Vegas's {ho.get('rmse_vegas', 0):.1f}, and {ho.get('picked_pct', 0):.1f}% of "
-                     "winners picked.", class_="muted") if ho else None,
+                ui.p(f"Since 2023, on seasons its tuning never saw, its standard error is {ho.get('rmse_lamar', 0):.1f} points against Vegas's {ho.get('rmse_vegas', 0):.1f}, and it picked {ho.get('picked_pct', 0):.1f}% of "
+                     "winners.", class_="muted") if ho else None,
                 class_="card about"),
             sim_card,
             ui.div(
                 ui.h2("The variables"),
-                ui.p("Biggest effect first: how many points a typical gap between two teams (one standard deviation, SD) is worth. Variables worth under 0.05 points are left out, and so are "
+                ui.p("How many points a typical gap between two teams is worth, biggest first. A typical gap is one standard deviation (SD). Variables worth under 0.05 points are left out, and so are "
                      "injuries below each position's top tier.", class_="muted"),
                 ui.tags.table(ui.tags.thead(ui.tags.tr(ui.tags.th("Variable"), ui.tags.th("Points per 1 SD"), ui.tags.th("Coefficient", title="Points per unit"))),
                               ui.tags.tbody(*[var_row(*it) for it in top_items],

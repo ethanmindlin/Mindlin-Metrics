@@ -344,7 +344,7 @@ def register(input, output, p, hist, league, cfg):
     @output(id=f"{p}_units")
     @render.ui
     def _units():
-        how = ("Standard deviations (SD) from the average of that season and the ones beside it, so eras can be compared." if unit() == "z" else "The numbers as they were.")
+        how = ("These are standard deviations (SD) from the average of that season and the ones beside it, so you can compare eras." if unit() == "z" else "These are the numbers as they were.")
         return ui.div(segs("unit", UNITS, unit(), "Numbers:"), ui.p(how, class_="muted", style="margin:8px 0 0"), style="margin-top:16px")
 
     @output(id=f"{p}_body")
@@ -433,7 +433,7 @@ def register(input, output, p, hist, league, cfg):
         return ui.TagList(
             ui.div(ui.h2("Who wins on a neutral court?", style="margin-bottom:12px"),
                    ui.div(tile(a, za, prob, ca, "a"), tile(b, zb, 1 - prob, cb, "b"), class_="cmp-odds"),
-                   ui.p("One game, with each team as far above average as it was in its own era.", class_="muted"), class_="card") if not pair() else None,
+                   ui.p("They play one game, and each team is as far above average as it was in its own era.", class_="muted"), class_="card") if not pair() else None,
             ui.div(ui.div(ui.h2("Players"), class_="card-head"), roster_table(a, b),
                    look.notes("The five with the most minutes are matched from smallest to biggest, then the bench by minutes.", ("Impact", "is points a game a player adds, from RAPM and minutes."),
                               ("> and <", "compare Impact against each player's era, so the smaller number can win.")), class_="card"),
@@ -441,7 +441,7 @@ def register(input, output, p, hist, league, cfg):
                    ui.h3("Offense", class_="cmp-h3"), *off, ui.h3("Defense", class_="cmp-h3"), *de,
                    ui.p("On the charts, farther out is better. The dashed ring is average and the edge is 3 SD better, " + ("against its era." if u == "z" else f"against every team since {cfg['since']}."), class_="muted"), class_="card"),
             ui.div(ui.div(ui.h2("Style"), class_="card-head"), style_table(style, heads, u),
-                   ui.p("Green: they played alike. Red: they didn't.", class_="muted"), class_="card"))
+                   ui.p("Green means they played alike, and red means they didn't.", class_="muted"), class_="card"))
 
     # ---- players
     def player_body():
@@ -489,7 +489,7 @@ def register(input, output, p, hist, league, cfg):
             ui.div(ui.div(ui.h2("Box score"), class_="card-head"), versus(rows(BOX), heads, u, "Per game."), class_="card"),
             ui.div(ui.div(ui.h2("Advanced"), class_="card-head"), versus(rows(ADVANCED), heads, u, "Impact is points a game a player adds, from RAPM and minutes."), class_="card"),
             ui.div(ui.div(ui.h2("Style"), class_="card-head"), style_table(style, heads, u, [skills]),
-                   ui.p("Green: they play alike. Red: they don't. A player's first skill is his best against others at his position, the second his best against everyone.", class_="muted"), class_="card"))
+                   ui.p("Green means they play alike, and red means they don't. A player's first skill is his best against others at his position, and the second is his best against everyone.", class_="muted"), class_="card"))
 
     page.pair = pair
     return page

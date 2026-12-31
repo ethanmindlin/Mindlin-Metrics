@@ -15,34 +15,34 @@ SHARES = [(0.2, "20%"), (0.35, "35%"), (0.5, "50%"), (0.7, "70%")]
 STATS = {
     "games": ("G", "0", "Games played"),
     "snap_share": ("Snap %", "0%", "Share of his team's defensive snaps this season"),
-    "dropbacks": ("DB", "0", "Dropbacks: pass attempts and sacks"),
+    "dropbacks": ("DB", "0", "Dropbacks, which are pass attempts plus sacks"),
     "passing_yards": ("YDS", "0", "Passing yards"), "passing_tds": ("TD", "0", "Passing touchdowns"),
     "passing_interceptions": ("INT", "0", "Interceptions thrown"),
     "epa_db": ("EPA/DB", "+2", "Points added per dropback"),
     "cpoe": ("CPOE", "+1", "Completion % over expected, given each throw's difficulty"),
-    "ttt": ("Time", "2", "Average seconds from snap to throw. Style, not in the score"),
-    "adot_qb": ("Depth", "1", "Average yards in the air per throw. Style, not in the score"),
-    "aggr": ("Tight %", "1", "Share of throws into tight coverage (a defender within a yard). Style, not in the score"),
+    "ttt": ("Time", "2", "Average seconds from snap to throw. This is style, so it isn't in the score"),
+    "adot_qb": ("Depth", "1", "Average yards in the air per throw. This is style, so it isn't in the score"),
+    "aggr": ("Tight %", "1", "Share of throws into tight coverage (a defender within a yard). This is style, so it isn't in the score"),
     "bad_pct": ("Bad throw %", "1%", "Share of throws charted as off target"),
-    "pressure_faced": ("Pressured %", "1%", "Share of dropbacks under pressure. Mostly his line, so not in the score"),
+    "pressure_faced": ("Pressured %", "1%", "Share of dropbacks under pressure. His line decides most of it, so it isn't in the score"),
     "sack_pct": ("Sack %", "1%", "Share of dropbacks ending in a sack"),
     "rush_epa_g": ("Rush EPA/G", "+1", "Points added per game on his designed runs and scrambles"),
     "carries": ("CAR", "0", "Carries"), "rushing_yards": ("YDS", "0", "Rushing yards"), "rushing_tds": ("TD", "0", "Rushing touchdowns"),
-    "ryoe_att": ("RYOE/att", "+2", "Rushing yards over expected per carry: against what an average back gains with the same blocking and defenders"),
+    "ryoe_att": ("RYOE/att", "+2", "Rushing yards per carry above what an average back gains with the same blocking and defenders"),
     "ryoe": ("RYOE", "+0", "Total rushing yards over expected"),
     "epa_car": ("EPA/car", "+2", "Points added per carry"),
-    "ybc": ("Before contact", "1", "Yards before contact per carry. Mostly blocking, so not in the score"),
+    "ybc": ("Before contact", "1", "Yards before contact per carry. Blocking decides most of it, so it isn't in the score"),
     "yac_con": ("After contact", "1", "Yards after contact per carry"),
     "broken": ("Broken tkl %", "1%", "Broken tackles per carry or catch"),
-    "box8": ("8+ box %", "1", "Share of carries against eight or more defenders in the box. Not in the score"),
+    "box8": ("8+ box %", "1", "Share of carries against eight or more defenders in the box. It isn't in the score"),
     "receiving_yards": ("REC YDS", "0", "Receiving yards"),
     "yds_snap": ("Yds/pass snap", "2", "Receiving yards per pass play he was on the field for (estimated)"),
     "epa_tgt": ("EPA/tgt", "+2", "Points added per target"),
     "targets": ("TGT", "0", "Targets"), "receptions": ("REC", "0", "Catches"), "receiving_tds": ("TD", "0", "Receiving touchdowns"),
     "sep": ("Separation", "1", "Average yards to the nearest defender when the ball arrives"),
-    "cushion": ("Cushion", "1", "Average yards the defender lines up off him. Not in the score"),
+    "cushion": ("Cushion", "1", "Average yards the defender lines up off him. It isn't in the score"),
     "yac_oe": ("YAC over exp.", "+1", "Yards after the catch per catch, above what's expected given the defenders"),
-    "adot": ("Depth", "1", "Average yards in the air per target. Style, not in the score"),
+    "adot": ("Depth", "1", "Average yards in the air per target. This is style, so it isn't in the score"),
     "tgt_share": ("Target %", "1%", "Share of his team's targets in the games he played"),
     "air_share": ("Air yards %", "1%", "Share of his team's air yards in the games he played"),
     "drop_pct": ("Drop %", "1%", "Drops per target"),
@@ -53,7 +53,7 @@ STATS = {
     "tackles": ("TKL", "0", "Tackles, solo and assisted"), "tkl_pct": ("Tackle %", "1%", "Tackles per snap"),
     "miss_pct": ("Missed tkl %", "1%", "Missed tackles per attempt"),
     "cov_tgt": ("TGT", "0", "Throws at him in coverage"),
-    "yds_cov": ("Yds/pass snap", "2", "Yards allowed per pass play he was on the field for (estimated): lower is better"),
+    "yds_cov": ("Yds/pass snap", "2", "Yards allowed per pass play he was on the field for (estimated). Lower is better"),
     "yds_tgt": ("Yds/tgt", "1", "Yards allowed per throw at him"), "cmp_allowed": ("Cmp %", "1%", "Completion % allowed"),
     "rating_allowed": ("Rating", "0", "Passer rating allowed on throws at him"),
     "def_interceptions": ("INT", "0", "Interceptions"), "def_pass_defended": ("PD", "0", "Passes defended"),
@@ -217,30 +217,30 @@ def register(input, output, folder, tm, badge, headshot):
         label = dict(POSITIONS)[pos]
         pool = "kickers with a try every other game or so" if kicker else f"{label} regulars (35% of snaps)"
         late = ("" if d["charted"] > 0.995 or pos == "K" else
-                f" Pro-Football-Reference has charted {d['charted']:.0%} of this season's games so far; its stats (pressures, contact, "
+                f" Pro-Football-Reference has charted {d['charted']:.0%} of this season's games so far. Its stats (pressures, contact, "
                 "drops, coverage) skip the rest.")
         notes = [
-            ("Score", f"for this position: {IN_SCORE[pos]}. Each stat is measured against the average regular and counts "
+            ("Score", f"for this position comes from {IN_SCORE[pos]}. Each stat is measured against the average regular and counts "
              "less when the sample is small or the stat is mostly luck. 50 is an average regular."),
-            ("Small numbers", f"are percentiles among {pool} that season; higher is always better, and columns without one "
+            ("Small numbers", f"are percentiles among {pool} that season. Higher is always better, and columns without one "
              "describe style or volume."),
         ]
         if not kicker:
-            notes += [("Pass snaps:", "nobody publishes routes, pass rushes or coverage snaps during a season, so these are "
-                       "estimated: his snaps in each game times the share of plays that were passes." + late),
-                      ("What it misses:", {"QB": "The line, receivers and play-calling around him.",
-                                            "RB": "Pass blocking, and how good his line is beyond the expected-yards model.",
-                                            "WR": "Blocking, and the quarterback throwing to him.", "TE": "Blocking, a big part of the job for some, "
+            notes += [("Pass snaps", "are estimates, because nobody publishes routes, pass rushes or coverage snaps during a season. "
+                       "Each is his snaps in a game times the share of plays that were passes." + late),
+                      ("The score misses", {"QB": "the line, receivers and play-calling around him.",
+                                            "RB": "pass blocking, and how good his line is beyond the expected-yards model.",
+                                            "WR": "blocking, and the quarterback throwing to him.", "TE": "blocking, a big part of the job for some, "
                                             "and the quarterback throwing to him."}.get(
-                          pos, "Assignments: coverage help, double teams and who he lines up against. Coverage stats swing a lot from "
-                               "year to year." if pos in ("LB", "CB", "S") else "Double teams, and run defense beyond tackles for loss."))]
+                          pos, "his assignments, such as coverage help, double teams and who he lines up against. Coverage stats change a lot from "
+                               "year to year." if pos in ("LB", "CB", "S") else "double teams, and run defense beyond tackles for loss."))]
         if pos in ("QB", "RB", "WR", "TE"):
-            notes.append(("Dashes:", "Next Gen Stats only lists players with enough volume; a missing stat counts as average in the score."))
+            notes.append(("A dash", "means Next Gen Stats has no number for him, because it only lists players with enough volume. A missing stat counts as average in the score."))
         count = None
         if ever:
-            count = ui.p(f"{n:,} player-seasons since {min(r['season'] for r in players)}" + (f"; {len(rows):,} match the search" if words else "")
-                         + (f"; showing the first {ROWS}." if len(rows) > ROWS else ".") + (f" * {d['now']} is still going." if d["now"] else ""), class_="muted")
-            notes.insert(0, ("Across seasons:", "the score and percentiles are measured against that season's regulars, so they compare as they are."))
+            count = ui.p(f"{n:,} player-seasons since {min(r['season'] for r in players)}" + (f", {len(rows):,} matching the search" if words else "")
+                         + (f", showing the first {ROWS}." if len(rows) > ROWS else ".") + (f" * {d['now']} is still going." if d["now"] else ""), class_="muted")
+            notes.insert(0, ("Across seasons,", "the score and percentiles are measured against that season's regulars, so you can compare them directly."))
         top = sorted(rows, key=lambda r: -r["score"])[:5]
         return ui.TagList(
             look.leaders([{"face": photo(r), "name": r["name"], "team": tm(r["team"])["name"] + (f", {r['season']}" if ever else ""), "value": f"{r['score']:.0f}", "color": tm(r["team"]).get("color")} for r in top],
