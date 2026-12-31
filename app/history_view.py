@@ -256,7 +256,7 @@ def register(input, output, p, hist, top_team, players, cfg):
     @render.ui
     def _top():
         sel, near, mode, _ = neighbors(5)
-        return look.leaders([{"face": cfg["badge"](t), "name": t["name"], "team": f"{t['season']}, {t.get('rec') or f'{t["w"]}-{t["l"]}'}", "value": f"{d:.2f}", "color": cfg["color"](t), "whole": True} for t, d in near],
+        return look.leaders([{"face": cfg["badge"](t), "name": t["name"], "team": f"{t['season']}, " + (t.get("rec") or f"{t['w']}-{t['l']}"), "value": f"{d:.2f}", "color": cfg["color"](t), "whole": True} for t, d in near],
                             f"{cfg.get('the', 'the ')}{sel['season']} {sel['name']}", "Closest to ")
 
     @output(id=f"{p}_map")
