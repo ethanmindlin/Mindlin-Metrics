@@ -36,7 +36,7 @@ class Settings:
     lam: float = 1500.0        # ridge penalty on a player's distance from his prior, in possessions
     proj_k: float = 1000.0     # possessions of box score that count as much as the projection
     team_k: float = 4.0        # games the preseason team rating counts for
-    decay: float = 1.0         # weight of a game per day of age, team ratings
+    decay: float = .99         # weight of a game per day of age, team ratings during a season (the finished season's rating counts all alike)
     cap: float = 0.0           # points past which a margin counts half (0: off)
     luck: float = 0.5          # share of 3-point luck removed from margins (1: all)
     ft_luck: float = 0.5       # the same for free throws

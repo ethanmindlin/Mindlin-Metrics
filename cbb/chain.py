@@ -2,6 +2,7 @@
 
     run(settings) -> (games: one row per game with each side's ratings, state: the latest season's ratings and players)
 """
+from dataclasses import replace
 from datetime import timedelta
 
 import numpy as np
@@ -193,7 +194,8 @@ def run(st=P.Settings(), last_season=None, box_w=None, keep=()):
                 wh[hurt] = (held * wt[tm])[hurt]
         came += came_y
         # ---- season totals: this year's own evidence, for training and for next year
-        r, sos, ng = P.rate_teams(s, tg, prior, st, lastday)
+        # next year's preseason starts from the whole season: weighing recent games more there made predictions worse
+        r, sos, ng = P.rate_teams(s, tg, prior, st if y == last_season else replace(st, decay=1.0), lastday)
         for A, b, x1, yw, ww in G[max(wi - 1, 0):]:
             cum = (A, b, x1, yw, ww) if cum is None else (cum[0] + A, cum[1] + b, cum[2] + x1, cum[3] + yw, cum[4] + ww)
         cX[:] = 0

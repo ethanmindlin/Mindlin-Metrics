@@ -57,7 +57,7 @@ DOUBT = {"O": "out", "Q": "questionable", "U": "missed the last game, not on the
 ROTATION = .1            # share of a game that puts a player in the who's-out lists
 VARIABLES = {
     "net": ("Net rating", "Points scored minus points allowed per 100 possessions, adjusted for every opponent and for home court. Half the 3-point "
-            "and free-throw luck is taken out. It starts the season at a preseason rating and moves as games are played."),
+            "and free-throw luck is taken out. It starts the season at a preseason rating and moves as games are played. A game counts 1% less for each day since it was played."),
     "roster": ("Roster strength", "Each player's value (RAPM), weighted by the minutes he's expected to play."),
     "home": ("Home court", "1 when a team is at home, 0 at a neutral site."),
     "bias": ("Vegas bias", f"How far the closing lines of a team's earlier games this season were from {MODEL}'s. The line on the game itself is never used."),
@@ -69,11 +69,11 @@ VARIABLES = {
 }
 # change in the backtest's error (points) from each idea, one at a time (cbb/MODEL_PLAN.md)
 TESTS = [("Removing half of the 3-point luck", -.026, "Used"), ("Vegas bias", -.025, "Used"), ("Knowing who is out", -.02, "Used"), ("Expecting absences from games already missed", -.008, "Used"),
-         ("Recruiting grades for new players", -.006, "Used"), ("Over/under expected", -.005, "Used"), ("Removing half of the free-throw luck", -.004, "Used"),
+         ("Recruiting grades for new players", -.006, "Used"), ("Over/under expected", -.005, "Used"), ("Recent games counting more", -.005, "Used"), ("Removing half of the free-throw luck", -.004, "Used"),
          ("A 1-point bonus for winning", -.001, "Too small to use"), ("A 3-point bonus for winning", 0.0, "Left out"),
          ("Counting garbage time in full, not 30%", 0.0, "Left out"), ("Rest days", 0.0, "Left out"), ("Counting mismatches a little less", .001, "Left out"),
          ("Counting mismatches much less", .007, "Left out"), ("Counting margins past 25 half", .008, "Left out"),
-         ("Recent games counting more", .012, "Left out"), ("Counting margins past 15 half", .024, "Left out")]
+         ("Counting margins past 15 half", .024, "Left out")]
 
 
 @lru_cache(maxsize=64)
