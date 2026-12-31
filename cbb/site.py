@@ -29,7 +29,8 @@ def sides(st):
     T, gi = len(s.teams), s.st["gi"]
     k = s.st["garb"] == 0
     t, o = s.st["team"][k], s.st["opp"][k]
-    n, y = s.st["n"][k], s.st["pts"][k]
+    w = P.Settings().decay ** (s.st["day"].max() + 1 - s.st["day"][k])      # recent games count more, as in the net rating
+    n, y = w * s.st["n"][k], w * s.st["pts"][k]
     mean = 100 * y.sum() / max(n.sum(), 1)
     e = 100 * y - n * (mean + P.HCA100 / 2 * s.st["home"][k])
     A, b = np.zeros((2 * T, 2 * T)), np.zeros(2 * T)

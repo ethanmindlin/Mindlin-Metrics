@@ -18,6 +18,7 @@ A linear regression of the home margin, for every game between two Division I me
 
 - **Net rating**: margins per 100 possessions solved for every team at once (opponents and home court), pulled toward a preseason rating worth
   4 games. Half of the 3-point and free-throw luck is removed: makes above what each shooter's own career rate predicts. Garbage time counts 30%.
+  A game counts 1% less for each day since it was played; the season-end rating that next year's preseason starts from counts them all alike.
 - **Roster strength**: player values weighted by expected minutes. A value is a ridge RAPM centered on a prior: last season's value moved along a
   class-year curve (transfers included), or for a new player his recruiting grade (ESPN's 100-point scale, or stars) and program; then his box score.
 - **Preseason rating**: last season's rating, the program's last three, and the projected roster.
@@ -39,10 +40,10 @@ Volatility: log variance on expected tempo, size of the spread and games played.
 
 | Games | SHAQ | Vegas | SHAQ winners | Vegas winners |
 |---|---|---|---|---|
-| All 54,343 | 11.22 | | 73.0% | |
-| 37,076 with a line | 11.21 | 11.17 | 72.7% | 72.9% |
+| All 54,343 | 11.21 | | 73.1% | |
+| 37,076 with a line | 11.20 | 11.17 | 72.7% | 72.9% |
 
-Knowing who sat out lowers these to 11.21 and 11.18.
+Knowing who sat out lowers these to 11.19 and 11.17.
 
 ## Tests
 
@@ -58,7 +59,23 @@ Error on every game from 2014-15 to 2025-26, changing one setting at a time. Fin
 | Margins past 25 / 15 count half | 11.154 / 11.169 |
 | Mismatches count less (scale 40 / 20 points) | 11.147 / 11.152 |
 | Win bonus of 1 / 3 points | 11.145 / 11.145 |
-| Recent games count more (.985 a day) | 11.158 |
+
+Recent games counting more in the net rating (added Dec 2026), every game from 2014-15 to 2025-26, 65,311 games:
+
+| Weight of a game per day of age | Error | Seasons better than none (of 12) |
+|---|---|---|
+| 1 (none) | 11.1285 | |
+| .9925 | 11.1247 | 11 |
+| .99 (used) | 11.1239 | 11 |
+| .985 | 11.1233 | 9 |
+| .98 / .97 | 11.1239 / 11.1270 | 9 / not checked |
+| .97 per game, as in the NBA | 11.1250 | 11 |
+| Fading after 40 days to 60% (T-Rank's) | 11.1269 | 10 |
+| .99, full pipeline | 11.1237 | 10 |
+| .985, also in season-end ratings, full pipeline | 11.1417 | |
+
+These hold rosters and preseason ratings at the undecayed run's, except the last two rows. The last one is why an
+earlier test left decay out: next year's preseason is better off with the whole season.
 
 Injured players' minutes, on 2016-17 to 2025-26 with the absences known:
 
