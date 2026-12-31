@@ -4867,34 +4867,52 @@ game_id,team_id,player_id,player_name,status,reason,report_time
 0022600480,1610612754,1631245.0,Quenton Jackson,Out,Injury/Illness - Left 5th Metatarsal Fracture (Jones Fracture),2026-12-31 10:45
 0022600480,1610612754,204456.0,T.J. McConnell,Questionable,Injury/Illness - Left Hamstring Injury Management,2026-12-31 10:45
 0022600480,1610612754,1641767.0,Ben Sheppard,Out,Injury/Illness - Left Meniscus Surgery,2026-12-31 10:45
-0022600481,1610612743,1642350.0,Trevon Brazile,Out,Injury/Illness - Right Thumb Sprain,2026-12-31 10:45
-0022600481,1610612743,1629060.0,Rui Hachimura,Out,Injury/Illness - Illness,2026-12-31 10:45
-0022600481,1610612743,1627884.0,Derrick Jones Jr.,Out,Injury/Illness - Right Adductor Strain,2026-12-31 10:45
-0022600481,1610612743,1642461.0,Spencer Jones,Out,Injury/Illness - Left Thumb Sprain,2026-12-31 10:45
-0022600481,1610612750,1642866.0,Joan Beringer,Out,Injury/Illness - Left Knee Sprain,2026-12-31 10:45
-0022600481,1610612750,1641740.0,Jaylen Clark,Out,Injury/Illness - Right Hamstring Strain,2026-12-31 10:45
-0022600481,1610612750,1630162.0,Anthony Edwards,Out,Injury/Illness - Right Knee Arthroscopy,2026-12-31 10:45
-0022600481,1610612750,1630538.0,Bones Hyland,Out,Injury/Illness - Right Ankle Sprain,2026-12-31 10:45
-0022600481,1610612750,1630228.0,Jonathan Kuminga,Out,Injury/Illness - Right Shoulder Sprain,2026-12-31 10:45
-0022600481,1610612750,1630545.0,Terrence Shannon Jr,Out,Injury/Illness - Left Wrist Contusion,2026-12-31 10:45
-0022600482,1610612751,1643052.0,Chaney Johnson,Out,G League - Two-Way,2026-12-31 10:45
-0022600482,1610612751,1642962.0,Drake Powell,Out,G League - On Assignment,2026-12-31 10:45
-0022600482,1610612751,1642879.0,Ben Saraf,Out,G League - On Assignment,2026-12-31 10:45
-0022600482,1610612751,1642849.0,Nolan Traore,Out,Injury/Illness - Right Hamstring Strain,2026-12-31 10:45
-0022600482,1610612758,1641778.0,Leaky Black,Out,Injury/Illness - Left Plantar Fasciitis,2026-12-31 10:45
-0022600482,1610612758,1629631.0,De'Andre Hunter,Questionable,Injury/Illness - Right Hip Soreness / Tightness,2026-12-31 10:45
-0022600482,1610612758,1642367.0,Jonathan Mogbo,Out,G League - Two-Way,2026-12-31 10:45
-0022600482,1610612758,1631099.0,Keegan Murray,Questionable,Injury/Illness - Left Ankle Injury Management,2026-12-31 10:45
-0022600482,1610612758,1642951.0,Sean Pedulla,Out,G League - Two-Way,2026-12-31 10:45
-0022600482,1610612758,1627732.0,Ben Simmons,Out,Injury/Illness - Right Achilles Tendon Repair / Surgery,2026-12-31 10:45
-0022600482,1610612758,1629216.0,Gabe Vincent,Out,Injury/Illness - Right MCL Sprain,2026-12-31 10:45
-0022600483,1610612747,1643418.0,Cameron Carr,Probable,Injury/Illness - Right Hip Contusion,2026-12-31 10:45
-0022600483,1610612747,1629656.0,Quentin Grimes,Available,Injury/Illness - Right Finger Splint,2026-12-31 10:45
-0022600483,1610612747,1642876.0,Adou Thiero,Available,Injury/Illness - Face Mask,2026-12-31 10:45
-0022600484,1610612748,1643621.0,Tre Donaldson,Out,G League - Two-Way,2026-12-31 10:45
-0022600484,1610612748,1642884.0,Vladislav Goldin,Out,G League - Two-Way,2026-12-31 10:45
-0022600484,1610612760,1631096.0,Chet Holmgren,Out,Injury/Illness - Right Knee/ Injury Recovery,2026-12-31 10:45
-0022600484,1610612760,1642349.0,Ajay Mitchell,Out,Injury/Illness - Left Knee/ Torn ACL- MCL,2026-12-31 10:45
-0022600484,1610612760,1642850.0,Thomas Sorber,Out,Injury/Illness - Right Knee Surgery,2026-12-31 10:45
-0022600484,1610612760,1641717.0,Cason Wallace,Out,Injury/Illness - Left Shoulder Surgery,2026-12-31 10:45
-0022600484,1610612760,1631114.0,Jalen Williams,Out,Injury/Illness - Left Ankle Surgery,2026-12-31 10:45
+0022600481,1610612743,1642350.0,Trevon Brazile,Out,Injury/Illness - Right Thumb Sprain,2026-12-31 15:30
+0022600481,1610612743,1629060.0,Rui Hachimura,Out,Injury/Illness - Illness,2026-12-31 15:30
+0022600481,1610612743,1627884.0,Derrick Jones Jr.,Out,Injury/Illness - Right Adductor Strain,2026-12-31 15:30
+0022600481,1610612743,1642461.0,Spencer Jones,Out,Injury/Illness - Left Thumb Sprain,2026-12-31 15:30
+0022600481,1610612750,1642866.0,Joan Beringer,Out,Injury/Illness - Left Knee Sprain,2026-12-31 15:30
+0022600481,1610612750,1641740.0,Jaylen Clark,Out,Injury/Illness - Right Hamstring Strain,2026-12-31 15:30
+0022600481,1610612750,1630162.0,Anthony Edwards,Out,Injury/Illness - Right Knee Arthroscopy,2026-12-31 15:30
+0022600481,1610612750,1630538.0,Bones Hyland,Out,Injury/Illness - Right Ankle Sprain,2026-12-31 15:30
+0022600481,1610612750,1630228.0,Jonathan Kuminga,Out,Injury/Illness - Right Shoulder Sprain,2026-12-31 15:30
+0022600481,1610612750,1630545.0,Terrence Shannon Jr,Out,Injury/Illness - Left Wrist Contusion,2026-12-31 15:30
+0022600482,1610612751,1643052.0,Chaney Johnson,Out,G League - Two-Way,2026-12-31 15:30
+0022600482,1610612751,1642962.0,Drake Powell,Out,G League - On Assignment,2026-12-31 15:30
+0022600482,1610612751,1642879.0,Ben Saraf,Out,G League - On Assignment,2026-12-31 15:30
+0022600482,1610612751,1642849.0,Nolan Traore,Out,Injury/Illness - Right Hamstring Strain,2026-12-31 15:30
+0022600482,1610612758,1641778.0,Leaky Black,Out,Injury/Illness - Left Plantar Fasciitis,2026-12-31 15:30
+0022600482,1610612758,1629631.0,De'Andre Hunter,Out,Injury/Illness - Right Hip Soreness / Tightness,2026-12-31 15:30
+0022600482,1610612758,1642367.0,Jonathan Mogbo,Available,G League - Two-Way,2026-12-31 15:30
+0022600482,1610612758,1631099.0,Keegan Murray,Available,Injury/Illness - Left Ankle Injury Management,2026-12-31 15:30
+0022600482,1610612758,1642951.0,Sean Pedulla,Available,G League - Two-Way,2026-12-31 15:30
+0022600482,1610612758,1627732.0,Ben Simmons,Out,Injury/Illness - Right Achilles Tendon Repair / Surgery,2026-12-31 15:30
+0022600482,1610612758,1629216.0,Gabe Vincent,Out,Injury/Illness - Right MCL Sprain,2026-12-31 15:30
+0022600483,1610612747,1643418.0,Cameron Carr,Available,Injury/Illness - Right Hip Contusion,2026-12-31 15:30
+0022600483,1610612747,1629656.0,Quentin Grimes,Available,Injury/Illness - Right Finger Splint,2026-12-31 15:30
+0022600483,1610612747,1631117.0,Walker Kessler,Questionable,Injury/Illness - Illness,2026-12-31 15:30
+0022600483,1610612747,1642876.0,Adou Thiero,Available,Injury/Illness - Face Mask,2026-12-31 15:30
+0022600483,1610612740,1630180.0,Saddiq Bey,Questionable,Injury/Illness - Illness,2026-12-31 15:30
+0022600483,1610612740,1643738.0,Malik Dia,Out,G League - Two-Way,2026-12-31 15:30
+0022600483,1610612740,1642358.0,AJ Johnson,Out,G League - On Assignment,2026-12-31 15:30
+0022600483,1610612740,1630529.0,Herbert Jones,Questionable,Injury/Illness - Right Ankle Soreness,2026-12-31 15:30
+0022600483,1610612740,1643555.0,Jaron Pierre Jr.,Probable,G League - Two-Way,2026-12-31 15:30
+0022600483,1610612740,1629008.0,Michael Porter Jr.,Questionable,Injury/Illness - Illness,2026-12-31 15:30
+0022600483,1610612740,1642882.0,Julian Reese,Out,G League - Two-Way,2026-12-31 15:30
+0022600483,1610612740,1629627.0,Zion Williamson,Out,Injury/Illness - Lower Back Pain,2026-12-31 15:30
+0022600484,1610612748,1643621.0,Tre Donaldson,Out,G League - Two-Way,2026-12-31 15:30
+0022600484,1610612748,1642884.0,Vladislav Goldin,Out,G League - Two-Way,2026-12-31 15:30
+0022600484,1610612748,203501.0,Tim Hardaway Jr.,Questionable,Injury/Illness - Head illness,2026-12-31 15:30
+0022600484,1610612760,1631096.0,Chet Holmgren,Out,Injury/Illness - Right Knee/ Injury Recovery,2026-12-31 15:30
+0022600484,1610612760,1642349.0,Ajay Mitchell,Out,Injury/Illness - Left Knee/ Torn ACL- MCL,2026-12-31 15:30
+0022600484,1610612760,1642850.0,Thomas Sorber,Out,Injury/Illness - Right Knee Surgery,2026-12-31 15:30
+0022600484,1610612760,1641717.0,Cason Wallace,Out,Injury/Illness - Left Shoulder Surgery,2026-12-31 15:30
+0022600484,1610612760,1631114.0,Jalen Williams,Out,Injury/Illness - Left Ankle Surgery,2026-12-31 15:30
+0022600485,1610612752,1628384.0,OG Anunoby,Out,Injury/Illness - Left Toe Sprain,2026-12-31 15:30
+0022600485,1610612752,1628973.0,Jalen Brunson,Questionable,Injury/Illness - Right Cervical Compression,2026-12-31 15:30
+0022600485,1610612752,1642885.0,Mohamed Diawara,Out,Injury/Illness - Left Calf Strain,2026-12-31 15:30
+0022600485,1610612752,1630540.0,Miles McBride,Out,Injury/Illness - Left Athletic Pubalgia,2026-12-31 15:30
+0022600485,1610612752,1629013.0,Landry Shamet,Out,Injury/Illness - Right Calf Injury Recovery,2026-12-31 15:30
+0022600485,1610612756,1628415.0,Dillon Brooks,Out,Injury/Illness - Left Knee Tendon Strain,2026-12-31 15:30
+0022600485,1610612756,1643520.0,Koa Peat,Out,Injury/Illness - Left Ankle Boney Edema,2026-12-31 15:30
+0022600485,1610612756,1631109.0,Mark Williams,Out,Injury/Illness - Left Shoulder Surgery,2026-12-31 15:30

@@ -1,6 +1,6 @@
 {
  "season": "2026-27",
- "games": 496,
+ "games": 497,
  "window": {
   "secs": 300,
   "pts": 5
@@ -99,17 +99,17 @@
    "minutes": 62.3,
    "poss": 127.2,
    "ortg_clutch": 126.6,
-   "ortg_other": 114.3,
-   "ortg_change": 12.3,
+   "ortg_other": 114.5,
+   "ortg_change": 12.1,
    "drtg_clutch": 104.5,
-   "drtg_other": 105.2,
-   "drtg_change": -0.6,
+   "drtg_other": 105.1,
+   "drtg_change": -0.5,
    "net_clutch": 22.0,
-   "net_other": 9.1,
-   "net_change": 13.0,
+   "net_other": 9.5,
+   "net_change": 12.6,
    "ts_clutch": 0.6231,
-   "ts_other": 0.5752,
-   "ts_change": 0.0478
+   "ts_other": 0.5765,
+   "ts_change": 0.0465
   },
   {
    "id": 1610612737,
@@ -519,17 +519,17 @@
    "minutes": 55.4,
    "poss": 109.2,
    "ortg_clutch": 96.1,
-   "ortg_other": 109.0,
-   "ortg_change": -12.9,
+   "ortg_other": 108.7,
+   "ortg_change": -12.6,
    "drtg_clutch": 114.1,
-   "drtg_other": 112.5,
-   "drtg_change": 1.7,
+   "drtg_other": 112.8,
+   "drtg_change": 1.3,
    "net_clutch": -18.0,
-   "net_other": -3.5,
-   "net_change": -14.5,
+   "net_other": -4.1,
+   "net_change": -13.9,
    "ts_clutch": 0.4989,
-   "ts_other": 0.5609,
-   "ts_change": -0.0621
+   "ts_other": 0.5604,
+   "ts_change": -0.0615
   },
   {
    "id": 1610612749,
