@@ -4,6 +4,7 @@ from functools import lru_cache
 
 from shiny import reactive, render, ui
 
+import look
 from team_seasons import ALL, ENOUGH
 
 ROWS = 200           # most players shown in All Time
@@ -92,12 +93,9 @@ def text(v, fmt):
     return f"{v:+,.{fmt[1]}f}" if fmt[0] == "+" else f"{v:,.{fmt}f}"
 
 
-def shade(p):
-    """Blue above the position's middle, orange below, stronger toward the ends."""
-    if p is None or 40 <= p <= 60:
-        return None
-    a = (abs(p - 50) - 10) / 40 * 0.32
-    return f"background:rgba({'37,125,224' if p > 50 else '244,114,48'},{a:.2f})"
+def tint(p):
+    """The cell color for a percentile among regulars at the position."""
+    return look.tint(None if p is None else p / 100)
 
 
 def nth(p):
@@ -156,30 +154,24 @@ def register(input, output, folder, tm, badge, headshot):
         cur, desc = order()
         order.set((k, not desc) if k == cur else (k, k != "name" and k not in LOW_FIRST))
 
-    def segs(name, items, on, label):
-        return ui.div(ui.span(label, class_="muted"), *[
-            ui.tags.a(text_, class_="seg" + (" active" if k == on else ""),
-                      onclick=f"Shiny.setInputValue('{name}', '{k}', {{priority: 'event'}})") for k, text_ in items], class_="segs")
-
     def page():
         have = seasons()
         with reactive.isolate():
             chosen = input.nfl_pl_season() if "nfl_pl_season" in input else None
         return ui.TagList(
-            ui.div(ui.div(ui.h1("Player Rankings"),
-                          ui.div(ui.input_text("nfl_pl_find", "Find a player or team", placeholder="Name"),
-                                 ui.input_select("nfl_pl_season", "Season", {have[0]: have[0], ALL: "All time", **{s: s for s in have[1:]}},
+            look.page_top("Player Rankings"),
+            ui.div(ui.div(ui.input_text("nfl_pl_find", "Find a player or team", placeholder="Name"),
+                          ui.input_select("nfl_pl_season", "Season", {have[0]: have[0], ALL: "All time", **{s: s for s in have[1:]}},
                                                  selected=chosen if chosen in have or chosen == ALL else have[0]), class_="rapm-pick"),
-                          class_="card-head aw-head"),
-                   ui.output_ui("nfl_pl_picks"), class_="card aw-intro"),
+                   ui.div(ui.output_ui("nfl_pl_picks"), style="margin-top:14px"), class_="card"),
             ui.output_ui("nfl_pl_body"))
 
     @output(id="nfl_pl_picks")
     @render.ui
     def _picks():
         pos = position()
-        return ui.TagList(segs("nfl_pl_pos", POSITIONS, pos, "Position:"),
-                          segs("nfl_pl_min", SHARES, least(), "Played at least:") if pos != "K" else None)
+        return ui.TagList(look.segs("nfl_pl_pos", POSITIONS, pos, "Position:"),
+                          look.segs("nfl_pl_min", SHARES, least(), "Played at least:") if pos != "K" else None)
 
     @output(id="nfl_pl_body")
     @render.ui
@@ -204,61 +196,57 @@ def register(input, output, folder, tm, badge, headshot):
             place.setdefault(v, i)
 
         def th(k, label, tip, cls="num"):
-            arrow = (" \u25BC" if desc else " \u25B2") if k == col else ""
-            return ui.tags.th(label + arrow, class_=f"sortable {cls}" + (" sorted" if k == col else ""), title=tip,
-                              onclick=f"Shiny.setInputValue('nfl_pl_sort', '{k}', {{priority: 'event'}})")
+            return look.sort_th("nfl_pl_sort", k, label, (col, desc), tip, cls)
 
         def cell(k, pair):
             v, p = pair
-            return ui.tags.td(text(v, STATS[k][1]), ui.div(nth(p), class_="zsub") if p is not None and v is not None else None,
-                              class_="num", style=shade(p) if v is not None else None)
+            return ui.tags.td(text(v, STATS[k][1]), ui.div(nth(p), class_="zsub") if p is not None and v is not None else None, class_="num" + (tint(p) if v is not None else ""))
+
+        def photo(r):
+            return ui.tags.img(src=headshot + r["pic"], class_="headshot", alt="", loading="lazy", onerror="this.style.visibility='hidden'") if r["pic"] else ui.div(class_="headshot")
         body = []
         for r in rows[:ROWS] if ever else rows:
-            pic = ui.tags.img(src=headshot + r["pic"], class_="headshot", alt="", loading="lazy",
-                              onerror="this.style.visibility='hidden'") if r["pic"] else ui.div(class_="headshot")
-            who = ui.div(pic, ui.div(ui.div(r["name"], class_="pname"),
+            who = ui.div(photo(r), ui.div(ui.div(r["name"], class_="pname"),
                                      ui.div(badge(tm(r["team"]), "xs"), r["team"], ui.span(f"\u00B7 {r['season']}", class_="m-only") if ever else None, class_="aw-team muted")), class_="aw-player")
             body.append(ui.tags.tr(ui.tags.td(str(place.get(value(r), "-")), class_="rank"), ui.tags.td(who),
                                    ui.tags.td(f"{r['season']}" + ("*" if r["season"] == d["now"] else ""), class_="num") if ever else None,
-                                   ui.tags.td(f"{r['score']:.0f}", class_="num strong", style=shade(r["score"])),
+                                   look.bar_td(f"{r['score']:.0f}", r["score"], 0, 100, look.solid(tm(r["team"]).get("color"))),
                                    *[cell(k, r["s"][k]) for k in cols]))
         head = ui.tags.tr(ui.tags.th("#", class_="rank"), th("name", "Player", "Sort by name", ""), th("season", "Season", "Sort by season") if ever else None,
-                          th("score", "Score", "Overall score, 0 to 100"), *[th(k, *STATS[k][::2]) for k in cols])
+                          th("score", "Score", "Overall score, 0 to 100", "num bar-cell"), *[th(k, *STATS[k][::2]) for k in cols])
         label = dict(POSITIONS)[pos]
         pool = "kickers with a try every other game or so" if kicker else f"{label} regulars (35% of snaps)"
         late = ("" if d["charted"] > 0.995 or pos == "K" else
                 f" Pro-Football-Reference has charted {d['charted']:.0%} of this season's games so far; its stats (pressures, contact, "
                 "drops, coverage) skip the rest.")
         notes = [
-            ("Score. ", f"For this position: {IN_SCORE[pos]}. Each stat is measured against the average regular and counts "
+            ("Score", f"for this position: {IN_SCORE[pos]}. Each stat is measured against the average regular and counts "
              "less when the sample is small or the stat is mostly luck. 50 is an average regular."),
-            ("Small numbers. ", f"Percentile among {pool} that season; higher is always better, and columns without one "
+            ("Small numbers", f"are percentiles among {pool} that season; higher is always better, and columns without one "
              "describe style or volume."),
         ]
         if not kicker:
-            notes += [("Pass snaps. ", "Nobody publishes routes, pass rushes or coverage snaps during a season, so these are "
+            notes += [("Pass snaps:", "nobody publishes routes, pass rushes or coverage snaps during a season, so these are "
                        "estimated: his snaps in each game times the share of plays that were passes." + late),
-                      ("What it misses. ", {"QB": "The line, receivers and play-calling around him.",
+                      ("What it misses:", {"QB": "The line, receivers and play-calling around him.",
                                             "RB": "Pass blocking, and how good his line is beyond the expected-yards model.",
                                             "WR": "Blocking, and the quarterback throwing to him.", "TE": "Blocking, a big part of the job for some, "
                                             "and the quarterback throwing to him."}.get(
                           pos, "Assignments: coverage help, double teams and who he lines up against. Coverage stats swing a lot from "
                                "year to year." if pos in ("LB", "CB", "S") else "Double teams, and run defense beyond tackles for loss."))]
         if pos in ("QB", "RB", "WR", "TE"):
-            notes.append(("Dashes. ", "Next Gen Stats only lists players with enough volume; a missing stat counts as average in the score."))
+            notes.append(("Dashes:", "Next Gen Stats only lists players with enough volume; a missing stat counts as average in the score."))
         count = None
         if ever:
-            count = ui.div(
-                ui.p("The score is already measured against the average regular at the position that season, so it compares across years as it is. The percentiles under the stats are that season's too.",
-                     class_="muted"),
-                ui.p(f"{n:,} player-seasons since {min(r['season'] for r in players)}" + (f"; {len(rows):,} match the search" if words else "")
-                     + (f"; showing the first {ROWS}." if len(rows) > ROWS else ".") + (f" * {d['now']} is still going." if d["now"] else ""), class_="muted small"), class_="card-head col")
+            count = ui.p(f"{n:,} player-seasons since {min(r['season'] for r in players)}" + (f"; {len(rows):,} match the search" if words else "")
+                         + (f"; showing the first {ROWS}." if len(rows) > ROWS else ".") + (f" * {d['now']} is still going." if d["now"] else ""), class_="muted")
+            notes.insert(0, ("Across seasons:", "the score and percentiles are measured against that season's regulars, so they compare as they are."))
+        top = sorted(rows, key=lambda r: -r["score"])[:5]
         return ui.TagList(
-            ui.div(count, ui.div(ui.tags.table(ui.tags.thead(head), ui.tags.tbody(*body), class_="aw-table pl-table",
-                                        data_m="Score|" + PHONE[pos]), class_="aw-scroll"), class_="card"),
-            ui.div(ui.div(ui.h2("How it works"), class_="card-head col"),
-                   *[ui.p(ui.span(a, class_="strong"), b) for a, b in notes],
-                   ui.tags.details(ui.tags.summary("What each stat means"),
-                                   *[ui.p(ui.span(f"{STATS[k][0]}. ", class_="strong"), STATS[k][2] + ".") for k in cols]),
-                   class_="card about"))
+            look.leaders([{"face": photo(r), "name": r["name"], "team": tm(r["team"])["name"] + (f", {r['season']}" if ever else ""), "value": f"{r['score']:.0f}", "color": tm(r["team"]).get("color")} for r in top],
+                         f"{label[:-1] if label.endswith('s') else label} score"),
+            ui.div(ui.div(count or ui.span(f"{len(rows)} players", class_="muted"), look.SCALE, class_="table-key"),
+                   ui.div(ui.tags.table(ui.tags.thead(head), ui.tags.tbody(*body), class_="aw-table pl-table", data_m="Score|" + PHONE[pos]), class_="aw-scroll"),
+                   look.notes(*notes), look.notes(*[(f"{STATS[k][0]}:", STATS[k][2] + ".") for k in cols], title="What each stat means"),
+                   class_="card"))
     return page

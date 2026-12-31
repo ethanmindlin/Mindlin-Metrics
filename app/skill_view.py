@@ -3,6 +3,7 @@ behind the primary skills. player_comp.py has the math."""
 import numpy as np
 from shiny import reactive, ui
 
+import look
 import player_comp as C
 
 ROWS = 400               # most players shown at once: all of an NBA season's
@@ -35,7 +36,7 @@ def show(v, fmt):
 def register(input, p, league, cfg):
     """Returns page(season, keep, extra): the ranking for a season (None: All time). keep(L, i): the players to show, of those ranked;
     rank(L): which players are ranked (a mask); extra: more filters for the top of the card.
-    cfg: player(L, i) and team(L, i) cells, who (who is included), enough (games before the season in progress joins All time)."""
+    cfg: player(L, i) and team(L, i) cells, face(L, i) and color(L, i) for the top five, who (who is included), enough (games before the season in progress joins All time)."""
     pick, spot, order = reactive.value("play"), reactive.value("all"), reactive.value(("score", True))
 
     @reactive.effect
@@ -55,10 +56,6 @@ def register(input, p, league, cfg):
     def _sort():
         k, (now, desc) = input[f"{p}_sort"](), order()
         order.set((k, not desc) if k == now else (k, k != "name"))
-
-    def segs(name, choices, now, label):
-        return ui.div(ui.span(label, class_="muted"), *[ui.tags.a(text, class_="seg" + (" active" if v == now else ""),
-                      onclick=f"Shiny.setInputValue('{p}_{name}', '{v}', {{priority: 'event'}})") for v, text in choices], class_="segs")
 
     def page(season, rank=None, keep=None, extra=None):
         L = league()
@@ -99,9 +96,10 @@ def register(input, p, league, cfg):
         found = [int(x) for x in i if keep(L, x)] if keep else i.tolist()
 
         def th(k, label, tip="Sort", cls=""):
-            arrow = (" \u25BC" if desc else " \u25B2") if k == by else ""
-            return ui.tags.th(label + arrow, class_="sortable" + (" sorted" if k == by else "") + cls.replace(" strong", ""), title=tip,
-                              onclick=f"Shiny.setInputValue('{p}_sort', '{k}', {{priority: 'event'}})")
+            return look.sort_th(f"{p}_sort", k, label, (by, desc), tip, cls.replace(" strong", "") + (" bar-cell" if k == "score" else ""))
+        ranked = np.flatnonzero(ok)
+        ends = look.reach([float(v) for v in score[ranked]])
+        heat = {k: look.Heat([float(v) for v in c[k][ranked]], look.GOOD.get(k, 1)) for k, *_ in PARTS[key]}
 
         def cell(x, k, fmt):
             if k == "score":
@@ -109,17 +107,25 @@ def register(input, p, league, cfg):
             return f"{min(int(100 * value[k][x]), 99)}%" if k in ("all", "mine") else show(c[k][x], fmt)
         rows = [ui.tags.tr(ui.tags.td(str(place[x]), class_="rank"), ui.tags.td(cfg["player"](L, x, ever), class_="strong"), ui.tags.td(cfg["team"](L, x)),
                            ui.tags.td(c["season"][x] + ("*" if c["season"][x] == L.current else ""), class_="num season") if ever else None,
-                           ui.tags.td(C.POSITIONS[L.pos[x]]), *[ui.tags.td(cell(x, k, fmt), class_="num" + cls) for k, _, fmt, _, cls in cols]) for x in found[:ROWS]]
-        head = ui.tags.thead(ui.tags.tr(ui.tags.th("#"), th("name", "Player"), ui.tags.th("Team"), ui.tags.th("Season") if ever else None,
-                                        ui.tags.th("Pos.", title="Estimated from his listed position, height, assists, rebounds and blocks"), *[th(k, label, tip, cls) for k, label, _, tip, cls in cols]))
+                           ui.tags.td(C.POSITIONS[L.pos[x]], class_="txt"), *[look.bar_td(cell(x, k, fmt), float(score[x]), *ends, look.solid(cfg["color"](L, x)), "num" + cls) if k == "score" else
+                                                             ui.tags.td(cell(x, k, fmt), class_="num" + cls + (look.tint(float(value[k][x])) if k in ("all", "mine") else heat[k](float(c[k][x]))))
+                                                             for k, _, fmt, _, cls in cols]) for x in found[:ROWS]]
+        head = ui.tags.thead(ui.tags.tr(ui.tags.th("#"), th("name", "Player"), ui.tags.th("Team", class_="txt"), ui.tags.th("Season") if ever else None,
+                                        ui.tags.th("Pos.", class_="txt", title="Estimated from his listed position, height, assists, rebounds and blocks"), *[th(k, label, tip, cls) for k, label, _, tip, cls in cols]))
         what = {k: w for k, _, w in C.SKILLS}[key].split(" (")[0]
-        return ui.div(
-            ui.div(segs("pick", VIEWS, view, "Skill:"), None if big else segs("pos", [("all", "All"), *[(x, x) for x in C.POSITIONS]], spot(), "Position:"), extra,
-                   ui.p(f"{dict(VIEWS)[view]}: {what}, half each" + (", among centers" if big else "") + ". Each season is measured against the players of three (the one before, his own and the one after). "
-                        "The scores are the ones that pick everyone's primary skills.", class_="muted"),
-                   ui.p(f"{n:,} {'player-seasons' if ever else 'players'} ranked: {cfg['who']}" + (f"; {len(found):,} match" if len(found) != n else "") + (f"; showing {ROWS}." if len(found) > ROWS else ".")
-                        + (f" * {L.current} is still going." if going else f" This season joins once teams have played {cfg['enough']} games." if ever and L.current else ""), class_="muted small"),
-                   class_="card-head col"),
-            ui.div(ui.tags.table(head, ui.tags.tbody(*rows), class_="rank-table", data_m="|".join(["Score", *[x[1] for x in PARTS[key]]])), class_="table-scroll")
-            if rows else ui.div("No players match.", class_="empty-note"), class_="card")
+        top = [x for x in (found if by == "score" and desc else sorted(found, key=lambda x: -score[x]))[:5]]
+        name = dict(VIEWS)[view]
+        return ui.TagList(
+            look.leaders([{"face": cfg["face"](L, x), "name": c["name"][x], "team": c["abbr"][x] + (f" {c['season'][x]}" if ever else ""), "value": f"{score[x]:+.2f}", "color": cfg["color"](L, x)} for x in top], name),
+            ui.div(
+                ui.div(ui.div(look.segs(f"{p}_pick", VIEWS, view, "Skill:"), None if big else look.segs(f"{p}_pos", [("all", "All"), *[(x, x) for x in C.POSITIONS]], spot(), "Position:"), extra),
+                       look.SCALE, class_="card-head"),
+                ui.p(f"{n:,} {'player-seasons' if ever else 'players'} ranked" + (f"; {len(found):,} match" if len(found) != n else "") + (f"; showing {ROWS}." if len(found) > ROWS else "."), class_="muted"),
+                ui.div(ui.tags.table(head, ui.tags.tbody(*rows), class_="rank-table", data_m="|".join(["Score", *[x[1] for x in PARTS[key]]])), class_="table-scroll")
+                if rows else ui.div("No players match.", class_="empty-note"),
+                look.notes((f"{name}:", f"{what}, half each" + (", among centers." if big else ".")),
+                           ("Score", f"is how many standard deviations above the average {'center' if big else 'player'} he is. Each season is measured against the players of three: the one before, his own and the one after."),
+                           ("Primary skills", "come from these scores."),
+                           ("Who's ranked:", f"{cfg['who']}." + (f" * {L.current} is still going." if going else f" This season joins once teams have played {cfg['enough']} games." if ever and L.current else ""))),
+                class_="card"))
     return page

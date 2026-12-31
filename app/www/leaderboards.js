@@ -3,7 +3,8 @@
 // column. Columns under a group heading are named "Group/Label". Wider screens show the plain table.
 (function () {
   const phone = matchMedia('(max-width: 600px)');
-  const text = el => el.textContent.replace(/[\u25B2\u25BC]/g, '').trim();
+  const text = el => el.textContent.replace(/\s+/g, ' ').trim();
+  const TINT = /^(hi|lo|more)\d$/;
 
   function columns(table) {
     const heads = [...table.tHead.rows], groups = [];
@@ -49,7 +50,8 @@
     if (sorted < 0) menu.selectedIndex = -1;
     menu.onchange = () => cols[menu.value].th.click();
     flip.type = 'button';
-    flip.textContent = sorted >= 0 && cols[sorted].th.textContent.includes('\u25B2') ? '\u25B2' : '\u25BC';
+    flip.innerHTML = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4.5v15M5.5 13l6.5 6.5 6.5-6.5"/></svg>';
+    if (sorted >= 0 && cols[sorted].th.getAttribute('aria-sort') === 'ascending') flip.className = 'up';
     flip.setAttribute('aria-label', 'Reverse the order');
     flip.onclick = () => { if (menu.value) cols[menu.value].th.click(); };
     label.append('Sort by', menu);
@@ -82,10 +84,10 @@
         grid.append(h);
       }
       const item = document.createElement('div'), k = document.createElement('div'), v = document.createElement('div');
-      if (cell.querySelector('.out-list, .qb-name') || (!cell.querySelector('.zsub') && cell.textContent.length > 14)) item.className = 'm-wide';
+      if (cell.querySelector('.out-list, .qb-name') || (!cell.querySelector('.zsub') && text(cell).length > 14)) item.className = 'm-wide';
       k.className = 'm-k';
       k.textContent = cols[i].label;
-      v.className = 'm-v';
+      v.className = ['m-v', ...[...cell.classList].filter(c => TINT.test(c))].join(' ');
       cell.childNodes.forEach(n => v.append(n.cloneNode(true)));
       item.append(k, v);
       grid.append(item);
@@ -97,40 +99,13 @@
     tr.setAttribute('aria-expanded', 'true');
   }
 
-  // long introductions fold to two lines
-  function fold(head) {
-    const ps = [...head.querySelectorAll(':scope > p.muted')];
-    if (!ps.length || head.dataset.fold) return;
-    head.dataset.fold = '1';
-    head.classList.add('m-fold');
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'm-more';
-    b.textContent = 'Read more';
-    b.onclick = () => { b.textContent = head.classList.toggle('m-fold') ? 'Read more' : 'Show less'; };
-    ps[ps.length - 1].after(b);
-  }
-
   function scan() {
-    document.querySelectorAll('table[data-m]:not([data-ready])').forEach(t => {
-      setup(t);
-      const head = t.closest('.card').querySelector('.card-head.col');
-      if (head) fold(head);
-    });
-    document.querySelectorAll('.aw-intro').forEach(fold);
+    document.querySelectorAll('table[data-m]:not([data-ready])').forEach(setup);
     // methodology table: each cell carries its heading, for the stacked phone layout
     document.querySelectorAll('table.aw-method:not([data-ready])').forEach(t => {
       t.dataset.ready = '1';
       const heads = [...t.tHead.rows[0].cells].map(text);
       for (const tr of t.tBodies[0].rows) [...tr.cells].forEach((td, i) => { td.dataset.l = heads[i]; });
-    });
-    // keep the open tab in view
-    document.querySelectorAll('.tabs').forEach(t => {
-      const a = t.querySelector('.tab.active');
-      if (a && t.dataset.at !== a.textContent) {
-        t.dataset.at = a.textContent;
-        t.scrollLeft = a.offsetLeft - t.offsetLeft - (t.clientWidth - a.offsetWidth) / 2;
-      }
     });
   }
 

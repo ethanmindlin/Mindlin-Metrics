@@ -14,8 +14,10 @@ from shiny import reactive, render, ui
 
 import cfb_sim
 import live_data
+import look
 import team_seasons
-from nfl_pages import badge, colors, cover_chart, dist_svg, donut_svg, epa, ordinal, spread_text, vegas_text
+from look import fact, facts, pct, segs, send, sort_th
+from nfl_pages import badge, colors, cover_chart, dist_svg, epa, side, spread_text, vegas_text
 
 DATA = live_data.DATA / "cfb"
 MODEL = "LAMAR"
@@ -73,7 +75,7 @@ def shared_opponents(home, away):
 
 
 def stars(n):
-    return "\u2605" * int(n) if n else "unrated"
+    return f"{int(n)}-star" if n else "unrated"
 
 
 def class_year(y):
@@ -119,8 +121,7 @@ def register(input, output, session):
         conf.set(input.cfb_conf())
 
     def tabs():
-        return ui.div(*[ui.tags.a(label, class_="tab" + (" active" if current_page() == key else ""),
-                                  onclick=f"Shiny.setInputValue('cfb_nav', '{key}', {{priority: 'event'}})") for key, label in PAGES], class_="tabs")
+        return look.tabs("CFB", PAGES, current_page())
 
     def page():
         return {"games": games_page, "playoff": playoff_page, "rankings": rankings_page, "sim": sim_page, "about": about_page}[current_page()]()
@@ -176,30 +177,17 @@ def register(input, output, session):
         end = "" if a == b else f"\u2013{b.day}" if a.month == b.month else f"\u2013{b.strftime('%b')} {b.day}"
         return f"{a.strftime('%b')} {a.day}{end}"
 
-    def game_row(g, sel):
+    def game_card(g, sel):
         home, away = tm(g["home"]["id"]), tm(g["away"]["id"])
-        p = g["p_win"]
-        fav, dog, pf = (home, away, p) if p >= 0.5 else (away, home, 1 - p)
+        hs, as_ = g["home"]["score"], g["away"]["score"]
 
-        def line(side, t):
-            s, other = g[side], g["home" if side == "away" else "away"]
-            return ui.div(badge(t), ui.div(ui.div(ui.span(f"{s['rank']} ", class_="cfb-seed") if s["rank"] else None, t["name"], class_="team-name"),
-                                           ui.div(f"({s['record']})" + (f" · {s['qb']}" if s["qb"] else ""), class_="team-record"), class_="team-text"),
-                          ui.div("" if s["score"] is None else str(s["score"]), class_="team-score" + (" winner" if g["final"] and s["score"] > other["score"] else "")),
-                          class_="team-line")
+        def team(s, t, won):
+            x = g[s]
+            return {**side(t), "sub": x["record"] + (f", {x['qb']}" if x["qb"] else ""), "score": x["score"], "won": g["final"] and won, "rank": x["rank"]}
         when = "Final" if g["final"] else datetime.strptime(g["time"], "%H:%M").strftime("%I:%M %p").lstrip("0") + " ET" if g["time"] else "Time TBD"
-        where = "".join(f" · {v}" for v in (g["note"] or g["venue"], "Neutral site" if g["neutral"] and not g["note"] else None) if v)
-        vt = vegas_text(home, away, g["vegas"])
-        return ui.div(
-            ui.div(ui.div(ui.span(when, class_="tip"), ui.span(where, class_="tv"), class_="when"), line("away", away), line("home", home), class_="col-teams"),
-            ui.div(ui.div("Predicted spread", class_="label"), ui.div(spread_text(home, away, g["spread"]), class_="big"),
-                   ui.div(f"Vegas: {vt}" if vt else "Vegas: no line yet" if not g["final"] else "Vegas: no line", class_="sub"), class_="col-spread"),
-            ui.div(ui.div("Win probability", class_="label"), ui.div(f"{fav['abbr']} {pct(pf)}", class_="big"),
-                   ui.div(ui.div(class_="bar-fill", style=f"width:{pf * 100:.1f}%;background:{fav['color']}"), class_="bar", style=f"background:{dog['color']}33"),
-                   ui.div(f"{MODEL}: regression + drive simulation", class_="sub"), class_="col-prob"),
-            ui.div(ui.tags.button("Hide" if sel else "Margin odds", class_="pill",
-                                  onclick=f"Shiny.setInputValue('cfb_game_click', {g['id']}, {{priority: 'event'}})"), class_="col-actions"),
-            class_="game-row" + (" selected" if sel else ""))
+        return look.game_card("cfb_game_click", g["id"], sel, when, ", ".join(v for v in (g["note"] or g["venue"], "neutral site" if g["neutral"] and not g["note"] else None) if v),
+                              team("away", away, g["final"] and as_ > hs), team("home", home, g["final"] and hs > as_), colors(home, away), g["p_win"], spread_text(home, away, g["spread"]),
+                              vegas_text(home, away, g["vegas"]), "Margin odds", MODEL, (hs > as_) == (g["p_win"] > .5) if g["final"] else None)
 
     def games_page():
         d, lev = slate(), slate_level()
@@ -213,39 +201,29 @@ def register(input, output, session):
             gs = [g for g in gs if slate_conf() in (tm(g["home"]["id"])["conf"], tm(g["away"]["id"])["conf"])]
         ws = [w for w in d["weeks"] if any(g["slot"] == w["slot"] for g in gs)]
         if not ws:
-            return ui.div(ui.h1("CFB Slate"), ui.div("No games yet.", class_="empty-note"), class_="card")
+            return ui.TagList(look.page_top("CFB Slate"), ui.div(ui.div("No games yet.", class_="empty-note"), class_="card"))
         want = week() if week() is not None else next((g["slot"] for g in gs if not g["final"]), ws[-1]["slot"])
         i = next((k for k, w in enumerate(ws) if w["slot"] >= want), len(ws) - 1)      # the nearest week with games under this filter
         cur = ws[i]
 
-        def go(w):
-            return f"Shiny.setInputValue('cfb_week', {w['slot']}, {{priority: 'event'}})"
         near = ws[max(0, min(i - 1, len(ws) - 3)):][:3]      # phones show only these
-        strip = [ui.tags.a(ui.div(w["label"].upper(), class_="dow"), ui.div(span_text(w["from"], w["to"]).upper(), class_="dom"),
-                           class_="day" + (" active" if w is cur else "") + ("" if w in near else " far"), onclick=go(w)) for w in ws[max(0, min(i - 3, len(ws) - 7)):][:7]]
+        days = [look.day(w["label"], span_text(w["from"], w["to"]), w is cur, send("cfb_week", w["slot"]), "" if w in near else " far") for w in ws[max(0, min(i - 3, len(ws) - 7)):][:7]]
         rows, day = [], None
         for g in sorted((g for g in gs if g["slot"] == cur["slot"]), key=lambda g: (g["date"], g["time"] or "99", g["id"])):
             if g["date"] != day:
                 day = g["date"]
-                rows.append(ui.h3(date.fromisoformat(day).strftime("%A, %B %d").replace(" 0", " "), class_="slate-day"))
+                rows.append((date.fromisoformat(day).strftime("%A, %B %d").replace(" 0", " "), []))
             sel = selected() == g["id"]
-            rows.append(game_row(g, sel))
+            rows[-1][1].append(game_card(g, sel))
             if sel:
-                rows.append(ui.div(ui.output_ui("cfb_detail"), class_="detail"))
+                rows[-1][1].append(ui.div(ui.output_ui("cfb_detail"), class_="detail"))
         return ui.TagList(
-            ui.div(ui.h1("CFB Slate"),
-                   ui.div(ui.tags.a("\u2039", class_="arrow", onclick=go(ws[max(0, i - 1)])), *strip,
-                          ui.tags.a("\u203a", class_="arrow", onclick=go(ws[min(len(ws) - 1, i + 1)])), class_="strip"), class_="card"),
-            ui.div(ui.div(ui.h2(f"{meta()['season']} season, {cur['label']}"), ui.span(f"Predictions: {MODEL}", class_="muted"), class_="card-head"),
-                   ui.div(filters("cfb_slate_level", SLATE_LEVELS, lev, "cfb_slate_conf", confs, slate_conf()), class_="cfb-filters"), *rows, class_="card"))
+            look.page_top("CFB Slate", f"{meta()['season']} season, {cur['label']}", filters("cfb_slate_level", SLATE_LEVELS, lev, "cfb_slate_conf", confs, slate_conf())),
+            look.strip(send("cfb_week", ws[max(0, i - 1)]["slot"]), days, send("cfb_week", ws[min(len(ws) - 1, i + 1)]["slot"])),
+            *[ui.TagList(ui.h2(name, class_="slate-day"), ui.div(*cards, class_="games")) for name, cards in rows])
 
     def filters(level_id, levels, lev, conf_id, confs, chosen):
-        return ui.div(*[ui.tags.a(label, class_="seg" + (" active" if lev == k else ""),
-                                  onclick=f"Shiny.setInputValue('{level_id}', '{k}', {{priority: 'event'}})") for k, label in levels],
-                      ui.tags.select(ui.tags.option("All conferences", value=""),
-                                     *[ui.tags.option(c, value=c, selected="" if c == chosen else None) for c in confs],
-                                     class_="form-select cfb-conf", aria_label="Conference",
-                                     onchange=f"Shiny.setInputValue('{conf_id}', this.value, {{priority: 'event'}})"), class_="segs rank-views")
+        return segs(level_id, levels, lev, None, look.conferences(conf_id, confs, chosen))
 
     @render.ui
     def cfb_detail():
@@ -258,28 +236,22 @@ def register(input, output, session):
         result = g["home"]["score"] - g["away"]["score"] if g["final"] else None
         top = max(pm.items(), key=lambda kv: kv[1])
 
-        def stat(label, value, sub):
-            return ui.div(ui.div(label, class_="label"), ui.div(value, class_="big"), ui.div(sub, class_="sub"))
-        fav, flip = (home, False) if g["p_win"] >= 0.5 else (away, True)
-        pf, pf_l, pf_s = ((1 - g[k]) if flip else g[k] for k in ("p_win", "p_logit", "p_sim"))
-        stats = [stat("Most likely margin", f"{(home if top[0] > 0 else away)['abbr']} by {abs(top[0])}" + ("+" if abs(top[0]) == -d["dist"]["lo"] else ""), f"{top[1]:.1%} of simulations"),
-                 stat("One-score game", f"{sum(p for m, p in pm.items() if abs(m) <= 8):.0%}", "decided by 8 or fewer"),
-                 stat("Projected total", f"{g['sim_total']:.0f}", f"Vegas {g['total_line']:g}" if g["total_line"] else "no Vegas total"),
-                 stat("Win probability", f"{fav['abbr']} {pct(pf)}", f"logistic {pct(pf_l)}, simulation {pct(pf_s)}")]
-        if g["vegas"] is not None:
-            stats.append(stat(f"{home['abbr']} covers {-g['vegas']:+g}", f"{sum(p for m, p in pm.items() if m > g['vegas']):.0%}", "by the simulation"))
-        table = ui.tags.table(
-            ui.tags.thead(ui.tags.tr(ui.tags.th("Factor"), ui.tags.th(f"Points to {home['abbr']}"))),
-            ui.tags.tbody(*[ui.tags.tr(ui.tags.td(lbl), ui.tags.td("" if abs(v) < 0.05 else f"{v:+.1f}", class_="num")) for lbl, v in d["factors"]]),
-            ui.tags.tfoot(ui.tags.tr(ui.tags.td(MODEL), ui.tags.td(f"{g['spread']:+.1f}", class_="num"))), class_="breakdown narrow")
+        pf_l, pf_s = (g[k] if g["p_win"] >= .5 else 1 - g[k] for k in ("p_logit", "p_sim"))
+        c = colors(home, away)
         return ui.TagList(
-            ui.div(*stats, class_="stats"),
+            look.versus(side(away), side(home), c, g["p_win"]),
+            facts(fact(f"{MODEL} spread", spread_text(home, away, g["spread"]), f"Vegas {vegas_text(home, away, g['vegas'])}" if g["vegas"] is not None else "No Vegas line"),
+                  fact("Most likely margin", f"{(home if top[0] > 0 else away)['abbr']} by {abs(top[0])}" + ("+" if abs(top[0]) == -d["dist"]["lo"] else ""), f"{top[1]:.1%} of simulations"),
+                  fact("One-score game", f"{sum(p for m, p in pm.items() if abs(m) <= 8):.0%}", "decided by 8 or fewer"),
+                  fact("Projected total", f"{g['sim_total']:.0f}", f"Vegas {g['total_line']:g}" if g["total_line"] else "No Vegas total"),
+                  fact(f"{home['abbr']} covers {-g['vegas']:+g}", f"{sum(p for m, p in pm.items() if m > g['vegas']):.0%}", "by the simulation") if g["vegas"] is not None else None),
             ui.h3("Chance of each final margin"), dist_svg(home, away, pm, g["spread"], g["vegas"], result, model=MODEL),
-            ui.p("From the drive-by-drive simulation, centered on the regression's margin. " + (
-                "This is the prediction from before kickoff, with the quarterback who started." if g["final"] else
-                "Injuries and opt-outs aren't included: to change a quarterback, use the Game Simulator."), class_="muted"),
-            ui.div(ui.div(ui.h3("Where the spread comes from"), table, class_="half"),
-                   ui.div(ui.h3(f"Chance {home['abbr']} covers each spread"), cover_chart(home, pm, g["spread"], g["vegas"], model=MODEL), class_="half"), class_="two-col"))
+            ui.p("Predicted before kickoff, with the quarterback who started." if g["final"] else
+                 "Injuries and opt-outs aren't included. To change a quarterback, use the Game Simulator.", class_="muted"),
+            ui.div(ui.div(ui.h3("Where the spread comes from"), look.factor_bars(home, away, c, [tuple(x) for x in d["factors"]], MODEL, g["spread"])),
+                   ui.div(ui.h3(f"Chance {home['name']} covers each spread"), cover_chart(home, pm, g["spread"], g["vegas"], model=MODEL)), class_="two-col"),
+            look.notes(("The margins", "come from a drive-by-drive simulation centered on the regression's margin."),
+                       ("Win probability", f"blends a logistic regression ({pct(pf_l)} for the favorite) with the simulation ({pct(pf_s)})."), title="How these are made"))
 
     # ---------------------------------------------------------------- playoff
     po_start, po_sim = reactive.value("now"), reactive.value(None)
@@ -299,8 +271,7 @@ def register(input, output, session):
     def playoff_page():
         d = playoff()
         if not d:
-            return ui.div(ui.div(ui.h1("College Football Playoff"), class_="card-head col"),
-                          ui.div("The bracket appears here once the field is announced in December.", class_="empty-note"), class_="card")
+            return ui.TagList(look.page_top("College Football Playoff"), ui.div(ui.div("The bracket appears here once the field is announced in December.", class_="empty-note"), class_="card"))
         T = {int(s): tm(t) for s, t in d["seeds"].items()}
         pairs, now = d["pairs"], po_start() == "now"
 
@@ -321,7 +292,7 @@ def register(input, output, session):
             if s in lost and v == 0:
                 return ui.tags.td("-", class_="num muted")
             return ui.tags.td("Yes" if v > 0.99999 else "<1%" if v < 0.005 else ">99%" if v > 0.995 else f"{v:.0%}",
-                              class_="num" + (" strong" if i == 3 else ""), style=f"background:rgba(37,125,224,{0.45 * v:.2f})")
+                              class_="num odds" + (" strong" if i == 3 else ""), style=f"--v:{v:.3f}")
         order = sorted(T, key=lambda s: (tuple(-v for v in reversed(odds[s])), s))
         body = [ui.tags.tr(ui.tags.td(str(s), class_="rank"),
                            ui.tags.td(ui.div(badge(T[s], "sm"), ui.span(T[s]["name"], ui.span("Eliminated" if s in lost else f"{T[s]['net']:+.1f} net", class_="m-only"),
@@ -374,33 +345,29 @@ def register(input, output, session):
             winners = [w for _, w in made]
             cols.append(ui.div(ui.div(ROUND_TITLES[rnd], class_="po-round"), ui.div(*[m for m, _ in made], class_="po-games"), class_="po-col"))
         champ = winners[0]
-        banner = ui.div(badge(T[champ], "md"), ui.div(ui.div("Champion" if (3, 0) in played else "Simulated champion", class_="label"),
+        banner = ui.div(ui.span(badge(T[champ], "md"), class_="plate"), ui.div(ui.div("Champion" if (3, 0) in played else "Simulated champion", class_="label"),
                                                       ui.div(T[champ]["name"], class_="big"),
                                                       ui.div(f"Title chance: {odds[champ][3]:.1%}", class_="sub") if (3, 0) not in played else None),
-                        class_="po-champ") if champ else None
+                        class_="po-champ", style=look.paint(T[champ]["color"])) if champ else None
 
-        def seg(k, label):
-            return ui.tags.a(label, class_="seg" + (" active" if po_start() == k else ""), onclick=f"Shiny.setInputValue('cfb_po_start', '{k}', {{priority: 'event'}})")
         done = (3, 0) in played
         return ui.TagList(
-            ui.div(ui.div(ui.h1("College Football Playoff"),
-                          ui.div(seg("now", "From today"), seg("open", "From the first round"), class_="segs rank-views"),
-                          ui.p("Each team's chance of reaching each round" + (", given the games already played." if now else
-                               ", as if no playoff game had been played yet, but with today's ratings, which include those games."), class_="muted"), class_="card-head col"),
-                   table, class_="card"),
-            ui.div(ui.div(ui.h2("Bracket"), class_="card-head"),
-                   ui.div(ui.tags.button("Simulate again" if rng is not None else "Simulate the tournament", class_="pill po-run",
-                                         onclick="Shiny.setInputValue('cfb_po_run', 'run', {priority: 'event'})"),
-                          ui.tags.button("Clear", class_="pill small", onclick="Shiny.setInputValue('cfb_po_run', 'clear', {priority: 'event'})") if rng is not None else None,
-                          class_="po-actions") if not done else None,
-                   banner, ui.div(*cols, class_="po-bracket"),
-                   ui.p(f"Percentages are each team's chance to win that game. Simulating plays the rest of the bracket once, with a score from {MODEL}'s drive-by-drive simulation of each matchup. "
-                        "First-round games are at the higher seed; the rest are at neutral sites. The bracket isn't reseeded. The odds above combine every way it can "
-                        "play out, so they don't change from run to run. Injuries and opt-outs aren't included.", class_="muted"), class_="card"))
+            look.page_top("College Football Playoff", "Each team's chance of reaching each round" + (", given the games already played." if now else
+                          ", as if no playoff game had been played, with today's ratings."), segs("cfb_po_start", [("now", "From today"), ("open", "From the first round")], po_start())),
+            look.leaders([{"face": badge(T[s], "lg"), "name": T[s]["name"], "team": f"No. {s} seed", "value": pct(odds[s][3]), "color": T[s]["color"], "whole": True} for s in order if s not in lost and odds[s][3] < .99999][:5], "chance to win it all") if not done else None,
+            ui.div(table, class_="card"),
+            ui.div(ui.div(ui.h2("Bracket"),
+                          ui.div(ui.tags.button("Clear", type="button", class_="pill", onclick=send("cfb_po_run", "clear")) if rng is not None else None,
+                                 ui.tags.button("Simulate again" if rng is not None else "Simulate the tournament", type="button", class_="pill po-run", onclick=send("cfb_po_run", "run")),
+                                 class_="po-actions") if not done else None, class_="card-head"),
+                   banner, ui.div(*cols, class_="po-bracket", tabindex="0", role="region", aria_label="Bracket"),
+                   look.notes(("Percentages", "are each team's chance to win that game. First-round games are at the higher seed; the rest are at neutral sites."),
+                              ("Simulating", f"plays the rest of the bracket once, with scores from {MODEL}'s drive-by-drive simulation. The odds in the table combine every way it can play out, so they don't change from run to run."),
+                              "Injuries and opt-outs aren't included."), class_="card"))
 
     # ---------------------------------------------------------------- team rankings
     past_picker, past_open, past_page = team_seasons.register(
-        input, output, "cfb", DATA, badge, meta,
+        input, output, "cfb", DATA, badge, meta, lambda r: teams().get(str(r["id"]), {}).get("color"),
         [("all", "All Division I", lambda r: True), *((k, k, lambda r, k=k: r["level"] == k) for k in ("FBS", "FCS"))])
 
     def rankings_page():
@@ -418,30 +385,33 @@ def register(input, output, session):
             place.setdefault(v, i)
 
         def th(k, label, tip="Sort", cls=""):
-            arrow = (" \u25BC" if desc else " \u25B2") if k == col else ""
-            return ui.tags.th(label + arrow, class_="sortable" + (" sorted" if k == col else "") + cls, title=tip,
-                              onclick=f"Shiny.setInputValue('cfb_rank_sort', '{k}', {{priority: 'event'}})")
+            return sort_th("cfb_rank_sort", k, label, (col, desc), tip, cls)
+        heat = look.heats(rows, ["sos", "off_pts", "o_pass", "o_run", "def_pts", "d_pass", "d_run", "qb_pts"])
+        ends = look.reach([r["net"] for r in rows])
 
-        def pts(v, cls="num"):
-            return ui.tags.td("-" if v is None else f"{v:+.1f}", class_=cls)
+        def points(v):
+            return "-" if v is None else f"{v:+.1f}"
+
+        def cell(r, k, show=epa, cls="num stat"):
+            return ui.tags.td(show(r[k]), class_=cls + heat[k](r[k]))
         body = []
         for r in rows:
             q = r["qb"]
             body.append(ui.tags.tr(
                 ui.tags.td(str(place[key(r)]), class_="rank"),
-                ui.tags.td(ui.div(badge(r, "sm"), ui.span(ui.span(f"{r['ap']} ", class_="cfb-seed", title="AP poll rank") if r.get("ap") else None, r["name"], ui.span(f"{r['record']} · {r['conf'] or r['level']}", class_="m-only"),
-                                                          ui.div(r["conf"] or r["level"], class_="muted small city"), class_="side-name"), class_="side-head")),
-                ui.tags.td(r["record"], class_="num"), pts(r["net"], "num strong"), pts(r["sos"]),
-                pts(r["off_pts"], "num stat first grp"), ui.tags.td(epa(r["o_pass"]), class_="num stat"), ui.tags.td(epa(r["o_run"]), class_="num stat"),
-                pts(r["def_pts"], "num stat first grp"), ui.tags.td(epa(r["d_pass"]), class_="num stat"), ui.tags.td(epa(r["d_run"]), class_="num stat"),
+                ui.tags.td(ui.div(badge(r, "sm"), ui.span(ui.span(str(r["ap"]), class_="seed", title="AP poll rank") if r.get("ap") else None, r["name"], ui.span(f"{r['record']} · {r['conf'] or r['level']}", class_="m-only"),
+                                                          ui.div(r["conf"] or r["level"], class_="muted city"), class_="side-name"), class_="side-head")),
+                ui.tags.td(r["record"], class_="num"), look.bar_td(points(r["net"]), r["net"], *ends, look.solid(r["color"])), cell(r, "sos", points, "num"),
+                cell(r, "off_pts", points, "num stat first grp"), cell(r, "o_pass"), cell(r, "o_run"),
+                cell(r, "def_pts", points, "num stat first grp"), cell(r, "d_pass"), cell(r, "d_run"),
                 ui.tags.td(ui.div(q["name"] if q else "-", class_="qb-name"),
-                           ui.div(f"{q['pts']:+.1f} pts · {stars(q['stars'])} · {class_year(q['year'])}", class_="muted small") if q else None,
-                           class_="stat first qb-cell")))
+                           ui.div(f"{q['pts']:+.1f} pts, {stars(q['stars'])}, {class_year(q['year'])}", class_="muted") if q else None,
+                           class_="stat first qb-cell" + heat["qb_pts"](r["qb_pts"]))))
         head = ui.tags.thead(
             ui.tags.tr(ui.tags.th("", colspan="5", class_="grp-blank"), ui.tags.th("Offense", colspan="3", class_="grp-head"),
                        ui.tags.th("Defense", colspan="3", class_="grp-head"), ui.tags.th("", class_="grp-blank"), class_="grp-row"),
             ui.tags.tr(ui.tags.th("#"), th("team", "Team"), th("record", "Record", "Sort by winning percentage"),
-                       th("net", "Net", f"Points {MODEL} expects the team to beat an average FBS team by on a neutral field"),
+                       th("net", "Net", f"Points {MODEL} expects the team to beat an average FBS team by on a neutral field", "bar-cell"),
                        th("sos", "SOS", "Strength of schedule: the average net rating of the opponents played"),
                        th("off_pts", "Pts", "Offense's share of the net rating, in points", " stat first grp"),
                        th("o_pass", "Pass", "EPA per dropback above an average FBS defense's allowance, opponent-adjusted", " stat"),
@@ -449,17 +419,20 @@ def register(input, output, session):
                        th("def_pts", "Pts", "Defense's share of the net rating, in points", " stat first grp"),
                        th("d_pass", "Pass", "EPA per dropback prevented, opponent-adjusted (higher is better)", " stat"),
                        th("d_run", "Rush", "EPA per run prevented, opponent-adjusted (higher is better)", " stat"),
-                       th("qb_pts", "Quarterback", "Latest starter and his share of the net rating, with his recruiting stars and year in college", " stat first")))
-        return ui.div(
-            ui.div(ui.div(ui.h1("Team Rankings"), past_picker(str(meta()["season"])), class_="rank-title"),
-                   filters("cfb_level", LEVELS, level(), "cfb_conf", confs, conf()),
-                   ui.p(f"All {len(ranked())} Division I teams on one scale, ranked by {MODEL}'s net rating: how many points it expects a team to beat an "
-                        "average FBS team by on a neutral field. Net = offense + defense + quarterback + the Vegas gap (not shown). SOS is the "
-                        "average net rating of the opponents a team has played. Pass and rush are opponent-adjusted EPA per play; for defenses, "
-                        "positive means allowing less. Click a column heading to sort."
-                        + (f" The gray number by a team's name is its AP poll rank ({ap_date})." if (ap_date := meta().get("ap_date")) else ""), class_="muted"), class_="card-head col"),
-            ui.div(ui.tags.table(head, ui.tags.tbody(*body), class_="rank-table grp-table nfl-rank", data_m="Net|SOS"),
-                   class_="table-scroll"), class_="card")
+                       th("qb_pts", "Quarterback", "Latest starter and his share of the net rating, with his recruiting stars and year in college", "stat first qb-cell")))
+        ap_date = meta().get("ap_date")
+        return ui.TagList(
+            look.page_top("Team Rankings", f"Points {MODEL} expects each Division I team to beat an average FBS team by on a neutral field.", past_picker(str(meta()["season"]))),
+            look.team_map([(badge(r, "sm"), r["name"], r["off_pts"], r["def_pts"]) for r in sorted(rows, key=lambda r: r["net"])[-40:]], "Offense and defense",
+                          "Points each side adds to the net rating" + (", for the top 40 here." if len(rows) > 40 else ".")),
+            ui.div(
+                ui.div(filters("cfb_level", LEVELS, level(), "cfb_conf", confs, conf()), look.SCALE, class_="card-head"),
+                ui.div(ui.tags.table(head, ui.tags.tbody(*body), class_="rank-table grp-table nfl-rank", data_m="Net|SOS"), class_="table-scroll"),
+                look.notes(("Net", "is offense plus defense, quarterback and the Vegas gap (not shown)."),
+                           ("SOS", "is the average net rating of the opponents a team has played. Purple means a harder schedule."),
+                           ("Pass and Rush", "are opponent-adjusted EPA per play. For defenses, positive means allowing less."),
+                           ("The number by a team's name", f"is its AP poll rank ({ap_date}).") if ap_date else None),
+                class_="card"))
 
     # ---------------------------------------------------------------- game simulator
     def qb_choices(t):
@@ -472,10 +445,10 @@ def register(input, output, session):
         groups = {lev: {str(t["id"]): t["name"] for t in sorted(ts.values(), key=lambda t: t["name"]) if t["level"] == lev} for lev in ("FBS", "FCS")}
         away, home = top[1], top[0]
         return ui.TagList(
+            look.page_top("Game Simulator", "Any two Division I teams, played out thousands of times."),
             ui.div(
-                ui.div(ui.h1("Game Simulator"), class_="card-head col"),
                 ui.div(ui.input_selectize("cfb_away", "Away team", groups, selected=str(away["id"])),
-                       ui.tags.button("Swap", class_="pill small swap", onclick="Shiny.setInputValue('cfb_swap', Date.now(), {priority: 'event'})"),
+                       ui.tags.button(look.icon("swap"), "Swap", type="button", class_="pill", onclick="Shiny.setInputValue('cfb_swap', Date.now(), {priority: 'event'})"),
                        ui.input_selectize("cfb_home", "Home team", groups, selected=str(home["id"])), class_="sim-pick"),
                 ui.div(ui.input_select("cfb_qb_away", "Away quarterback", qb_choices(away)), ui.input_select("cfb_qb_home", "Home quarterback", qb_choices(home)),
                        class_="sim-pick"),
@@ -483,8 +456,8 @@ def register(input, output, session):
                        ui.input_select("cfb_rest_home", "Home team's rest", REST, selected="7"), class_="sim-pick"),
                 ui.div(ui.input_checkbox("cfb_neutral", "Neutral site"), class_="sim-opts"),
                 ui.output_ui("cfb_sim_result"), class_="card"),
-            ui.div(ui.div(ui.h2("Mutual opponents"), class_="card-head"), ui.output_ui("cfb_mutual"), class_="card"),
-            ui.div(ui.div(ui.h2("Team comparison"), class_="card-head"), ui.output_ui("cfb_compare"), class_="card"))
+            ui.div(ui.h2("Mutual opponents", style="margin-bottom:10px"), ui.output_ui("cfb_mutual"), class_="card"),
+            ui.div(ui.h2("Team comparison", style="margin-bottom:10px"), ui.output_ui("cfb_compare"), class_="card"))
 
     def picked():
         """The two chosen teams, or None while a box is empty."""
@@ -536,31 +509,18 @@ def register(input, output, session):
         p_home = m["w_logit"] * p_logit + (1 - m["w_logit"]) * p_sim
         top = max(pm.items(), key=lambda kv: kv[1])
         most = f"{(home if top[0] > 0 else away)['abbr']} by {abs(top[0])}"
-        hc, ac = colors(home, away)
-        table = ui.tags.table(
-            ui.tags.thead(ui.tags.tr(ui.tags.th("Factor"), ui.tags.th(f"Points to {home['abbr']}"))),
-            ui.tags.tbody(*[ui.tags.tr(ui.tags.td(lbl), ui.tags.td("" if abs(v) < 0.05 else f"{v:+.1f}", class_="num")) for lbl, v in rows]),
-            ui.tags.tfoot(ui.tags.tr(ui.tags.td(MODEL), ui.tags.td(f"{final:+.1f}", class_="num"))), class_="breakdown narrow")
+        c = colors(home, away)
         thin = [t["name"] for t in two if not t["has_plays"]]
         return ui.div(
-            ui.div(
-                ui.div(ui.div(MODEL, class_="label"), ui.div(spread_text(home, away, final), class_="big xl"),
-                       ui.div(f"Home margin {final:+.1f}. Most likely result: {most} ({top[1]:.1%}).", class_="sub"),
-                       ui.div(f"{'Conference game. ' if conf_game else ''}Simulated total {float(totals @ w):.0f} points.", class_="sub"), class_="sim-spread"),
-                ui.div(donut_svg(home, away, p_home),
-                       ui.div(ui.span(ui.span(class_="sw", style=f"background:{ac}"), badge(away, "sm"), f"{away['abbr']} {pct(1 - p_home)}", class_="key"),
-                              ui.span(ui.span(class_="sw", style=f"background:{hc}"), badge(home, "sm"), f"{home['abbr']} {pct(p_home)}", class_="key"),
-                              class_="legend"), class_="sim-donut"), class_="sim-top"),
+            look.versus(side(away), side(home), c, p_home, [ui.div(spread_text(home, away, final), class_="big"), ui.div(f"{MODEL}'s spread" + (", conference game" if conf_game else ""), class_="sub")]),
+            facts(fact("Most likely result", most, f"{top[1]:.1%} of simulations"), fact("Projected total", f"{float(totals @ w):.0f}", "points"),
+                  fact(f"{(home if p_home >= .5 else away)['abbr']} to win", " and ".join(pct(p if p_home >= .5 else 1 - p) for p in (p_logit, p_sim)), "by regression and by simulation")),
             ui.h3("Chance of each final margin"),
             dist_svg(home, away, pm, final, model=MODEL),
-            ui.p(f"{MODEL} plays this game drive by drive {SIMS:,} times with both teams' current ratings and college overtime, then reweights the results so "
-                 f"their average matches the regression's margin. Win probability blends the logistic regression ({pct(p_logit)}) with the simulation "
-                 f"({pct(p_sim)}). Injuries and opt-outs aren't included; change the quarterback above if the usual starter is out."
-                 + (f" No play-by-play for {' or '.join(thin)}, so ratings there rest on scores." if thin else ""), class_="muted"),
-            ui.h3("Where the spread comes from"), table, class_="sim-result")
-
-    def pct(p):
-        return ">99%" if p > 0.995 else "<1%" if p < 0.005 else f"{p:.0%}"
+            ui.h3("Where the spread comes from"), look.factor_bars(home, away, c, rows, MODEL, final),
+            look.notes(("The margins", f"come from playing this game drive by drive {SIMS:,} times with both teams' current ratings and college overtime, reweighted so their average matches the regression."),
+                       ("Injuries and opt-outs", "aren't included. If the usual starter is out, change the quarterback above."),
+                       ("Missing data:", f"no play-by-play for {' or '.join(thin)}, so ratings there rest on scores.") if thin else None, title="How this is made"))
 
     @render.ui
     def cfb_mutual():
@@ -574,7 +534,7 @@ def register(input, output, session):
         def result(g):
             d = date.fromisoformat(g["date"])
             return ui.div(ui.span(f"{'W' if g['margin'] > 0 else 'L'} {g['for']}-{g['against']}", class_="strong" if g["margin"] > 0 else None),
-                          ui.span(f" {({'h': 'home', 'a': 'away', 'n': 'neutral'})[g['site']]}, {d.strftime('%b')} {d.day}", class_="muted small"))
+                          ui.span(f" {({'h': 'home', 'a': 'away', 'n': 'neutral'})[g['site']]}, {d.strftime('%b')} {d.day}", class_="muted"))
         first = [ui.p(ui.span("Head to head: ", class_="strong"), "; ".join(
             f"{(home if g['margin'] > 0 else away)['name']} won {max(g['for'], g['against'])}-{min(g['for'], g['against'])} on "
             f"{date.fromisoformat(g['date']).strftime('%b')} {date.fromisoformat(g['date']).day}" for g in met) + ".")] if met else []
@@ -589,10 +549,9 @@ def register(input, output, session):
                 ui.tags.thead(ui.tags.tr(ui.tags.th(ui.div(badge(away, "sm"), away["abbr"], class_="th-team")), ui.tags.th("Opponent"),
                                          ui.tags.th(ui.div(badge(home, "sm"), home["abbr"], class_="th-team")))),
                 ui.tags.tbody(*[ui.tags.tr(ui.tags.td(*[result(g) for g in ga]),
-                                           ui.tags.td(name, ui.div(f"{(home if e > 0 else away)['abbr']} by {abs(e):.0f}", class_="small muted"), class_="stat-name"),
+                                           ui.tags.td(name, ui.div(f"{(home if e > 0 else away)['abbr']} by {abs(e):.0f}", class_="muted"), class_="stat-name"),
                                            ui.tags.td(*[result(g) for g in gh])) for name, gh, ga, e in rows]), class_="compare"),
-            ui.p(f"Shown for context. Adding this comparison to {MODEL} didn't improve predictions in seasons it hadn't seen, because the ratings already "
-                 "weigh every result by the opponent.", class_="muted small"))
+            ui.p(f"For context only. {MODEL} doesn't use this, because its ratings already weigh every result by the opponent.", class_="muted"))
 
     @render.ui
     def cfb_compare():
@@ -612,22 +571,11 @@ def register(input, output, session):
         rows = []
         for label, k, fmt, high in stats:
             vals = sorted((r[k] for r in pool if r[k] is not None), reverse=high is not False)
-
-            def cell(x, other):
-                v, ov = x[k], other[k]
-                if v is None:
-                    return ui.tags.td("-", class_="num")
-                better = high is not None and ov is not None and v != ov and ((v > ov) == bool(high))
-                return ui.tags.td(ui.span(fmt(x), class_="strong" if better else None),
-                                  ui.span(ordinal(vals.index(v) + 1), class_="muted rank-of"), class_="num")
-            rows.append(ui.tags.tr(cell(away, home), ui.tags.td(label, class_="stat-name"), cell(home, away)))
+            va, vh = away[k], home[k]
+            best = None if high is None or None in (va, vh) or va == vh else "a" if (va > vh) == bool(high) else "h"
+            rows.append((label, *("-" if x[k] is None else fmt(x) for x in (away, home)), *(None if v is None else vals.index(v) + 1 for v in (va, vh)), best, len(vals)))
         who = "Division I" if home["level"] != away["level"] else home["level"]
-        return ui.TagList(
-            ui.tags.table(
-                ui.tags.thead(ui.tags.tr(ui.tags.th(ui.div(badge(away, "sm"), away["abbr"], class_="th-team")), ui.tags.th(""),
-                                         ui.tags.th(ui.div(badge(home, "sm"), home["abbr"], class_="th-team")))),
-                ui.tags.tbody(*rows), class_="compare"),
-            ui.p(f"Rank among the {len(pool)} {who} teams is in grey, and the better side of each row is bold.", class_="muted"))
+        return look.compare_table(side(away), side(home), colors(home, away), rows, f"Bars and small numbers show each team's rank among the {len(pool)} {who} teams.")
 
     # ---------------------------------------------------------------- about
     def about_page():
@@ -647,53 +595,45 @@ def register(input, output, session):
                 return ui.div("No games yet.", class_="empty-note")
             return ui.div(ui.tags.table(ui.tags.thead(ui.tags.tr(*[ui.tags.th(h) for h in ("Games", "Number", "Error", "Vegas error", "Winners", "Vegas winners")])),
                                         ui.tags.tbody(*acc(d)), class_="vars"), class_="table-scroll")
+        age = look.Heat([v for r in a["aging"] or () for v in r["epa"]])
         imp = sorted(((k, c["stage1"][k], c["stage1_sd"][k]) for k in c["stage1"]), key=lambda t: -abs(t[1] * t[2]))
         return ui.TagList(
+            look.about_top(MODEL, "Predicts games between any two Division I teams, FBS or FCS, using only what's known before kickoff.", [
+                ("The name", "Logistic And Monte-carlo Adjusted Ratings: opponent-adjusted team ratings, turned into win chances by a logistic regression and a simulation that plays each game thousands of "
+                 "times. It's the NFL tab's method, fit separately to college games."),
+                ("Ratings and schedule", "One rating per team, solved from every Division I result at once, so strength of schedule is built in. Early on it leans on last year's rating, roster talent, "
+                 f"returning production and whether the coach is new. {MODEL} also corrects the gap between FBS and FCS, which has been widening since about 2022."),
+                ("The margin", f"A ridge regression on {c['n_train']:,} games from {first} to {last}, adjusted for conference games and for how far the model has run from Vegas in each team's games this season."),
+                ("Win probability", f"{m['w_logit']:.0%} logistic regression, {1 - m['w_logit']:.0%} drive-by-drive simulation centered on the regression's margin. The mix is whatever did best in earlier seasons."),
+                ("Playoff", "Every possible matchup gets a win probability, and a team's chance of reaching a round combines every path to it."),
+                ("Data limits", "FBS play-by-play starts in 2014, FCS in 2022, so older FCS ratings rest on scores. Injuries and bowl opt-outs aren't in the data.")]),
             ui.div(
-                ui.div(ui.h1(f"About {MODEL}"), class_="card-head col"),
-                ui.p(f"{MODEL} predicts games between any two Division I teams, FBS or FCS. Every input is known before kickoff."),
-                ui.p(ui.span("The name. ", class_="strong"), f"{MODEL} stands for Logistic And Monte-carlo Adjusted Ratings: opponent-adjusted team ratings, turned into win "
-                     "probabilities by a logistic regression and a Monte Carlo simulation (playing the game out thousands of times). It is the NFL tab's "
-                     "method, fit separately to college games."),
-                ui.p(ui.span("Ratings and schedule. ", class_="strong"), "One rating per team, solved from every Division I result at once, so each margin is judged "
-                     "against the opponent and strength of schedule is built in. Early in the season it leans on last year's rating pulled toward "
-                     "roster talent, returning production and whether the coach is new; games then take over. The gap between FBS and FCS has been widening "
-                     f"since about 2022, so {MODEL} also corrects it from recent FBS-FCS results."),
-                ui.p(ui.span("The margin. ", class_="strong"), f"A ridge regression on {c['n_train']:,} games from {first} to {last}, adjusted for conference games and for how "
-                     "far the model has run from the Vegas line in each team's games this season."),
-                ui.p(ui.span("Win probability. ", class_="strong"), f"{m['w_logit']:.0%} logistic regression, {1 - m['w_logit']:.0%} drive-by-drive simulation centered on the "
-                     "regression's margin. The mix is whatever did best in earlier seasons."),
-                ui.p(ui.span("Data limits. ", class_="strong"), "FBS play-by-play starts in 2014, FCS in 2022, so older FCS ratings rest on scores. Injuries and bowl opt-outs "
-                     "aren't in the data."),
-                ui.p(ui.span("Playoff. ", class_="strong"), "Every possible matchup in the field gets a win probability, and each team's chance of reaching a round combines every "
-                     "path to it. Each game is treated as independent of the last until the ratings update the next morning."), class_="card about"),
-            ui.div(
-                ui.div(ui.h2("Quarterbacks"), class_="card-head col"),
-                ui.p("A quarterback starts at the average for his high-school recruiting grade and year in college, in EPA per dropback against an average FBS defense. "
-                     "His own dropbacks then move him above or below that curve, recent seasons counting more, and he keeps that gap as he ages.", class_="muted"),
+                ui.h2("Quarterbacks"),
+                ui.p("Where a quarterback starts, by recruiting grade and year in college: EPA per dropback against an average FBS defense. His own dropbacks then move him above or below that curve, "
+                     "recent seasons counting more.", class_="muted"),
                 ui.div(ui.tags.table(ui.tags.thead(ui.tags.tr(ui.tags.th("Recruit"), *[ui.tags.th(h) for h in ("1st year", "2nd", "3rd", "4th", "5th")])),
-                                     ui.tags.tbody(*[tr(r["label"], *[epa(v) for v in r["epa"]]) for r in a["aging"]]), class_="vars"), class_="table-scroll")
+                                     ui.tags.tbody(*[ui.tags.tr(ui.tags.td(r["label"]), *[ui.tags.td(epa(v), class_="num" + age(v)) for v in r["epa"]]) for r in a["aging"]]), class_="vars"), class_="table-scroll")
                 if a["aging"] else None, class_="card about"),
             ui.div(
-                ui.div(ui.h2("Accuracy"), class_="card-head col"),
-                ui.p("Error is the standard error of the predicted margin, in points, on games with a closing line. Every season is predicted by a model fit only on "
-                     "earlier ones.", class_="muted"),
+                ui.h2("Accuracy"),
+                ui.p("Error is the standard error of the predicted margin, in points, on games with a closing line. Every season is predicted by a model fit only on earlier ones.", class_="muted"),
                 ui.h3(f"{a['season']} so far"), acc_table(cur), ui.h3("Since 2023"), acc_table(ho),
-                ui.p("Settings were tuned on 2019 to 2022. The one later change is the FBS-FCS correction, added after seeing misses since 2023, so that row "
-                     "is a little flattering.", class_="muted"), class_="card about"),
+                ui.p("Settings were tuned on 2019 to 2022. The FBS-FCS correction came later, after seeing misses since 2023, so that row is a little flattering.", class_="muted"), class_="card about"),
             ui.div(
-                ui.div(ui.h2("The simulation"), class_="card-head col"),
-                ui.p(f"On {sim['games']:,} games it didn't train on, the simulation put {sim['pred_abs3']:.1%} on 3-point margins ({sim['actual_abs3']:.1%} happened) and "
-                     f"{sim['pred_abs7']:.1%} on 7-point margins ({sim['actual_abs7']:.1%}), and averaged {sim['total_sim']:.0f} total points ({sim['total']:.0f} happened). Log loss, "
-                     f"lower is better: logistic {sim['logloss_logit']:.4f}, simulation {sim['logloss_sim']:.4f}, blend {sim['logloss_blend']:.4f}.", class_="muted"),
+                ui.h2("The simulation"),
+                ui.p(f"On {sim['games']:,} games it didn't train on."),
+                facts(fact("Margin of exactly 3", f"{sim['pred_abs3']:.1%}", f"actual {sim['actual_abs3']:.1%}"), fact("Margin of exactly 7", f"{sim['pred_abs7']:.1%}", f"actual {sim['actual_abs7']:.1%}"),
+                      fact("Total points", f"{sim['total_sim']:.0f}", f"actual {sim['total']:.0f}"),
+                      fact("Win prob. log loss", f"{sim['logloss_blend']:.4f}", f"blended; logistic {sim['logloss_logit']:.4f}, simulation {sim['logloss_sim']:.4f}")),
+                ui.p("Lower log loss is better.", class_="muted"),
                 class_="card about"),
             ui.div(
-                ui.div(ui.h2("The variables"), class_="card-head col"),
-                ui.p("Home minus away, sorted by how many points a typical gap between two teams (one standard deviation, SD) is worth.", class_="muted"),
+                ui.h2("The variables"),
+                ui.p("Biggest effect first: how many points a typical gap between two teams (one standard deviation, SD) is worth.", class_="muted"),
                 ui.tags.table(ui.tags.thead(ui.tags.tr(ui.tags.th("Variable"), ui.tags.th("Points per 1 SD"), ui.tags.th("Coefficient"))),
                               ui.tags.tbody(*[ui.tags.tr(ui.tags.td(ui.div(FEATURES[k][0], class_="strong"), ui.div(FEATURES[k][1], class_="muted")),
-                                                         ui.tags.td(f"{v * s:+.2f}", class_="eff"), ui.tags.td(f"{v:+.3f}", class_="num")) for k, v, s in imp]), class_="vars"),
-                ui.p("Tested and left out because they didn't improve predictions on unseen seasons: results against mutual opponents, transfer-portal gains (roster "
-                     "talent already includes them), separate offense and defense ratings, byes, and bowl games.", class_="muted"), class_="card about"))
+                                                         look.effect(v * s, max(abs(v * s) for _, v, s in imp)), ui.tags.td(f"{v:+.3f}", class_="num")) for k, v, s in imp]), class_="vars"),
+                ui.p("Tested and left out, because they didn't improve predictions on unseen seasons: results against mutual opponents, transfer-portal gains, separate offense and defense "
+                     "ratings, byes, and bowl games.", class_="muted"), class_="card about"))
 
     return tabs, page, updated

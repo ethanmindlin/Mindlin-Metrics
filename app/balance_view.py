@@ -6,6 +6,9 @@ from datetime import date
 
 from shiny import reactive, ui
 
+import look
+from look import fact, facts, scatter, segs, sort_th
+
 VIEWS = [("cap", "Salary Cap"), ("picks", "Draft Picks"), ("value", "Contract Value")]
 LINES = [("Salary cap", "cap"), ("Luxury tax", "tax"), ("First apron", "ap1"), ("Second apron", "ap2")]
 DEALS = [("sure", "Under contract"), ("player", "Player option"), ("team", "Team option"), ("waived", "Waived, still paid")]
@@ -33,35 +36,8 @@ def short(name):
     return " ".join(parts[1:]) or name
 
 
-def steps(lo, hi, by):
-    """Round numbers between two values, for an axis."""
-    return [i * by for i in range(math.ceil(lo / by - 1e-9), math.floor(hi / by + 1e-9) + 1)]
-
-
-def scatter(points, xs, ys, labels, xlines=(), trend=None):
-    """A scatter chart whose text and marks keep their size on a phone. points: (x, y, tag, tooltip, class), later ones on top;
-    xs, ys: (low, high, tick step, tick format); labels: (x, y, words, class); xlines: (x, words, class); trend: (start, slope)."""
-    def px(x):
-        return 100 * (x - xs[0]) / (xs[1] - xs[0])
-
-    def py(y):
-        return 100 * (y - ys[0]) / (ys[1] - ys[0])
-    marks = [ui.div(class_="sc-grid" + (" zero" if y == 0 else ""), style=f"bottom:{py(y):.2f}%") for y in steps(*ys[:3])]
-    marks += [ui.span(ys[3](y), class_="sc-y", style=f"bottom:{py(y):.2f}%") for y in steps(*ys[:3])]
-    marks += [ui.span(xs[3](x), class_="sc-x", style=f"left:{px(x):.2f}%") for x in steps(*xs[:3])]
-    marks += [ui.div(ui.span(words), class_=f"sc-line {cls}", style=f"left:{px(x):.2f}%") for x, words, cls in xlines]
-    if trend:
-        a, b = (100 - py(trend[0] + trend[1] * x) for x in xs[:2])
-        marks.append(ui.HTML(f'<svg class="sc-trend" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="{a:.2f}" x2="100" y2="{b:.2f}"/></svg>'))
-    for x, y, tag, tip, cls in points:
-        side = " left" if px(x) < 18 else " right" if px(x) > 82 else ""
-        marks.append(ui.div(tag, class_=f"sc-point {cls}{side}", style=f"left:{px(x):.2f}%;bottom:{py(y):.2f}%", data_tip=tip))
-    marks += [ui.span(words, class_=f"sc-label {cls}", style=f"left:{px(x):.2f}%;bottom:{py(y):.2f}%") for x, y, words, cls in labels]
-    return ui.div(*marks, class_="sc-plot")
-
-
 def register(input, output, session, folder, cfg):
-    """Returns the page. cfg: badge(team, size), teams() -> {abbr: team}, headshot(id), ratings() -> {abbr: healthy rating}."""
+    """Returns the page. cfg: badge(team, size), color(abbr), teams() -> {abbr: team}, headshot(id), ratings() -> {abbr: healthy rating}."""
     def reader(name):
         path = folder / name
 
@@ -92,21 +68,12 @@ def register(input, output, session, folder, cfg):
     on("bs_sort", sorter(order))
     on("bs_cap_sort", sorter(cap_order))
 
-    def segs(name, choices, now, label):
-        return ui.div(ui.span(label, class_="muted"), *[ui.tags.a(text, class_="seg" + (" active" if v == now else ""),
-                      onclick=f"Shiny.setInputValue('{name}', '{v}', {{priority: 'event'}})") for v, text in choices], class_="segs")
-
-    def th(event, now, k, label, tip="Sort", cls=""):
-        col, desc = now
-        return ui.tags.th(label + ((" \u25BC" if desc else " \u25B2") if k == col else ""), class_="sortable" + (" sorted" if k == col else "") + cls, title=tip,
-                          onclick=f"Shiny.setInputValue('{event}', '{k}', {{priority: 'event'}})")
-
     def team_cell(abbr):
         t = cfg["teams"]()[abbr]
         return ui.div(cfg["badge"](t, "sm"), ui.span(abbr), class_="side-head")
 
     def open_team(abbr):
-        return {"class_": "bs-row", "tabindex": "0", "onclick": f"Shiny.setInputValue('bs_team', '{abbr}', {{priority: 'event'}})",
+        return {"class_": "bs-row", "tabindex": "0", "onclick": look.send("bs_team", abbr),
                 "onkeydown": "if (event.key === 'Enter') this.click()"}
 
     def total(d, abbr, i):
@@ -120,25 +87,30 @@ def register(input, output, session, folder, cfg):
         col, desc = cap_order()
         rows.sort(key=lambda r: r["team"] if col == "team" else r["n"] if col == "n" else r["total"], reverse=desc)
 
-        def head(*a):
-            return th("bs_cap_sort", cap_order(), *a)
+        def head(k, label, tip="Sort", cls=""):
+            return sort_th("bs_cap_sort", k, label, cap_order(), tip, cls)
+        top = 1.03 * max([r["total"] for r in rows] + [lines[3]])
+
+        def track(r):
+            return ui.tags.td(ui.HTML(f'<span class="cap-track" aria-hidden="true"><i style="width:{100 * r["total"] / top:.1f}%;background:{look.solid(cfg["color"](r["team"]))}"></i>'
+                                      + "".join(f'<b class="cap-mark {key}" style="left:{100 * x / top:.1f}%"></b>' for (_, key), x in zip(LINES, lines)) + "</span>"))
         return ui.TagList(
-            year_segs(d), line_note(d, i),
+            year_segs(d), ui.div(*[ui.span(ui.span(class_=f"bs-key {key} line"), f"{label} ${x:.1f}M") for (label, key), x in zip(LINES, lines)], class_="bs-legend"), line_note(d, i),
             ui.div(ui.tags.table(
-                ui.tags.thead(ui.tags.tr(ui.tags.th("#"), head("team", "Team"), head("n", "Players", "Players under contract, options included", " stat first"), head("total", "Salaries", "Sort", " stat"),
-                                         *[ui.tags.th(f"{label} room", class_="stat", title=f"How far the team is under the {label.lower()}; red is over") for label, _ in LINES])),
-                ui.tags.tbody(*[ui.tags.tr(ui.tags.td(str(k), class_="rank"), ui.tags.td(team_cell(r["team"]), class_="strong"), ui.tags.td(str(r["n"]), class_="stat num first"),
-                                           ui.tags.td(f"${r['total']:.1f}M", class_="stat num strong"), *[room(x - r["total"]) for x in lines], **open_team(r["team"]))
+                ui.tags.thead(ui.tags.tr(ui.tags.th("#"), head("team", "Team"), ui.tags.th("Against the lines", class_="txt", style="width:32%"), head("total", "Salaries", "Sort", "stat"),
+                                         *[ui.tags.th(f"{label} room", class_="stat", title=f"How far the team is under the {label.lower()}; below zero is over") for label, _ in LINES],
+                                         head("n", "Players", "Players under contract, options included", "stat"))),
+                ui.tags.tbody(*[ui.tags.tr(ui.tags.td(str(k), class_="rank"), ui.tags.td(team_cell(r["team"]), class_="strong"), track(r),
+                                           ui.tags.td(f"${r['total']:.1f}M", class_="stat num strong"), *[room(x - r["total"]) for x in lines], ui.tags.td(str(r["n"]), class_="stat num"), **open_team(r["team"]))
                                 for k, r in enumerate(rows, 1)]),
-                class_="rank-table", data_m="Salaries|Salary cap room|First apron room"), class_="table-scroll"),
+                class_="rank-table cap-list", data_m="Salaries|Salary cap room|First apron room"), class_="table-scroll"),
             ui.p("Pick a team to see its players and how its books change.", class_="muted"))
 
     def year_segs(d):
         return segs("bs_year", list(enumerate(d["years"])), min(year(), len(d["years"]) - 1), "Season:")
 
     def line_note(d, i):
-        lines = ", ".join(f"{label.lower()} ${x:.1f}M" for (label, _), x in zip(LINES, d["lines"][i]))
-        return ui.p(f"{d['years'][i]}: {lines}." + ("" if d["set"][i] else " These are projections." if i == 1 else " These are estimates: 6.7% growth a year."), class_="muted small")
+        return None if d["set"][i] else ui.p(f"The {d['years'][i]} lines are " + ("projections." if i == 1 else "estimates: 6.7% growth a year."), class_="muted")
 
     def bars(d, abbr, now):
         """A bar per season, split by player, with the league's lines across it."""
@@ -162,7 +134,7 @@ def register(input, output, session, folder, cfg):
                 ui.div(*stack, ui.div(f"${at:.0f}M" if at else "none", class_="bs-sum", style=f"bottom:{100 * at / top:.3f}%") if at else None,
                        *[ui.div(class_=f"bs-line {key}", style=f"bottom:{100 * x / top:.3f}%", title=f"{label} {y}: ${x:.1f}M") for (label, key), x in zip(LINES, d["lines"][i])],
                        class_="bs-plot"),
-                ui.tags.a(ui.span(y[:5], class_="bs-long"), y[5:], class_="bs-year", onclick=f"Shiny.setInputValue('bs_year', {i}, {{priority: 'event'}})"),
+                ui.tags.button(ui.span(y[:5], class_="bs-long"), y[5:], type="button", class_="bs-year", onclick=look.send("bs_year", i)),
                 class_="bs-col" + (" now" if i == now else "")))
         ends = ui.div(ui.div(*[ui.span(label, class_=f"bs-end {key}", style=f"bottom:{100 * x / top:.3f}%") for (label, key), x in zip(LINES, d["lines"][-1])], class_="bs-plot"), class_="bs-ends")
         used = {"waived" if p.get("waived") else o or "sure" for p in players for x, o in zip(p["pay"], p["opt"]) if x}
@@ -185,11 +157,11 @@ def register(input, output, session, folder, cfg):
         def ends(p):
             last = max((i for i, x in enumerate(p["pay"]) if x), default=None)
             return "-" if last is None else str(int(d["years"][last][:4]) + 1)
-        facts = [ui.div(ui.div(f"{d['years'][now]} salaries", class_="label"), ui.div(f"${spent:.1f}M", class_="big"), class_="bs-fact")]
-        facts += [ui.div(ui.div(label, class_="label"), ui.div(f"${abs(x - spent):.1f}M {'under' if x >= spent else 'over'}", class_="big " + ("good" if x >= spent else "bad")), class_="bs-fact")
-                  for (label, _), x in zip(LINES, lines)]
         return ui.TagList(
-            year_segs(d), ui.div(*facts, class_="bs-facts"), line_note(d, now), bars(d, abbr, now),
+            year_segs(d),
+            facts(fact(f"{d['years'][now]} salaries", f"${spent:.1f}M"),
+                  *[fact(label, f"${abs(x - spent):.1f}M", "under" if x >= spent else "over", "good" if x >= spent else "bad") for (label, _), x in zip(LINES, lines)]),
+            line_note(d, now), bars(d, abbr, now),
             ui.div(ui.tags.table(
                 ui.tags.thead(ui.tags.tr(ui.tags.th("Player"), ui.tags.th("Age", class_="stat"), *[ui.tags.th(y, class_="stat" + (" first" if not i else "") + (" bs-now" if i == now else "")) for i, y in enumerate(d["years"])],
                                          ui.tags.th("Ends", class_="stat", title="The summer the contract ends, if every option is picked up"))),
@@ -214,8 +186,7 @@ def register(input, output, session, folder, cfg):
         points = [(x, rating[a], cfg["badge"](teams[a], "sm"), f"{teams[a]['name']}: ${x:.1f}M, {rating[a]:+.1f}", "team" + (" dim" if now and a != now else " me" if now else ""))
                   for a, x in sorted(spent.items(), key=lambda i: i[0] == now)]
         return ui.div(ui.h2(f"What the money buys: {d['season']}"),
-                      ui.p("Each team's salaries this season against its healthy rating from Team Rankings: points better or worse than an average team on a neutral court, with nobody hurt. "
-                           "Higher is better, further left is cheaper.", class_="muted"),
+                      ui.p("Salaries against each team's healthy rating from Team Rankings. Higher is better, further left is cheaper.", class_="muted"),
                       ui.div("Healthy team rating", class_="sc-title"),
                       scatter(points, xs, ys, [], [(x, label, key) for (label, key), x in zip(LINES, lines)]),
                       ui.div("Total salary", class_="sc-title x"), class_="sc")
@@ -252,8 +223,7 @@ def register(input, output, session, folder, cfg):
 
     def cap_page(d):
         return ui.TagList(cap_team(d, team()) if team() in d["teams"] else cap_all(d), rating_chart(d),
-                          source(f"Contracts from Basketball-Reference, checked weekly (last {day(d['pulled'])}), so a trade can take a while to show. Cap holds and unlikely bonuses "
-                                 "aren't counted, so a team's official number can differ by a few million."))
+                          source(f"Contracts from Basketball-Reference, checked weekly (last {day(d['pulled'])}). Cap holds and unlikely bonuses aren't counted, so official numbers can differ by a few million."))
 
     # ---------------------------------------------------------------- draft picks
     def chip(c, full=False):
@@ -290,7 +260,7 @@ def register(input, output, session, folder, cfg):
             rows = d["teams"][team()]
 
             def cell(chips):
-                return ui.tags.td(*[ui.div(chip(c, True), ui.div(words(c), class_="muted small"), class_="pick-line") for c in chips])
+                return ui.tags.td(*[ui.div(chip(c, True), ui.div(words(c), class_="muted"), class_="pick-line") for c in chips])
             body = ui.tags.table(ui.tags.thead(ui.tags.tr(ui.tags.th("Draft"), ui.tags.th("First round"), ui.tags.th("Second round"))),
                                  ui.tags.tbody(*[ui.tags.tr(ui.tags.td(y, class_="strong bs-draft"), cell(r[0]), cell(r[1])) for y, r in zip(d["years"], rows)]), class_="rank-table picks-team")
             more = ui.p(f"Also: {d['notes'][team()][0].lower()}{d['notes'][team()][1:]}", class_="muted") if team() in d["notes"] else None
@@ -316,29 +286,39 @@ def register(input, output, session, folder, cfg):
             place[r["id"]] = last[1]
         rows = sorted((r for r in keep if not team() or r["team"] == team()), key=lambda r: r[col], reverse=desc)
         cols = [("per", "Impact per $10M", "Impact divided by salary", lambda r: f"{r['per']:+.2f}", " stat num strong first"),
-                ("over", "Surplus", f"What his Impact would cost at ${rate:.1f}M a point, minus his salary", lambda r: ui.span(f"{'+' if r['over'] >= 0 else '-'}${abs(r['over']):.1f}M", class_="good" if r["over"] >= 0 else "bad"), " stat num"),
+                ("over", "Surplus", f"What his Impact would cost at ${rate:.1f}M a point, minus his salary", lambda r: f"{'+' if r['over'] >= 0 else '-'}${abs(r['over']):.1f}M", " stat num"),
                 ("impact", "Impact", "Points a game above a replacement-level player in his minutes", lambda r: f"{r['impact']:+.1f}", " stat num"),
                 ("pay", "Salary", f"{d['season']} salary", lambda r: f"${r['pay']:.1f}M", " stat num"),
                 ("left", "Years", "Seasons left, this one and options included", lambda r: str(r["left"]), " stat num")]
 
         def head(k, label, tip="Sort", cls=""):
-            return th("bs_sort", order(), k, label, tip, cls)
+            return sort_th("bs_sort", k, label, order(), tip, cls + (" bar-cell" if k == "per" else ""))
+        heat = look.heats(keep, ["over", "impact"])
+        ends = look.reach([r["per"] for r in keep])
+
+        def cell(r, k, show, cls):
+            if k == "per":
+                return look.bar_td(show(r), r["per"], *ends, look.solid(cfg["color"](r["team"])), cls.strip())
+            return ui.tags.td(show(r), class_=cls.strip() + (heat[k](r[k]) if k in heat else ""))
         better = 100 * (1 - fits["curve"] / fits["ratio"])
         return ui.TagList(
-            ui.p(f"What each salary buys this season. Impact per $10M is Impact (Player Rankings, Model value) divided by salary; it favors cheap deals. Surplus is what that Impact would cost at the "
-                 f"veterans' going rate, ${rate:.1f}M a point, minus what he's paid; it favors stars.", class_="muted"),
-            ui.p(f"Why divide: among {v['n']} veterans, Impact rises with salary in close to a straight line through zero. On players left out of the fit, a plain ratio misses by {fits['ratio']:.2f} points, a line with a "
-                 f"starting value by {fits['line']:.2f}, a curve by {fits['curve']:.2f} ({better:.0f}% better) and a log fit by {fits['log']:.2f}.", class_="muted"),
-            ui.p("Rookie-scale pay is set by draft slot, so those deals are ranked but left out of the rate. Second-round picks and minimum deals are also cheap by rule and do count.", class_="muted"),
             segs("bs_who", WHO, who(), "Contracts:"),
+            look.leaders([{"face": cfg["headshot"](r["id"]), "name": r["name"], "team": f"{r['team']}, ${r['pay']:.1f}M", "value": f"{'+' if r['over'] >= 0 else '-'}${abs(r['over']):.0f}M", "color": cfg["color"](r["team"])}
+                          for r in sorted(rows, key=lambda r: -r["over"])[:5]], "surplus"),
             value_chart(d, keep),
-            ui.p(f"{len(keep)} players with at least {v['least']} minutes and a full-season contract. This season only: injuries and later years aren't counted.", class_="muted small"),
+            ui.div(ui.span(f"{len(keep)} players with at least {v['least']} minutes and a full-season contract", class_="muted"), look.SCALE, class_="table-key"),
             ui.div(ui.tags.table(
-                ui.tags.thead(ui.tags.tr(ui.tags.th("#"), head("name", "Player"), head("team", "Team"), *[head(k, label, tip, cls.replace(" strong", "").replace(" num", "")) for k, label, tip, _, cls in cols])),
+                ui.tags.thead(ui.tags.tr(ui.tags.th("#"), head("name", "Player"), head("team", "Team", "Sort", "txt"), *[head(k, label, tip, cls.replace(" strong", "").replace(" num", "")) for k, label, tip, _, cls in cols])),
                 ui.tags.tbody(*[ui.tags.tr(ui.tags.td(str(place[r["id"]]), class_="rank"),
-                                           ui.tags.td(ui.div(cfg["headshot"](r["id"]), ui.div(r["name"], ui.span("Rookie scale", class_="bs-tag") if r["rookie"] else None, ui.span(r["team"], class_="m-only")), class_="aw-player"), class_="strong"),
-                                           ui.tags.td(team_cell(r["team"])), *[ui.tags.td(show(r), class_=cls.strip()) for _, _, _, show, cls in cols]) for r in rows]),
-                class_="rank-table", data_m="Impact per $10M|Surplus|Salary"), class_="table-scroll") if rows else ui.div("No players match.", class_="empty-note"),
+                                           ui.tags.td(ui.div(cfg["headshot"](r["id"]), ui.div(r["name"], ui.span("Rookie scale", class_="bs-tag") if r["rookie"] else None, ui.span(f"{r['team']} · ${r['pay']:.1f}M" + (" · rookie scale" if r["rookie"] else ""), class_="m-only")), class_="aw-player"), class_="strong"),
+                                           ui.tags.td(team_cell(r["team"])), *[cell(r, k, show, cls) for k, _, _, show, cls in cols]) for r in rows]),
+                class_="rank-table worth-list", data_m="Impact per $10M|Surplus"), class_="table-scroll") if rows else ui.div("No players match.", class_="empty-note"),
+            look.notes(("Impact per $10M", "is Impact (Player Rankings, Model value) divided by salary. It favors cheap deals."),
+                       ("Surplus", f"is what that Impact would cost at the veterans' going rate, ${rate:.1f}M a point, minus what he's paid. It favors stars."),
+                       ("Rookie-scale pay", "is set by draft slot, so those deals are ranked but left out of the rate. Second-round picks and minimum deals are also cheap by rule and do count."),
+                       ("Why divide:", f"among {v['n']} veterans, Impact rises with salary in close to a straight line through zero. On players left out of the fit, a plain ratio misses by {fits['ratio']:.2f} points, "
+                        f"a line with a starting value by {fits['line']:.2f}, a curve by {fits['curve']:.2f} ({better:.0f}% better) and a log fit by {fits['log']:.2f}."),
+                       "This season only: injuries and later years aren't counted."),
             source(f"Impact through {day(d['through'])}; salaries from Basketball-Reference."))
 
     # ---------------------------------------------------------------- page
@@ -347,7 +327,7 @@ def register(input, output, session, folder, cfg):
         return f"{x:%b} {x.day}, {x.year}"
 
     def source(text):
-        return ui.p(text, class_="muted small")
+        return ui.p(text, class_="muted")
 
     def page():
         d = picks() if view() == "picks" else contracts()
@@ -355,8 +335,10 @@ def register(input, output, session, folder, cfg):
         pick = ui.tags.select(ui.tags.option("All teams", value="", selected=None if team() else "selected"),
                               *[ui.tags.option(f"{t['city']} {t['name']}", value=a, selected="selected" if a == team() else None) for a, t in sorted(teams.items(), key=lambda x: (x[1]["city"], x[1]["name"]))],
                               class_="form-select bs-team", aria_label="Team", onchange="Shiny.setInputValue('bs_team', this.value, {priority: 'event'})")
-        name = f"{teams[team()]['city']} {teams[team()]['name']}" if team() in teams else "Balance Sheet"
+        one = teams.get(team())
         body = {"cap": cap_page, "picks": picks_page, "value": value_page}[view()](d) if d else ui.div("This page fills in after the next update.", class_="empty-note")
-        return ui.div(ui.h1(ui.span(cfg["badge"](teams[team()], "md"), " ", name, class_="side-head") if team() in teams else name),
-                      ui.div(segs("bs_view", VIEWS, view(), "Show:"), pick, class_="bs-top"), body, class_="card bs")
+        return ui.TagList(
+            look.page_top(ui.span(cfg["badge"](one, "md"), f"{one['city']} {one['name']}", class_="side-head") if one else "Balance Sheet",
+                          {"cap": "What every team owes, against the league's spending lines.", "picks": "Who owns which picks, and the terms on each.", "value": "What each salary buys in Impact this season."}[view()], pick),
+            ui.div(segs("bs_view", VIEWS, view()), body, class_="card bs"))
     return page
