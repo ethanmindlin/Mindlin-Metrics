@@ -27,9 +27,13 @@ def ranked(r, col):
     return r.get(col, 0) is not None and col not in r["few"]
 
 
-def cell(r, k, fm, cls):
+def text(r, k, fm):
     v = r.get(k)
-    text = "-" if v is None else f"{100 * v + 1e-9:.1f}" if fm == ".1%" else format(v + 1e-9 if fm == ".1f" else v, fm)     # 7.25 is 7.3, as in official averages
-    if text.startswith("-") and len(text) > 1 and not float(text):       # no -0.0
-        text = "+" + text[1:]
-    return ui.tags.td(ui.span(text, class_="few") if k in r["few"] else text, class_="num" + cls, _add_ws=False)     # spaces would make it a long value on phones
+    out = "-" if v is None else f"{100 * v + 1e-9:.1f}" if fm == ".1%" else format(v + 1e-9 if fm == ".1f" else v, fm)     # 7.25 is 7.3, as in official averages
+    return "+" + out[1:] if out.startswith("-") and len(out) > 1 and not float(out) else out       # no -0.0
+
+
+def cell(r, k, fm, cls, heat=None):
+    few, words = k in r["few"], text(r, k, fm)
+    tint = heat(r.get(k)) if heat and not few else ""
+    return ui.tags.td(ui.span(words, class_="few") if few else words, class_="num" + cls + tint, _add_ws=False)     # spaces would make it a long value on phones

@@ -20,8 +20,10 @@ from html import escape
 import numpy as np
 from shiny import reactive, render, ui
 
+import look
 import player_comp as C
 from history_view import fmt_stat
+from look import blend, rgb
 
 OFFENSE = [("efg", "eFG%", 1), ("tov_pct", "Turnovers", -1), ("oreb_pct", "Off. rebounds", 1), ("ft_rate", "Free throws", 1)]       # key, name, which way is better
 DEFENSE = [("opp_efg", "Opp. eFG%", -1), ("opp_tov", "Opp. turnovers", 1), ("opp_oreb", "Opp. off. rebounds", -1), ("opp_ft", "Opp. free throws", -1)]
@@ -82,15 +84,6 @@ def everyone(path, stamp):
     return out
 
 
-def rgb(c):
-    c = c.lstrip("#")
-    return [int(c[i:i + 2], 16) for i in (0, 2, 4)]
-
-
-def blend(c, to, part):
-    return "#" + "".join(f"{round(a + (b - a) * part):02x}" for a, b in zip(rgb(c), rgb(to)))
-
-
 def colors(a, b):
     """A color for each side from its (main, second) colors: visible on white and easy to tell apart."""
     def seen(c):
@@ -106,15 +99,6 @@ def colors(a, b):
 
 
 # ---------------------------------------------------------------- drawing
-
-def pie_svg(p, ca, cb, na, nb):
-    r = 45
-    x, y = 50 + r * math.sin(2 * math.pi * p), 50 - r * math.cos(2 * math.pi * p)
-    big = int(p > .5)
-    return ui.HTML(f'<svg viewBox="0 0 100 100" class="cmp-pie" role="img" aria-label="{escape(na)} {p:.0%}, {escape(nb)} {1 - p:.0%}">'
-                   f'<path d="M50 50 L50 5 A{r} {r} 0 {big} 1 {x:.2f} {y:.2f} Z" fill="{ca}" stroke="#fff"><title>{escape(na)} {p:.1%}</title></path>'
-                   f'<path d="M50 50 L{x:.2f} {y:.2f} A{r} {r} 0 {1 - big} 1 50 5 Z" fill="{cb}" stroke="#fff"><title>{escape(nb)} {1 - p:.1%}</title></path></svg>')
-
 
 def pentagon_svg(title, axes, sides, edge=3):
     """axes: names. sides: [(color, name, [standard deviations better than average], [tooltip text])]; edge: how many the edge is above average, and the center below."""
@@ -156,7 +140,7 @@ def sign(a, b, ta, tb):
 
 def sides_table(heads, body):
     """One column of stats down the middle with a side for each player or team."""
-    return ui.tags.table(ui.tags.thead(ui.tags.tr(ui.tags.th(heads[0]), ui.tags.th(""), ui.tags.th(heads[1]))), ui.tags.tbody(*body), class_="cmp-table cmp-sides")
+    return ui.tags.table(ui.tags.thead(ui.tags.tr(ui.tags.th(heads[0]), ui.tags.th(ui.span("Stat", class_="sr")), ui.tags.th(heads[1]))), ui.tags.tbody(*body), class_="cmp-table cmp-sides")
 
 
 def versus(rows, heads, unit, note=None):
@@ -169,9 +153,9 @@ def versus(rows, heads, unit, note=None):
             s = {">": "<", "<": ">"}.get(s, s)
         best = {">": 1, "<": -1}.get(s, 0) if good else 0
         body.append(ui.tags.tr(ui.tags.td(ta, class_="side" + (" best" if best > 0 else ""), title=show(a, fmt) if unit == "z" else None),
-                               ui.tags.td(ui.div(label), ui.div("lower is better", class_="muted small") if good < 0 else None, ui.div(s, class_="vs"), class_="mid", title=tip),
+                               ui.tags.td(ui.div(label), ui.div("lower is better", class_="muted") if good < 0 else None, ui.div(s, class_="vs"), class_="mid", title=tip),
                                ui.tags.td(tb, class_="side" + (" best" if best < 0 else ""), title=show(b, fmt) if unit == "z" else None)))
-    return ui.TagList(sides_table(heads, body), ui.p(note, class_="muted small") if note else None)
+    return ui.TagList(sides_table(heads, body), ui.p(note, class_="muted") if note else None)
 
 
 def shade(gap):
@@ -210,9 +194,8 @@ def register(input, output, p, hist, league, cfg):
     def value(name, default=None):
         return (input[f"{p}_{name}"]() if f"{p}_{name}" in input else None) or default
 
-    def segs(name, choices, now, label):
-        return ui.div(ui.span(label, class_="muted"), *[ui.tags.a(text, class_="seg" + (" active" if k == now else ""),
-                      onclick=f"Shiny.setInputValue('{p}_{name}', '{k}', {{priority: 'event'}})") for k, text in choices], class_="segs")
+    def segs(name, choices, now, label=None):
+        return look.segs(f"{p}_{name}", choices, now, label)
 
     @reactive.effect
     @reactive.event(input[f"{p}_kind"])
@@ -340,7 +323,7 @@ def register(input, output, p, hist, league, cfg):
                 menus = pickers()
             body = [ui.div(menus, ui.output_ui(f"{p}_units"), class_="card"),
                     *([ui.output_ui(f"{p}_sim")] if now == "teams" else []), ui.output_ui(f"{p}_body"), *([ui.output_ui(f"{p}_more")] if now == "teams" else [])]
-        return ui.TagList(ui.div(ui.h1("Comparisons"), segs("kind", [("teams", "Teams"), ("players", "Players")], now, "Compare:"), class_="card cmp-top"), *body)
+        return ui.TagList(look.page_top("Comparisons", "Two teams or players from any season, side by side.", segs("kind", [("teams", "Teams"), ("players", "Players")], now)), *body)
 
     @reactive.calc
     def pair():
@@ -361,9 +344,8 @@ def register(input, output, p, hist, league, cfg):
     @output(id=f"{p}_units")
     @render.ui
     def _units():
-        how = ("Standard deviations from the average of that season and the ones beside it, as on Historical Comps, so eras can be compared." if unit() == "z"
-               else "The numbers as they were. Scoring, pace and threes have changed a lot over the years.")
-        return ui.div(segs("unit", UNITS, unit(), "Numbers:"), ui.p(how, class_="muted small"))
+        how = ("These are standard deviations (SD) from the average of that season and the ones beside it, so you can compare eras." if unit() == "z" else "These are the numbers as they were.")
+        return ui.div(segs("unit", UNITS, unit(), "Numbers:"), ui.p(how, class_="muted", style="margin:8px 0 0"), style="margin-top:16px")
 
     @output(id=f"{p}_body")
     @render.ui
@@ -415,7 +397,7 @@ def register(input, output, p, hist, league, cfg):
             x, y = (s[n] if n < len(s) else None for s in (A, B))
             s = sign(x["z"]["impact"], y["z"]["impact"], sds(x), sds(y)) if x and y else ""
             rows.append(ui.tags.tr(who(x, "a"), *[ui.tags.td(text(x, k), class_="num" + (" cmp-hide" if k != "impact" else " imp" + (" best" if s == ">" else "")), title=sds(x) if k == "impact" else None) for k, _ in cols],
-                                   ui.tags.td(ui.div(s, class_="vs"), ui.div(C.POSITIONS[n] if n < 5 else "Bench", class_="muted small"), class_="mid"),
+                                   ui.tags.td(ui.div(s, class_="vs"), ui.div(C.POSITIONS[n] if n < 5 else "Bench", class_="muted"), class_="mid"),
                                    *[ui.tags.td(text(y, k), class_="num b" + (" cmp-hide" if k != "impact" else " imp" + (" best" if s == "<" else "")), title=sds(y) if k == "impact" else None) for k, _ in cols[::-1]], who(y, "b")))
         head = ui.tags.tr(ui.tags.th(cfg["short"](a)), *[ui.tags.th(h, class_="num" + (" cmp-hide" if k != "impact" else "")) for k, h in cols], ui.tags.th(""),
                           *[ui.tags.th(h, class_="num b" + (" cmp-hide" if k != "impact" else "")) for k, h in cols[::-1]], ui.tags.th(cfg["short"](b), class_="b"))
@@ -430,11 +412,11 @@ def register(input, output, p, hist, league, cfg):
 
         def tile(t, z, q, color, side):
             n = t.get("stars", 0)
-            return ui.div(cfg["badge"](t, "lg"), ui.div(t["name"], class_="strong cmp-name"),
+            return ui.div(ui.span(cfg["badge"](t, "lg"), class_="plate"), ui.div(t["name"], class_="cmp-name"),
                           ui.div(t["season"] + (" (so far)" if t["season"] == h["current_season"] else "") + f", {t['w']}-{t['l']}", class_="muted"),
-                          ui.div(cfg["stars"][n], class_="po-star small") if n else None,
-                          ui.div(f"{q:.0%}" if .005 < q < .995 else ">99%" if q > .5 else "<1%", class_="cmp-prob", style=f"border-color:{color}"),
-                          ui.div(ui.tags.b(f"{t['raw']['net']:+.1f}"), f" net rating ({z:+.1f} SD)", title=cfg["net"]), class_=f"cmp-tile {side}")
+                          ui.div(look.icon("star"), " ", cfg["stars"][n], class_="po-star") if n else None,
+                          ui.div(look.pct(q), class_="cmp-prob"),
+                          ui.div(f"{t['raw']['net']:+.1f} net rating ({z:+.1f} SD)", class_="muted", title=cfg["net"]), class_=f"cmp-tile {side}", style=look.paint(color))
 
         def factor(stats, rating):
             key, name, tip, fmt, good = rating
@@ -449,19 +431,17 @@ def register(input, output, p, hist, league, cfg):
         off, de = factor(OFFENSE, cfg["ratings"][0]), factor(DEFENSE, cfg["ratings"][1])
         style = [(s["label"], s["desc"], S.raw(a, s["key"]), S.raw(b, s["key"]), S.z(a, s["key"], u == "z"), S.z(b, s["key"], u == "z"), s["fmt"]) for s in h["stats"] if s["group"] == "style"]
         return ui.TagList(
-            ui.div(ui.div(ui.h2("Neutral-court win probability"), class_="card-head"),
-                   ui.div(tile(a, za, prob, ca, "a"), pie_svg(prob, ca, cb, *heads), tile(b, zb, 1 - prob, cb, "b"), class_="cmp-odds"),
-                   ui.p("One game, each team as it played over its season. It compares how far above average each net rating was for its era, "
-                        "so it asks who'd win if both were that dominant in the same season.", class_="muted small"), class_="card") if not pair() else None,
+            ui.div(ui.h2("Who wins on a neutral court?", style="margin-bottom:12px"),
+                   ui.div(tile(a, za, prob, ca, "a"), tile(b, zb, 1 - prob, cb, "b"), class_="cmp-odds"),
+                   ui.p("They play one game, and each team is as far above average as it was in its own era.", class_="muted"), class_="card") if not pair() else None,
             ui.div(ui.div(ui.h2("Players"), class_="card-head"), roster_table(a, b),
-                   ui.p("The five with the most minutes, matched from smallest to biggest, then the bench by minutes. Impact is points a game he adds, from RAPM and minutes. "
-                        "> and < compare it in standard deviations from the average rotation player of each player's era, so the smaller number can win.", class_="muted small"), class_="card"),
+                   look.notes("The five with the most minutes are matched from smallest to biggest, then the bench by minutes.", ("Impact", "is points a game a player adds, from RAPM and minutes."),
+                              ("> and <", "compare Impact against each player's era, so the smaller number can win.")), class_="card"),
             ui.div(ui.div(ui.h2("Four factors"), class_="card-head"), key,
                    ui.h3("Offense", class_="cmp-h3"), *off, ui.h3("Defense", class_="cmp-h3"), *de,
-                   ui.p("Farther out is always better. The dashed ring is average and the edge is 3 standard deviations better, " + ("against its era." if u == "z" else f"against every team since {cfg['since']}.")
-                        + " The better side of each row is bold.", class_="muted small"), class_="card"),
+                   ui.p("On the charts, farther out is better. The dashed ring is average and the edge is 3 SD better, " + ("against its era." if u == "z" else f"against every team since {cfg['since']}."), class_="muted"), class_="card"),
             ui.div(ui.div(ui.h2("Style"), class_="card-head"), style_table(style, heads, u),
-                   ui.p("Green means they played alike and red means they didn't. Gaps are in standard deviations " + ("within each team's era." if u == "z" else "over every season."), class_="muted small"), class_="card"))
+                   ui.p("Green means they played alike, and red means they didn't.", class_="muted"), class_="card"))
 
     # ---- players
     def player_body():
@@ -480,11 +460,10 @@ def register(input, output, p, hist, league, cfg):
         def tile(k, color, side, other):
             ft, inch = divmod(int(c["height"][k]), 12)
             cls = f", {c['cls'][k]}" if c["cls"][k] else ""
-            return ui.div(cfg["face"](c["season"][k], int(c["team"][k]), c["name"][k], int(c["id"][k]), None), ui.div(c["name"][k], class_="strong cmp-name", style=f"border-color:{color}"),
+            return ui.div(cfg["face"](c["season"][k], int(c["team"][k]), c["name"][k], int(c["id"][k]), None), ui.div(c["name"][k], class_="cmp-name"),
                           ui.div(f"{c['season'][k]} {c['abbr'][k]}, {C.POSITIONS[L.pos[k]]}{cls}, {ft}'{inch}\"", class_="muted"),
-                          ui.div(ui.tags.b(f"{c['impact'][k]:+.1f}"), f" Impact ({L.z['impact'][k]:+.1f} SD)"),
-                          ui.div(*[ui.span(n, class_="skill" + (" same" if n in other else ""), title=tip) for n, tip in L.skills(k)], class_="skills"),
-                          class_=f"cmp-tile {side}")
+                          ui.div(f"{c['impact'][k]:+.1f}", class_="cmp-prob"), ui.div(f"Impact ({L.z['impact'][k]:+.1f} SD)", class_="muted"),
+                          ui.div(*[look.skill(n, tip, n in other) for n, tip in L.skills(k)], class_="skills"), class_=f"cmp-tile {side}", style=look.paint(color))
 
         def rows(stats):
             return [(name, None, c[k][i], c[k][j], L.z_of(k, c[k][i], c["season"][i]), L.z_of(k, c[k][j], c["season"][j]), fmt, good) for k, name, fmt, good in stats]
@@ -501,17 +480,16 @@ def register(input, output, p, hist, league, cfg):
                             ui.tags.td(ui.div("Primary skills"), ui.div(("None shared", "One shared", "Both shared")[both], class_="small"), class_="mid", style=f"background:{shade(2 - both)}"),
                             ui.tags.td(*[ui.div(n) for n, _ in L.skills(j)], class_="side words"))
         return ui.TagList(
-            ui.div(ui.div(tile(i, ca, "a", mine[1]), ui.div("vs.", class_="muted cmp-vs"), tile(j, cb, "b", mine[0]), class_="cmp-odds"), class_="card"),
+            ui.div(tile(i, ca, "a", mine[1]), tile(j, cb, "b", mine[0]), class_="cmp-odds"),
             ui.div(ui.div(ui.h2("Profile"), class_="card-head"),
                    ui.div(*[ui.span(ui.span(class_="sw", style=f"background:{color}"), name, class_="key") for color, name, *_ in sides], class_="legend"),
                    pentagon_svg("Profile", [known[x][0] for x in PLAYER_PENTAGON], sides, 4),
-                   ui.p("Farther out is better. The dashed ring is average and the edge is 4 standard deviations better, " + ("against each player's era." if era else f"against every player since {cfg['since']}.")
-                        + (f" Too few threes to rate {' or '.join(unrated)}, so 3P talent is drawn at average." if unrated else ""), class_="muted small"), class_="card"),
-            ui.div(ui.div(ui.h2("Box score"), class_="card-head"), versus(rows(BOX), heads, u, "Per game. The better side of each row is bold."), class_="card"),
-            ui.div(ui.div(ui.h2("Advanced"), class_="card-head"), versus(rows(ADVANCED), heads, u, "Impact is points a game he adds, from RAPM and minutes. The better side of each row is bold."), class_="card"),
+                   ui.p("Farther out is better. The dashed ring is average and the edge is 4 SD better, " + ("against each player's era." if era else f"against every player since {cfg['since']}.")
+                        + (f" Too few threes to rate {' or '.join(unrated)}, so 3P talent is drawn at average." if unrated else ""), class_="muted"), class_="card"),
+            ui.div(ui.div(ui.h2("Box score"), class_="card-head"), versus(rows(BOX), heads, u, "Per game."), class_="card"),
+            ui.div(ui.div(ui.h2("Advanced"), class_="card-head"), versus(rows(ADVANCED), heads, u, "Impact is points a game a player adds, from RAPM and minutes."), class_="card"),
             ui.div(ui.div(ui.h2("Style"), class_="card-head"), style_table(style, heads, u, [skills]),
-                   ui.p("Green means they play alike and red means they don't. Gaps are in standard deviations " + ("within each player's era." if era else "over every season.")
-                        + " The first primary skill is his best against others at his position and the second is his best against all players.", class_="muted small"), class_="card"))
+                   ui.p("Green means they play alike, and red means they don't. A player's first skill is his best against others at his position, and the second is his best against everyone.", class_="muted"), class_="card"))
 
     page.pair = pair
     return page

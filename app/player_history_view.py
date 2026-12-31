@@ -4,6 +4,7 @@ import math
 import numpy as np
 from shiny import reactive, render, ui
 
+import look
 import player_comp as C
 from history_view import CLOSE, MODES, VERY_CLOSE, fmt_stat, level_choice, map_svg
 
@@ -30,9 +31,9 @@ def switch(input, name, teams, players):
     def page():
         now = kind()
         return ui.TagList(
-            ui.div(*[ui.tags.a(text, class_="seg" + (" active" if k == now else ""), onclick=f"Shiny.setInputValue('{name}', '{k}', {{priority: 'event'}})")
-                     for k, text in (("teams", "Teams"), ("players", "Players"))], class_="segs hist-switch"),
-            teams() if now == "teams" else players())
+            look.page_top("Historical Comps", f"{'Teams' if now == 'teams' else 'Players'} from other seasons {'that' if now == 'teams' else 'who'} played and {'won' if now == 'teams' else 'produced'} the same way.",
+                          look.segs(name, [("teams", "Teams"), ("players", "Players")], now)),
+            teams(False) if now == "teams" else players())
     return page
 
 
@@ -77,8 +78,7 @@ def register(input, output, p, league, cfg):
     @render.ui
     def _from():
         now = "other" if elsewhere() else "own"
-        return ui.div(ui.span("Find:", class_="muted"), *[ui.tags.a(f"{name} comps", class_="seg" + (" active" if k == now else ""),
-                      onclick=f"Shiny.setInputValue('{p}_from', '{k}', {{priority: 'event'}})") for k, name in (("own", cfg["other"]["mine"]), ("other", cfg["other"]["name"]))], class_="segs")
+        return look.segs(f"{p}_from", [("own", f"{cfg['other']['mine']} comps"), ("other", f"{cfg['other']['name']} comps")], now, "Find:")
 
     @output(id=f"{p}_since")
     @render.text
@@ -93,7 +93,7 @@ def register(input, output, p, league, cfg):
             i = selected(L)
         season, team = L.c["season"][i], str(int(L.c["team"][i]))
         return ui.TagList(
-            ui.div(ui.div(ui.h1("Historical Comps"), ui.output_ui(f"{p}_from_ui") if "other" in cfg else None, class_="card-head col"),
+            ui.div(ui.div(ui.output_ui(f"{p}_from_ui"), style="margin-bottom:14px") if "other" in cfg else None,
                    ui.div(ui.input_text(f"{p}_find", "Find a player", placeholder="Type a name"), ui.output_ui(f"{p}_found"), class_="comp-find"),
                    ui.div(ui.input_select(f"{p}_season", "Season", {s: s + (" (so far)" if s == L.current else "") for s in L.seasons}, selected=season),
                           ui.input_select(f"{p}_team", "Team", teams(L, season), selected=team),
@@ -103,22 +103,22 @@ def register(input, output, p, league, cfg):
                    ui.panel_conditional(f"input.{p}_mode === 'custom'", ui.input_checkbox_group(
                        f"{p}_stats", "Stats to compare", {k: label for k, label, *_ in C.STATS}, selected=C.STYLE, inline=True)),
                    ui.output_ui(f"{p}_who"), class_="card"),
+            ui.output_ui(f"{p}_top"),
             ui.div(ui.div(ui.h2("Comparable ", ui.output_text(f"{p}_since", inline=True)),
                           ui.input_select(f"{p}_x", "X-axis", {k: label for k, label, *_ in C.STATS if k != "impact"}, selected="lean"), class_="card-head hist-map-head"),
                    ui.output_ui(f"{p}_map"), class_="card"),
             ui.div(ui.output_ui(f"{p}_table"), class_="card"),
-            ui.div(ui.div(ui.h2("How it works"), class_="card-head col"),
-                   ui.tags.ul(
-                       ui.tags.li(f"Every stat is standardized against the players of three seasons (the one before, his own and the one after) since {cfg['since']}. "
-                                  "Only players in the regular rotation are included, and each similar player shows up once, with his closest season."),
-                       ui.tags.li("Two players are only compared if they share a primary skill and play the same or a neighboring position. Rosters only list guards, "
-                                  "forwards and centers, so position is an estimate from that, height, assists, rebounds and blocks."),
-                       ui.tags.li("Play style: offensive lean, AST%, REB%, shot mix, 3-point talent and primary skills, each counting the same. Success: Impact. Overall: half each."),
-                       ui.tags.li(cfg["impact"]),
-                       ui.tags.li(f"{cfg['other']['name']} comps use the same steps. Each player is measured against his own league, so a match stood out there the way he does here. "
-                                  f"It isn't a prediction of how he'd do in the {cfg['other']['name']}.") if "other" in cfg else None, class_="muted"),
-                   ui.p("The first primary skill is the one a player ranks highest in against others at his position, and the second is the one he ranks highest in against all players (his next best if that's the same skill):", class_="muted"),
-                   ui.tags.ul(*[ui.tags.li(ui.tags.b(name), f": {what}") for _, name, what in C.SKILLS], class_="muted"), class_="card"))
+            ui.div(ui.h2("How it works"), look.notes(
+                ("Players compared here", "share a primary skill and play the same or a neighboring position. Only regular rotation players count, and each shows up once, with his closest season."),
+                ("Every stat", f"is measured against the players of three seasons (the one before, his own and the one after), since {cfg['since']}."),
+                ("Play style", "is offensive lean, AST%, REB%, shot mix, 3-point talent and primary skills, each counting the same. Success is Impact. Overall is half each."),
+                ("Impact", cfg["impact"]),
+                ("Position", "is an estimate from the listed position, height, assists, rebounds and blocks, because rosters only list guards, forwards and centers."),
+                (f"{cfg['other']['name']} comps", f"use the same steps. Each player is measured against his own league, so a match stood out there the way he does here. It isn't a prediction of how he'd do in the {cfg['other']['name']}.") if "other" in cfg else None,
+                title="Read the method"), look.notes(
+                "The first skill is the one a player ranks highest in against others at his position. The second is his highest against all players, or his next best if that's the same one.",
+                ui.div(*[ui.div(look.skill(name), ui.span(f" {what}"), style="margin-bottom:7px") for _, name, what in C.SKILLS]),
+                title="What goes into each primary skill"), class_="card"))
 
     @reactive.effect
     @reactive.event(input[f"{p}_season"], input[f"{p}_team"])
@@ -178,20 +178,20 @@ def register(input, output, p, league, cfg):
             if ix:
                 def season(i):
                     js, attr = send("pick", L.key[i])
-                    return ui.tags.a(f"{c['season'][i]} {c['abbr'][i]}", attr, class_="seg", onclick=js)
+                    return ui.tags.button(f"{c['season'][i]} {c['abbr'][i]}", attr, type="button", class_="seg", onclick=js)
                 return ui.div(ui.span(f"Pick a season for {c['name'][ix[0]]}:", class_="muted"), *[season(i) for i in ix], class_="segs")
         hits = [x for x in everyone() if all(w in x[0] for w in words)]
         # names with a word that starts with each one typed come first, then the better players
         hits.sort(key=lambda x: (not all(any(n.startswith(w) for n in x[0].split()) for w in words), -x[1]))
         if not hits:
-            return ui.p(f"No player since {cfg['since']} matches.", class_="muted small")
+            return ui.p(f"No player since {cfg['since']} matches.", class_="muted")
 
         def player(ix):
             js, attr = send("name", L.key[ix[0]])
             a, b = c["season"][ix[-1]], c["season"][ix[0]]
-            return ui.tags.a(c["name"][ix[0]], ui.span(f" {c['abbr'][ix[0]]}, {a if a == b else f'{a} to {b}'}", class_="when"), attr, class_="seg", onclick=js)
+            return ui.tags.button(c["name"][ix[0]], ui.span(f" {c['abbr'][ix[0]]}, {a if a == b else f'{a} to {b}'}", class_="when"), attr, type="button", class_="seg", onclick=js)
         more = len(hits) - FOUND
-        return ui.div(*[player(ix) for *_, ix in hits[:FOUND]], ui.span(f"and {more:,} more: keep typing", class_="muted small") if more > 0 else None, class_="segs")
+        return ui.div(*[player(ix) for *_, ix in hits[:FOUND]], ui.span(f"and {more:,} more. Keep typing", class_="muted small") if more > 0 else None, class_="segs")
 
     @reactive.effect
     @reactive.event(input[f"{p}_name"])
@@ -213,8 +213,7 @@ def register(input, output, p, league, cfg):
         return ", ".join(f"{L.c[k][i] / g:.1f} {t}" for k, t in (("pts", "pts"), ("reb", "reb"), ("ast", "ast")))
 
     def chips(L, i, mine=None):
-        return [ui.span(name, class_="skill" + (" same" if mine and name in mine else ""), title=tip)
-                for name, tip in L.skills(i)]
+        return [look.skill(name, tip, bool(mine) and name in mine) for name, tip in L.skills(i)]
 
     @output(id=f"{p}_who")
     @render.ui
@@ -226,8 +225,16 @@ def register(input, output, p, league, cfg):
         cls = f", {c['cls'][i]}" if c["cls"][i] else ""
         return ui.div(cfg["photo"](L, i), ui.div(
             ui.div(ui.span(c["name"][i], class_="strong"), ui.span(f" {c['season'][i]}, {C.POSITIONS[L.pos[i]]}{cls}, {ft}'{inch}\"", class_="muted")),
-            ui.div(f"{line(L, i)}, {c['impact'][i]:+.1f} impact", class_="muted small"),
-            ui.div(*chips(L, i), class_="skills")), class_="comp-who")
+            ui.div(f"{line(L, i)}, {c['impact'][i]:+.1f} impact", class_="muted"),
+            ui.div(*chips(L, i), class_="skills")), class_="comp-who", style=look.paint(cfg["color"](L, i)))
+
+    @output(id=f"{p}_top")
+    @render.ui
+    def _top():
+        L, i, N, found = near_all()
+        photo, color = (cfg["photo"], cfg["color"]) if N is L else (cfg["other"]["photo"], cfg["other"]["color"])
+        return look.leaders([{"face": photo(N, j), "name": N.c["name"][j], "team": f"{N.c['season'][j]} {N.c['abbr'][j]}", "value": f"{d:.2f}", "color": color(N, j)} for j, d in found[:5]],
+                            f"{L.c['season'][i]} {L.c['name'][i]}", "Closest to ")
 
     @reactive.calc
     def inside():
@@ -309,17 +316,18 @@ def register(input, output, p, league, cfg):
                 cells.append(ui.tags.td(stat(L.c[k][j], meta[k][1]), ui.div(f"{z:+.1f} SD", class_="zsub"), class_="num" + shade,
                                         title=(f"{g:.2f} SD from {name}. " if g is not None else "") + f"{z:+.2f} standard deviations from the average of {L.c['season'][j]} and the seasons beside it"))
             js, attr = send("pick", L.key[j])
+            if N is home and not me:       # so a keyboard can pick him too
+                cells[0] = ui.tags.td(ui.tags.button(rank, type="button", class_="row-open", aria_label=f"Compare {L.c['name'][j]}"), class_="num rank")
             return ui.tags.tr(*cells, attr, class_="sel-row" if me else "clickable" if N is home else None, onclick=js if N is home and not me else None, title="Compare this player" if N is home and not me else None)
 
         def th(k, label, tip):
-            js, attr = send("sort", k)
-            return ui.tags.th(label, ui.span(" \u25b2" if sort == k else "", class_="sort-arrow"), attr, class_="sortable" + (" sorted" if sort == k else ""), title=tip, onclick=js)
-        head = ui.tags.tr(ui.tags.th("#"), ui.tags.th("Player"), ui.tags.th("Primary skills"), th("distance", "Distance", "Sort by overall distance, in standard deviations"),
-                          *[th(k, meta[k][0], f"{meta[k][2]} Click to sort by the closest to {name}.") for k in cols])
+            return look.sort_th(f"{p}_sort", k, label, (sort, False), tip)
+        head = ui.tags.tr(ui.tags.th("#"), ui.tags.th("Player"), ui.tags.th("Primary skills", class_="txt"), th("distance", "Distance", "Average gap per stat, in standard deviations"),
+                          *[th(k, meta[k][0], f"{meta[k][2]} Sort by the closest in this stat.") for k in cols])
         return ui.TagList(
-            ui.div(ui.h2(f"{'Most similar' if N is L else cfg['other']['name'] + ' players most similar'} to {L.c['season'][i]} {name}"),
+            ui.div(ui.h2(f"{'Most similar' if N is L else cfg['other']['name'] + ' players most similar'} to ", ui.span(L.c["season"][i], class_="nb"), f" {name}"),
                    ui.div(ui.span(ui.span(class_="sw near1"), f"Within {VERY_CLOSE} SD of {name}", class_="key"),
-                          ui.span(ui.span(class_="sw near2"), f"Within {CLOSE} SD", class_="key"), class_="legend"), class_="card-head col"),
+                          ui.span(ui.span(class_="sw near2"), f"Within {CLOSE} SD", class_="key"), class_="legend"), class_="card-head"),
             ui.div(ui.tags.table(ui.tags.thead(head), ui.tags.tbody(row(i, "", None), *[row(j, r, d) for r, (j, d) in enumerate(near, 1)]), class_="hist-table"), class_="table-scroll")
             if near else ui.div("Nobody shares a position and a primary skill with him.", class_="empty-note"))
 

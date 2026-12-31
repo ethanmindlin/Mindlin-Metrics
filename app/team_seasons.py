@@ -8,6 +8,8 @@ from functools import lru_cache
 
 from shiny import reactive, render, ui
 
+import look
+
 ROWS = 200                                       # most teams shown in All Time
 ALL = "all"
 ENOUGH = {"nba": 50, "cbb": 22, "nfl": 11, "cfb": 10}        # games most teams have played before this season joins All Time
@@ -15,26 +17,26 @@ FINISH = ["Champions", "Finals", "Title game", "Super Bowl", "Conf. finals", "Co
           "1st round", "Wild card", "Sweet 16", "Round of 32", "Round of 64", "First Four", "Won bowl", "Lost bowl"]
 TWO_WORDS = ("Trail Blazers", "Football Team")
 _EPA = [("o_pass", "Pass", "EPA per dropback above average, opponent-adjusted"), ("o_run", "Rush", "EPA per run above average, opponent-adjusted"),
-        ("d_pass", "Pass", "EPA per dropback prevented, opponent-adjusted (higher is better)"), ("d_run", "Rush", "EPA per run prevented, opponent-adjusted (higher is better)")]
+        ("d_pass", "Pass", "EPA per dropback prevented, opponent-adjusted. Higher is better"), ("d_run", "Rush", "EPA per run prevented, opponent-adjusted. Higher is better")]
 BASKET = [("off", "Off.", "+.1f", "Points scored per 100 possessions above that season's average, opponent-adjusted", " stat first"),
-          ("def", "Def.", "+.1f", "Points prevented per 100 possessions compared with that season's average, opponent-adjusted (higher is better)", " stat"),
-          ("sos", "SOS", "+.1f", "Strength of schedule: average rating of the opponents played", " stat"),
+          ("def", "Def.", "+.1f", "Points prevented per 100 possessions compared with that season's average, opponent-adjusted. Higher is better", " stat"),
+          ("sos", "SOS", "+.1f", "Strength of schedule, the average rating of the opponents played", " stat"),
           ("pace", "Pace", ".1f", "Possessions a game", " stat")]
-SOS = ("sos", "SOS", "+.1f", "Strength of schedule: average rating of the opponents played", "")
+SOS = ("sos", "SOS", "+.1f", "Strength of schedule, the average rating of the opponents played", "")
 FOOTBALL = [("off", "Pts", "+.1f", "Offense's share of the rating, in points", " stat first grp"), *[(k, n, "epa", tip, " stat") for k, n, tip in _EPA[:2]],
             ("def", "Pts", "+.1f", "Defense's share of the rating, in points", " stat first grp"), *[(k, n, "epa", tip, " stat") for k, n, tip in _EPA[2:]]]
 NEARBY = {0: 1, 1: .75, 2: .5, 3: .25}          # how much each season counts in the standard deviation, by how many years away it is
 STANDARD = ("nba", "cbb")                        # sports whose All Time ratings are standardized
 WHY = {   # why ratings are standardized in All Time, or aren't. {lo} and {hi}: the smallest and largest standard deviation used
-    "nba": "Ratings are standardized to their era: how many standard deviations better the team was than that season's average team. The gap between good and bad teams shifts over the years "
+    "nba": "Ratings are standardized to their era. Each is how many standard deviations better the team was than that season's average team. The gap between good and bad teams shifts over the years "
            "(one standard deviation goes from {lo:.1f} to {hi:.1f} points), so a point meant more in some eras than in others. The standard deviation is averaged over nearby seasons, up to three on each "
            "side, so a season with several great teams doesn't mark them all down. Offense and defense are standardized the same way.",
-    "cbb": "Ratings are standardized to their era: how many standard deviations better the team was than that season's average Division I team. The gap between good and bad teams shifts over the "
+    "cbb": "Ratings are standardized to their era. Each is how many standard deviations better the team was than that season's average Division I team. The gap between good and bad teams shifts over the "
            "years (one standard deviation goes from {lo:.1f} to {hi:.1f} points). The standard deviation is averaged over nearby seasons, up to three on each side, so a season with several great teams "
            "doesn't mark them all down. Offense and defense are standardized the same way.",
-    "cfb": "Ratings are in points, not standardized: the gap between good and bad FBS teams changes no more from year to year than it would if teams were dealt to seasons at random, so a point "
+    "cfb": "Ratings are in points, not standardized. The gap between good and bad FBS teams changes no more from year to year than chance would change it, so a point "
            "means about the same in every season.",
-    "nfl": "Ratings are in points, not standardized: the gap between good and bad NFL teams hardly changes from year to year beyond what chance would do, so a point means about the same "
+    "nfl": "Ratings are in points, not standardized. The gap between good and bad NFL teams changes little more from year to year than chance would change it, so a point means about the same "
            "in every season."}
 HOW = {   # what the ratings are
     "nba": "Rating is how many points a team would beat that season's average team by on a neutral court, from a regression on every game, playoffs included, that accounts for opponents and "
@@ -47,7 +49,7 @@ HOW = {   # what the ratings are
            "opponents and home field. It splits into offense and defense. Pass and Rush are EPA per play against that season's average, from 2014 on (2022 for FCS)."}
 EARLY = {   # what the earliest seasons lack
     "nba": (" The free data starts in 1993-94, and box scores in 1996-97, so earlier seasons have no offense, defense or pace.", "1996-97"),
-    "cbb": (" ESPN's schedules start in 2001-02 and miss a few games in the first seasons; its box scores start in 2004-05, so earlier seasons have no offense, defense or pace.", "2004-05"),
+    "cbb": (" ESPN's schedules start in 2001-02 and miss a few games in the first seasons. Its box scores start in 2004-05, so earlier seasons have no offense, defense or pace.", "2004-05"),
     "nfl": (" The free data starts in 1999.", "1999"),
     "cfb": (" ESPN's schedules start in 2001, and in 2003 for FCS teams. FCS playoffs are only in them from 2013 on.", "2013")}
 
@@ -111,8 +113,8 @@ def load(folder, stamps):
     return sorted((s for s in parts if s != now), reverse=True), out, now, {"lo": min(sd["rating"].values()), "hi": max(sd["rating"].values())}
 
 
-def register(input, output, sport, folder, badge, fresh, levels=(), stats=None, groups=()):
-    """sport: also the prefix of its inputs. levels: (key, label, keep(row)) buttons, with a conference menu. stats(season, id): a team's raw stats that season for
+def register(input, output, sport, folder, badge, fresh, color, levels=(), stats=None, groups=()):
+    """sport: also the prefix of its inputs. color(row): the team's color. levels: (key, label, keep(row)) buttons, with a conference menu. stats(season, id): a team's raw stats that season for
     groups: (label, [(key, label, tooltip, format)]). fresh(): read when the sport's data changes. Returns picker(this season), whether another one is open, and
     page(this season)."""
     p = f"{sport}_past"
@@ -171,14 +173,9 @@ def register(input, output, sport, folder, badge, fresh, levels=(), stats=None, 
                       ui.tags.select(*[ui.tags.option(label, value=v, selected="" if v == (chosen or "") else None) for v, label in items], id=f"{p}_season", class_="form-select",
                                      onchange=f"Shiny.setInputValue('{p}_season', this.value, {{priority: 'event'}})"), class_="form-group season-pick")
 
-    def segs(name, choices, now, label=None):
-        return [ui.span(label, class_="muted") if label else None, *[ui.tags.a(text, class_="seg" + (" active" if v == now else ""),
-                onclick=f"Shiny.setInputValue('{p}_{name}', '{v}', {{priority: 'event'}})") for v, text in choices]]
-
     def page(now):       # the menu and search box stay put while the table below them is redrawn
         return ui.TagList(
-            ui.div(ui.div(ui.h1("Team Rankings"), ui.div(ui.input_text(f"{p}_find", "Find a team", placeholder="Name or season"), picker(now), class_="rapm-pick"),
-                          class_="card-head aw-head rapm-head"), class_="card"),
+            look.page_top("Team Rankings", None, ui.div(ui.input_text(f"{p}_find", "Find a team", placeholder="Name or season"), picker(now), class_="rapm-pick")),
             ui.output_ui(f"{p}_body"))
 
     @output(id=f"{p}_body")
@@ -203,10 +200,10 @@ def register(input, output, sport, folder, badge, fresh, levels=(), stats=None, 
         # columns: key, label, format, tooltip, cell class
         score = "z" if everything and standard else "rating"
         unit = "standard deviations (averaged over nearby seasons) better than that season's average"
-        cols = [(score, "Rating", "+.2f" if score == "z" else "+.1f", f"Standardized: {unit} team" if score == "z" else "Points better than that season's average team on a neutral "
+        cols = [(score, "Rating", "+.2f" if score == "z" else "+.1f", f"{unit[0].upper()}{unit[1:]} team" if score == "z" else "Points better than that season's average team on a neutral "
                  + ("field" if football else "court"), " strong")]
         if score == "z":
-            cols.append(("rating", "Points", "+.1f", "The rating before standardizing: points better than that season's average team", ""))
+            cols.append(("rating", "Points", "+.1f", "The rating before standardizing, in points better than that season's average team", ""))
         # stats of that season's page: not in All Time, since they aren't measured against their season
         shown = [(i, g) for i, g in enumerate(groups) if not everything and stats and any(stats(s, r["id"]) for r in rows[:1])]
         picked = group() if group() in {i for i, _ in shown} else -1
@@ -218,11 +215,11 @@ def register(input, output, sport, folder, badge, fresh, levels=(), stats=None, 
             cols += [(k, label, fm, tip, " stat" + (" first" if j == 0 else "")) for j, (k, label, tip, fm) in enumerate(groups[picked][1])]
             rows = [{**(stats(s, r["id"]) or {}), **r} for r in rows]
         if score == "z":
-            cols = [({"off": "z_off", "def": "z_def"}[k], label, "+.2f", f"{'Offense' if k == 'off' else 'Defense'}, standardized: {unit}", cls) if k in ("off", "def") else (k, label, fm, tip, cls)
+            cols = [({"off": "z_off", "def": "z_def"}[k], label, "+.2f", f"{'Offense' if k == 'off' else 'Defense'}, in {unit}", cls) if k in ("off", "def") else (k, label, fm, tip, cls)
                     for k, label, fm, tip, cls in cols]
         if sport == "nfl":
-            cols.append(("qb", "Quarterback", None, "The quarterback who started most", " stat first qb-cell"))
-        cols.append(("finish", "Finish", None, "How far the team got in the playoffs" if sport != "cfb" else "Bowl or playoff result", " stat first"))
+            cols.append(("qb", "Quarterback", None, "The quarterback who started most", " stat first qb-cell txt"))
+        cols.append(("finish", "Finish", None, "How far the team got in the playoffs" if sport != "cfb" else "Bowl or playoff result", " stat first txt"))
 
         col, desc = sort()
         col = col if col in ("team", "season", "record", *(c[0] for c in cols)) else score
@@ -243,23 +240,25 @@ def register(input, output, sport, folder, badge, fresh, levels=(), stats=None, 
             rows = [r for r in rows if all(w in f"{r['name']} {r['season']} {r.get('conf') or ''}".lower() for w in find)]
 
         def th(k, label, tip="Sort", cls=""):
-            arrow = (" \u25BC" if desc else " \u25B2") if k == col else ""
-            return ui.tags.th(label + arrow, class_="sortable" + (" sorted" if k == col else "") + cls, title=tip,
-                              onclick=f"Shiny.setInputValue('{p}_sort', '{k}', {{priority: 'event'}})")
+            return look.sort_th(f"{p}_sort", k, label, (col, desc), tip, cls + (" bar-cell" if k == score else ""))
+        heat = look.heats(known, [k for k, _, fm, *_ in cols if fm and k != score])
+        ends = look.reach([r[score] for r in known])
 
         def cell(r, k, fm, cls):
             v = r.get(k)
             if k == "qb":
-                return ui.tags.td(ui.div(v or "-", class_="qb-name"), ui.div(f"{r['starts']} starts", class_="muted small") if v else None, class_=cls.strip())
+                return ui.tags.td(ui.div(v or "-", class_="qb-name"), ui.div(f"{r['starts']} starts", class_="muted") if v else None, class_=cls.strip())
             if k == "finish":
-                return ui.tags.td(ui.span(v, class_="strong") if v == "Champions" else v or "-", class_=cls.strip(), _add_ws=False)
-            return ui.tags.td(show(v, fm), class_="num" + cls, _add_ws=False)
+                return ui.tags.td(ui.span(look.icon("star"), " ", v, class_="strong po-star") if v == "Champions" else v or "-", class_=cls.strip(), _add_ws=False)
+            if k == score:
+                return look.bar_td(show(v, fm), v, *ends, look.solid(color(r)), "num" + cls)
+            return ui.tags.td(show(v, fm), class_="num" + cls + heat[k](v), _add_ws=False)
 
         def who(r):
             under = [r["season"] + (" (so far)" if r["season"] == now else "")] if everything else []
             under = " · ".join([*under, r["record"], *([r["conf"]] if r.get("conf") else []), *(["Champions"] if r["finish"] == "Champions" else [])])
             if "conf" in r:
-                name = [r["name"], ui.span(under, class_="m-only"), ui.div(r["conf"] or r.get("level", ""), class_="muted small city")]
+                name = [r["name"], ui.span(under, class_="m-only"), ui.div(r["conf"] or r.get("level", ""), class_="muted city")]
             else:
                 city, nick = split_name(r["name"])
                 name = [ui.span(city, class_="city"), nick, ui.span(under, class_="m-only")]
@@ -282,20 +281,22 @@ def register(input, output, sport, folder, badge, fresh, levels=(), stats=None, 
         if everything:
             old = f"Every team since {min(by)}." + missing
             joins = (f" * {now} is still going." if now else f" This season joins once most teams have played {ENOUGH[sport]} games.")
-            notes = [ui.p(WHY[sport].format(**spread), class_="muted"), ui.p(HOW[sport].replace("Rating is", "Points is" if standard else "Rating is", 1), class_="muted"),
-                     ui.p(old + joins, class_="muted small")]
+            more = [HOW[sport].replace("Rating is", "Points is" if standard else "Rating is", 1), WHY[sport].format(**spread), old + joins]
         else:
-            notes = [ui.p(HOW[sport] + " It looks back at the finished season, so it isn't on the same scale as this season's page, which looks ahead and counts injuries.", class_="muted"),
-                     ui.p(missing.strip(), class_="muted small") if s < first else None]
-        count = f"{n:,} teams" + (f" from {total} seasons" if everything else "") + (f"; {len(rows):,} match the search" if find else "") + (f"; showing the first {ROWS}." if everything and len(rows) > ROWS else ".")
-        return ui.div(
-            ui.div(ui.div(*segs("level", [(k, label) for k, label, _ in levels], level()),
-                          ui.tags.select(ui.tags.option("All conferences", value=""), *[ui.tags.option(c, value=c, selected="" if c == conf() else None) for c in confs],
-                                         class_="form-select cfb-conf", aria_label="Conference", onchange=f"Shiny.setInputValue('{p}_conf', this.value, {{priority: 'event'}})"),
-                          class_="segs rank-views") if levels else None,
-                   ui.div(*segs("champs", [("no", "All teams"), ("yes", "Champions")], "yes" if champs() else "no", "Show:"), class_="segs") if everything else None,
-                   ui.div(*segs("group", [(-1, "Ratings"), *((i, g[0]) for i, g in shown)], picked, "Team stats:"), class_="segs") if shown else None,
-                   *notes, ui.p(count, class_="muted small"), class_="card-head col"),
-            ui.div(ui.tags.table(ui.tags.thead(*heads), ui.tags.tbody(*trs), class_="rank-table" + (" grp-table nfl-rank" if football else ""), data_m=pins), class_="table-scroll")
-            if trs else ui.div("No teams match.", class_="empty-note"), class_="card")
+            more = [HOW[sport], "It looks back at the finished season, so it isn't on the same scale as this season's page, which looks ahead and counts injuries.", missing.strip() if s < first else None]
+        count = f"{n:,} teams" + (f" from {total} seasons" if everything else "") + (f", {len(rows):,} matching the search" if find else "") + (f", showing the first {ROWS}." if everything and len(rows) > ROWS else ".")
+        best = sorted((r for r in rows if r.get("off") is not None and r.get("def") is not None), key=lambda r: -r["rating"])[:40]
+        return ui.TagList(
+            None if everything or find else look.team_map(
+                [(badge(r, "sm"), r["name"], r["off"], r["def"]) for r in best], "Offense and defense" + (", top 40 teams" if len(rows) > 40 else ""),
+                f"{'Points' if football else 'Points per 100 possessions'} better than that season's average, adjusted for opponents."),
+            ui.div(
+                ui.div(ui.div(look.segs(f"{p}_level", [(k, label) for k, label, _ in levels], level(), None, look.conferences(f"{p}_conf", confs, conf())) if levels else None,
+                              look.segs(f"{p}_champs", [("no", "All teams"), ("yes", "Champions")], "yes" if champs() else "no", "Show:") if everything else None,
+                              look.segs(f"{p}_group", [(-1, "Ratings"), *((i, g[0]) for i, g in shown)], picked, "Team stats:") if shown else None),
+                       look.SCALE, class_="card-head"),
+                ui.p(count, class_="muted"),
+                ui.div(ui.tags.table(ui.tags.thead(*heads), ui.tags.tbody(*trs), class_="rank-table" + (" grp-table nfl-rank" if football else ""), data_m=pins), class_="table-scroll")
+                if trs else ui.div("No teams match.", class_="empty-note"),
+                look.notes(*more), class_="card"))
     return picker, opened, page

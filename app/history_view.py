@@ -8,6 +8,8 @@ from html import escape
 
 from shiny import reactive, render, ui
 
+import look
+
 MODES = {"overall": "Overall", "style": "Play style", "success": "Success", "custom": "Custom stats"}
 VERY_CLOSE, CLOSE = 0.25, 0.5      # gaps to the selected team, in standard deviations, shaded in the table
 
@@ -46,7 +48,7 @@ def map_svg(h, sel, near, xkey, prefix, cfg):
     """Every team-season by one chosen stat (x) and net rating (y), both standardized (three
     seasons); the selected team as its logo, its closest matches in blue. Clicking a dot selects it.
     The Players view uses it too, with its own cfg: tip(t), photo (the logo is a headshot), ylim and what (what the dots are)."""
-    W, H, L, R, T, B = 760, 440, 46, 16, 16, 52
+    W, H, L, R, T, B = 900, 460, 46, 16, 16, 52
     teams = h["teams"]
     meta_ = {st["key"]: st for st in h["stats"]}[xkey]
     teams = [t for t in teams if t["z"][xkey] is not None]
@@ -118,8 +120,8 @@ def map_svg(h, sel, near, xkey, prefix, cfg):
     else:
         parts.append(f'<image href="{escape(cfg["logo"](sel))}" x="{x - 15:.1f}" y="{y - 15:.1f}" '
                      f'width="30" height="30"><title>{tip(sel)}</title></image>')
-    parts.append(f'<text x="{L}" y="{H - 8}" class="axis-title">\u2190 lower</text>'
-                 f'<text x="{W - R}" y="{H - 8}" class="axis-title" text-anchor="end">higher \u2192</text>'
+    parts.append(f'<text x="{L}" y="{H - 8}" class="axis-title">Lower</text>'
+                 f'<text x="{W - R}" y="{H - 8}" class="axis-title" text-anchor="end">Higher</text>'
                  f'<text x="{L + pw / 2:.1f}" y="{H - 8}" class="axis-title" text-anchor="middle">'
                  f'{meta_["label"]} vs. its era (SD)</text>'
                  f'<text x="14" y="{T + ph / 2:.1f}" class="axis-title" text-anchor="middle" '
@@ -141,7 +143,7 @@ def register(input, output, p, hist, top_team, players, cfg):
     players(t)    (headings, rows) for the row that opens under a team, or None
     cfg           since, x (first x-axis), net (its name in text), success_cols, stars {1, 2, 3: meaning},
                   logo(t) -> image url, badge(t) -> tag, short(t) -> label on the map, note (optional, under the map), the (optional: '' if names take no "the"), dots (optional: draw only
-                  this many teams, the closest), level (optional: (name, function(season, team id) -> whether it's in it), a choice, on at first, to match only those teams)
+                  this many teams, the closest), color(t) -> his team's color, level (optional: (name, function(season, team id) -> whether it's in it), a choice, on at first, to match only those teams)
     """
     picked, opened_, sorted_ = reactive.value(None), reactive.value(None), reactive.value("distance")
 
@@ -149,7 +151,7 @@ def register(input, output, p, hist, top_team, players, cfg):
         return (input[f"{p}_{name}"]() if f"{p}_{name}" in input else None) or default
 
     def send(name, v):
-        return f"Shiny.setInputValue('{p}_{name}', '{v}', {{priority: 'event'}})"
+        return look.send(f"{p}_{name}", v)
 
     @reactive.effect
     @reactive.event(input[f"{p}_sort"])
@@ -175,7 +177,8 @@ def register(input, output, p, hist, top_team, players, cfg):
         return {str(t["team_id"]): t["name"] for t in sorted(hist()["teams"], key=lambda t: t["name"])
                 if t["season"] == season}
 
-    def page():
+    def page(top=True):
+        """top: with the page's title."""
         h = hist()
         with reactive.isolate():   # picking a team updates the inputs, not the whole page (keeps the x-axis)
             sel = selected()
@@ -184,8 +187,8 @@ def register(input, output, p, hist, top_team, players, cfg):
         stats = {st["key"]: st["label"] for st in h["stats"]}
         style = [st["key"] for st in h["stats"] if st["group"] == "style"]
         return ui.TagList(
+            look.page_top("Historical Comps", "Teams from other seasons that played and won the same way.") if top else None,
             ui.div(
-                ui.div(ui.h1("Historical Comps"), class_="card-head col"),
                 ui.div(
                     ui.input_select(f"{p}_season", "Season", seasons, selected=sel["season"]),
                     ui.input_select(f"{p}_team", "Team", season_teams(sel["season"]), selected=str(sel["team_id"])),
@@ -196,6 +199,7 @@ def register(input, output, p, hist, top_team, players, cfg):
                     f"input.{p}_mode === 'custom'",
                     ui.input_checkbox_group(f"{p}_stats", "Stats to compare", stats, selected=style, inline=True)),
                 class_="card"),
+            ui.output_ui(f"{p}_top"),
             ui.div(
                 ui.div(ui.h2(f"{'Closest teams' if 'dots' in cfg else 'Every team'} since {cfg['since']}"),
                        ui.input_select(f"{p}_x", "X-axis", {k: label for k, label in stats.items() if k != "net"},
@@ -248,6 +252,13 @@ def register(input, output, p, hist, top_team, players, cfg):
         cols = {"overall": style + ["net"], "style": style, "success": cfg["success_cols"]}.get(mode, custom)
         return sel, ranked[:n], mode, cols
 
+    @output(id=f"{p}_top")
+    @render.ui
+    def _top():
+        sel, near, mode, _ = neighbors(5)
+        return look.leaders([{"face": cfg["badge"](t), "name": t["name"], "team": f"{t['season']}, {t.get('rec') or f'{t["w"]}-{t["l"]}'}", "value": f"{d:.2f}", "color": cfg["color"](t), "whole": True} for t, d in near],
+                            f"{cfg.get('the', 'the ')}{sel['season']} {sel['name']}", "Closest to ")
+
     @output(id=f"{p}_map")
     @render.ui
     def _map():
@@ -262,8 +273,7 @@ def register(input, output, p, hist, top_team, players, cfg):
                    ui.span(ui.span(class_="sw hd-key"), "Other teams (click to select)", class_="key"),
                    class_="legend"),
             map_svg(h, sel, near, value("x", cfg["x"]), p, cfg),
-            ui.p("Both axes are standardized against the season before, the team's own season and the season after, so teams "
-                 "are placed by where they stood in their era, not by raw numbers that drift over time." + note, class_="muted"))
+            ui.p("Each team is placed by how many standard deviations (SD) it was from the average of its season and the ones beside it." + note, class_="muted"))
 
     @output(id=f"{p}_table")
     @render.ui
@@ -289,10 +299,11 @@ def register(input, output, p, hist, top_team, players, cfg):
 
         def row(t, rank, d, cls=None):
             n = t.get("stars", 0)
-            star = ui.span("*" * n, class_="po-star", title=cfg["stars"][n]) if n else None
-            caret = "\u25be" if opened == t["key"] else "\u25b8"
+            star = ui.span(*[look.icon("star")] * n, class_="po-star", title=cfg["stars"][n], role="img", aria_label=cfg["stars"][n]) if n else None
+            is_open = opened == t["key"]
             cells = [ui.tags.td(rank, class_="num rank"),
-                     ui.tags.td(ui.div(ui.span(caret, class_="caret"), cfg["badge"](t),
+                     ui.tags.td(ui.div(ui.tags.button(look.icon("right"), type="button", class_="row-open", aria_expanded="true" if is_open else "false",
+                                                      aria_label=f"Players of the {t['season']} {t['name']}"), cfg["badge"](t),
                                        ui.div(ui.div(t["name"], star, class_="strong"),
                                               ui.div(t["season"] + (" (so far)" if t["season"] == h["current_season"] else ""),
                                                      class_="muted")),
@@ -315,24 +326,22 @@ def register(input, output, p, hist, top_team, players, cfg):
                             onclick=send("expand", t["key"]), title="Show roster")
             return [tr, players_row(t)] if opened == t["key"] else [tr]
 
-        def sort_th(key, label, tip):
-            on = sort == key
-            return ui.tags.th(label, ui.span(" \u25b2" if on else "", class_="sort-arrow"),
-                              class_="sortable" + (" sorted" if on else ""), title=tip, onclick=send("sort", key))
+        def th(key, label, tip):      # closest first, so the arrow points up
+            return look.sort_th(f"{p}_sort", key, label, (sort, False), tip)
         head = ui.tags.tr(ui.tags.th("#"), ui.tags.th("Team"), ui.tags.th("Record"),
-                          sort_th("distance", "Distance", "Sort by overall distance (average gap per stat, in "
-                                                          "standard deviations)"),
-                          *[sort_th(k, meta_[k]["label"], f"{meta_[k]['desc']} Click to sort by the closest "
-                                                          "to the selected team in this stat.") for k in cols])
+                          th("distance", "Distance", "Average gap per stat, in standard deviations"),
+                          *[th(k, meta_[k]["label"], f"{meta_[k]['desc']}. Sort by the closest in this stat.".replace("..", ".")) for k in cols])
         return ui.TagList(
-            ui.div(ui.h2(f"Most similar to {cfg.get('the', 'the ')}{sel['season']} {sel['name']}"),
+            ui.div(ui.h2(f"Most similar to {cfg.get('the', 'the ')}", ui.span(sel["season"], class_="nb"), f" {sel['name']}"),
                    ui.div(ui.span(ui.span(class_="sw near1"), f"Within {VERY_CLOSE} SD of {cfg.get('the', 'the ')}{sel['name']}", class_="key"),
                           ui.span(ui.span(class_="sw near2"), f"Within {CLOSE} SD", class_="key"), class_="legend"),
-                   class_="card-head col"),
+                   class_="card-head"),
             ui.div(ui.tags.table(ui.tags.thead(head),
                                  ui.tags.tbody(*row(sel, "", None, "sel-row"),
                                                *[r for i, (t, d) in enumerate(near) for r in row(t, i + 1, d)]),
                                  class_="hist-table"),
-                   class_="table-scroll"))
+                   class_="table-scroll"),
+            look.notes("Pick a row to see that team's players.", ("Stars", "mark how far a team went: " + "; ".join(f"{n}, {words[0].lower()}{words[1:]}" for n, words in cfg["stars"].items()) + "."),
+                       ("Distance", "is the average gap per stat, in standard deviations. Overall counts play style and success equally.")))
 
     return page

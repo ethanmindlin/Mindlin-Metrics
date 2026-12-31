@@ -44,18 +44,18 @@ FIRST = 1996
 # key, label, group, description, display format
 STATS = [
     ("rim", "% of shots at the rim", "style", "Share of shots in the restricted area.", "pct"),
-    ("mid", "% of shots mid-range", "style", "Share of shots that are 2s outside the restricted area.", "pct"),
-    ("three", "% of shots from 3", "style", "Share of shots that are 3s.", "pct"),
+    ("mid", "% of shots mid-range", "style", "Share of shots that are twos outside the restricted area.", "pct"),
+    ("three", "% of shots from 3", "style", "Share of shots that are threes.", "pct"),
     ("pace", "Pace", "style", "Possessions per 48 minutes.", "1"),
     ("ast_pct", "Assist %", "style", "Share of made baskets that were assisted.", "pct"),
     ("height", "Height", "style", "Average height of everyone who played, weighted by minutes.", "height"),
     ("lean", "Off./def. lean", "style",
-     "Offensive rating above average minus defensive rating above average: positive leans on offense, "
-     "negative on defense.", "+1"),
+     "Offensive rating above average minus defensive rating above average. Above zero, the offense is the "
+     "stronger side.", "+1"),
     ("net", "Net rating", "success", "Points scored minus allowed per 100 possessions.", "+1"),
     ("ortg", "Offensive rating", "other", "Points scored per 100 possessions.", "1"),
-    ("drtg", "Defensive rating", "other", "Points allowed per 100 possessions (lower is better).", "1"),
-    ("efg", "Effective FG%", "other", "Field goal % with 3s counted 1.5 times.", "pct"),
+    ("drtg", "Defensive rating", "other", "Points allowed per 100 possessions. Lower is better.", "1"),
+    ("efg", "Effective FG%", "other", "Field goal % with threes counted 1.5 times.", "pct"),
     ("tov_pct", "Turnover rate", "other", "Turnovers per possession.", "pct"),
     ("oreb_pct", "Offensive rebound %", "other", "Share of the team's misses it rebounded.", "pct"),
     ("ft_rate", "Free throw rate", "other", "Free throw attempts per shot.", "pct"),

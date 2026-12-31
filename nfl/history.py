@@ -30,16 +30,16 @@ STATS = [
      "last two minutes of a half) so a big lead doesn't look like a running team.", "pct"),
     ("short", "Short pass %", "style", f"The passing share of those plays, times the share of the team's throws under {DEEP} yards in the air.", "pct"),
     ("deep", "Deep pass %", "style", f"The same for throws of {DEEP} or more yards in the air.", "pct"),
-    ("go", "Go for it %", "style", f"Risk tolerance: share of fourth downs with {SHORT_YARDAGE} or fewer yards to go where "
+    ("go", "Go for it %", "style", f"Share of fourth downs with {SHORT_YARDAGE} or fewer yards to go where "
      "the offense stayed on the field, while the game was in doubt (win chance 10-90%).", "pct"),
-    ("pace", "Seconds per play", "style", "Pace: game clock between snaps with the game in reach. Lower is faster.", "1"),
+    ("pace", "Seconds per play", "style", "Game clock between snaps with the game in reach. Lower is faster.", "1"),
     ("blitz", "Blitz %", "style", f"Share of opponents' dropbacks where the defense sent {BLITZ} or more rushers. From 2016.",
      "pct"),
-    ("lean", "Off./def. lean", "style", "Offensive EPA per play above average minus defensive EPA per play above average: "
-     "positive leans on offense, negative on defense.", "+3"),
+    ("lean", "Off./def. lean", "style", "Offensive EPA per play above average minus defensive EPA per play above average. "
+     "Above zero, the offense is the stronger side.", "+3"),
     ("net", "Net EPA per play", "success", "EPA per play on offense minus EPA per play allowed.", "+3"),
     ("off", "Offense EPA per play", "other", "Points added per play on offense.", "+3"),
-    ("def", "Defense EPA per play", "other", "Points added per play by opponents (lower is better).", "+3"),
+    ("def", "Defense EPA per play", "other", "Points added per play by opponents. Lower is better.", "+3"),
     ("pass_epa", "Pass EPA per play", "other", "Points added per dropback.", "+3"),
     ("run_epa", "Run EPA per play", "other", "Points added per designed run.", "+3"),
     ("shotgun", "Shotgun %", "other", "Share of plays from the shotgun.", "pct"),
