@@ -400,7 +400,7 @@ def register(input, output, session, nba_color):
             th("def", "Def.", "Points prevented per 100 possessions compared with average, opponent-adjusted. Higher is better"),
             th("roster", "Roster", "Value of the players in the rotation, per 100 possessions"), th("sos", "SOS", "Strength of schedule, the average net rating of the opponents played"),
             th("mom", "Momentum", "Results against expectations over the last five games, per 100 possessions"),
-            th("luck", "3P luck", "Points a game gained from both teams' threes going in more or less than the shooters' own rates. Above zero is lucky"),
+            th("luck", "3P luck", "Points a game gained from both teams' threes going in more or less than the shooters' own rates, adjusted for opponents and home court. Above zero is lucky"),
             th("tempo", "Tempo", "Possessions a game"), th("missing", "Injured", "Regulars who are out or in doubt, and the points each adds back to the rating when he alone returns", "txt")))
         return ui.TagList(
             look.page_top("Team Rankings", f"Points {MODEL} expects each team to beat an average Division I team by on a neutral court.", past_picker(now)),

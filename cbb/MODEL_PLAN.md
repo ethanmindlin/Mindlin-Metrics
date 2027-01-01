@@ -60,6 +60,10 @@ Error on every game from 2014-15 to 2025-26, changing one setting at a time. Fin
 | Mismatches count less (scale 40 / 20 points) | 11.147 / 11.152 |
 | Win bonus of 1 / 3 points | 11.145 / 11.145 |
 
+3-point luck follows team quality: a team 10 points better than its opponent gains about 1.25 points a game, the home team about 0.6, in every
+season. The 3P luck shown on the site leaves that out (cbb/site.py). Taking it out of the luck removed from the ratings was worse: 11.1281
+against 11.1239, in all 12 seasons (quick version, rosters and preseason held fixed).
+
 Recent games counting more in the net rating (added Dec 2026), every game from 2014-15 to 2025-26, 65,311 games:
 
 | Weight of a game per day of age | Error | Seasons better than none (of 12) |

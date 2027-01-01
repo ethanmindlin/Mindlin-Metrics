@@ -16,6 +16,9 @@ import polars as pl
 from cbb import comp, live, models as M, players as P, prep, rapm
 from cbb.config import RAW, current_season
 
+# what the 3P luck on the site leaves out: points a game that the better team and the home team usually gain this way
+# (2014-15 to 2025-26). Only the displayed stat: taking it out of the ratings' luck made predictions worse.
+LUCK_GAP, LUCK_HOME = .126, .59      # per point of net rating difference; for playing at home
 ROTATION = 13
 
 
@@ -82,7 +85,7 @@ def main():
     day0 = s.games["game_date"].min()
     for p, d in zip(s.box["p"].tolist(), s.box["day"].tolist()):
         last[p] = d
-    luck = P.shot_luck(s, tg["H"], len(s.games))
+    luck = P.shot_luck(s, tg["H"], len(s.games)) - LUCK_GAP * (st["r"][tg["H"]] - st["r"][tg["A"]]) - LUCK_HOME * tg["site"]
     usual = np.where(st["held"] > st["share"] + .005, st["held"], st["share"])      # minutes when available: more than `share` after missed games
     order = np.argsort(-usual)
     teams = {}
@@ -168,7 +171,7 @@ def datetime_et(text):
 
 
 def three_luck(x, tg, i):
-    """Points a game from both teams' threes going in more or less than the shooters' own rates."""
+    """Points a game from both teams' threes going in more or less than the shooters' own rates, beyond what the opponents and home court explain."""
     return np.r_[x[(tg["H"] == i) & tg["fin"]], -x[(tg["A"] == i) & tg["fin"]]]
 
 
