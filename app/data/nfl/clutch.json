@@ -75,6 +75,23 @@
    "qb_clutch_dropbacks": 60.4
   },
   {
+   "team": "CIN",
+   "off_plays": 93,
+   "off_clutch": 0.099,
+   "off_other": 0.108,
+   "off_change": -0.008,
+   "def_plays": 98,
+   "def_clutch": -0.088,
+   "def_other": 0.046,
+   "def_change": -0.134,
+   "net": 0.125,
+   "total": 0.187,
+   "close_record": "4-3",
+   "qb": "Joe Burrow",
+   "qb_change": 0.092,
+   "qb_clutch_dropbacks": 201.9
+  },
+  {
    "team": "CAR",
    "off_plays": 82,
    "off_clutch": 0.134,
@@ -209,23 +226,6 @@
    "qb": "Shedeur Sanders",
    "qb_change": 0.293,
    "qb_clutch_dropbacks": 69.4
-  },
-  {
-   "team": "CIN",
-   "off_plays": 77,
-   "off_clutch": -0.006,
-   "off_other": 0.111,
-   "off_change": -0.117,
-   "def_plays": 87,
-   "def_clutch": -0.067,
-   "def_other": 0.033,
-   "def_change": -0.1,
-   "net": -0.017,
-   "total": 0.061,
-   "close_record": "3-3",
-   "qb": "Joe Burrow",
-   "qb_change": 0.052,
-   "qb_clutch_dropbacks": 186.9
   },
   {
    "team": "TEN",
@@ -467,20 +467,20 @@
   },
   {
    "team": "BAL",
-   "off_plays": 115,
-   "off_clutch": -0.074,
-   "off_other": -0.017,
-   "off_change": -0.058,
-   "def_plays": 137,
-   "def_clutch": 0.125,
-   "def_other": -0.013,
-   "def_change": 0.138,
-   "net": -0.196,
-   "total": -0.199,
-   "close_record": "4-6-1",
+   "off_plays": 126,
+   "off_clutch": -0.09,
+   "off_other": 0.0,
+   "off_change": -0.09,
+   "def_plays": 153,
+   "def_clutch": 0.175,
+   "def_other": -0.008,
+   "def_change": 0.183,
+   "net": -0.273,
+   "total": -0.265,
+   "close_record": "4-7-1",
    "qb": "Jacoby Brissett",
-   "qb_change": -0.143,
-   "qb_clutch_dropbacks": 194.4
+   "qb_change": -0.146,
+   "qb_clutch_dropbacks": 200.4
   },
   {
    "team": "IND",
@@ -674,6 +674,17 @@
    "season_change": -0.122
   },
   {
+   "qb": "Joe Burrow",
+   "team": "CIN",
+   "dropbacks": 644,
+   "clutch_dropbacks": 201.9,
+   "clutch": 0.209,
+   "other": 0.117,
+   "change": 0.092,
+   "season_clutch_dropbacks": 61,
+   "season_change": 0.083
+  },
+  {
    "qb": "Bo Nix",
    "team": "DEN",
    "dropbacks": 544,
@@ -716,17 +727,6 @@
    "change": 0.063,
    "season_clutch_dropbacks": 70,
    "season_change": -0.179
-  },
-  {
-   "qb": "Joe Burrow",
-   "team": "CIN",
-   "dropbacks": 584,
-   "clutch_dropbacks": 186.9,
-   "clutch": 0.17,
-   "other": 0.118,
-   "change": 0.052,
-   "season_clutch_dropbacks": 46,
-   "season_change": -0.066
   },
   {
    "qb": "Aaron Rodgers",
@@ -940,13 +940,13 @@
   {
    "qb": "Jacoby Brissett",
    "team": "BAL",
-   "dropbacks": 561,
-   "clutch_dropbacks": 194.4,
-   "clutch": -0.147,
-   "other": -0.004,
-   "change": -0.143,
-   "season_clutch_dropbacks": 80,
-   "season_change": -0.227
+   "dropbacks": 596,
+   "clutch_dropbacks": 200.4,
+   "clutch": -0.142,
+   "other": 0.004,
+   "change": -0.146,
+   "season_clutch_dropbacks": 86,
+   "season_change": -0.231
   },
   {
    "qb": "Daniel Jones",
