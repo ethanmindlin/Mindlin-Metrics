@@ -5,6 +5,7 @@
 
 Salaries: the season's own salary for every player under contract, and the money still owed to players a team waived. Two-way
 players have none and don't count. Cap holds and unlikely bonuses aren't included, so a team's official number can differ a little.
+Between pulls, build moves traded players to their new team (traded()), from the rosters the daily update downloads.
 """
 import argparse
 import html
@@ -106,8 +107,35 @@ def cap_lines(years):
     return out
 
 
+def traded(teams):
+    """{(old team, name): new team} for players traded since the last pull. The rosters alone can't tell a trade from a player who was
+    waived and signed elsewhere, whose old team still pays him. So a player only moves if his old team got someone back and his new
+    team gave someone up. A trade for picks alone waits for the next pull."""
+    abbr = {k: t["abbr"] for k, t in json.loads((OUT / "teams.json").read_text(encoding="utf-8")).items()}
+    now = {norm_name(n): abbr[t] for t, names in json.loads((SITE / "rosters.json").read_text(encoding="utf-8")).items() for n in names}
+    moves = {}
+    for team, players in teams.items():
+        for p in players:
+            key = norm_name(p["name"])
+            to = now.get(ALIASES.get(key, key), team)
+            if to != team and any(p["pay"]) and not p["waived"]:
+                moves[team, p["name"]] = to
+    while True:                                    # dropping one player can leave another without a trade partner
+        gave, got = {t for t, _ in moves}, set(moves.values())
+        keep = {k: to for k, to in moves.items() if k[0] in got and to in gave}
+        if len(keep) == len(moves):
+            return moves
+        moves = keep
+
+
 def build():
     d = json.loads((SITE / "contracts.json").read_text(encoding="utf-8"))
+    moves = traded(d["teams"])
+    for (team, name), to in moves.items():
+        p = next(p for p in d["teams"][team] if p["name"] == name)
+        d["teams"][team].remove(p)
+        d["teams"][to].append(p)
+        print(f"traded since the last pull: {name}, {team} to {to}")
     rapm = json.loads((OUT / "rapm.json").read_text(encoding="utf-8"))
     if CURRENT_SEASON not in d["years"]:
         raise SystemExit(f"the contracts start in {d['years'][0]}: run pull")

@@ -223,7 +223,7 @@ def register(input, output, session, folder, cfg):
 
     def cap_page(d):
         return ui.TagList(cap_team(d, team()) if team() in d["teams"] else cap_all(d), rating_chart(d),
-                          source(f"Contracts from Basketball-Reference, checked weekly (last {day(d['pulled'])}). Cap holds and unlikely bonuses aren't counted, so official numbers can differ by a few million."))
+                          source(f"Contracts from Basketball-Reference, checked weekly (last {day(d['pulled'])}), with trades since then added. Cap holds and unlikely bonuses aren't counted, so official numbers can differ by a few million."))
 
     # ---------------------------------------------------------------- draft picks
     def chip(c, full=False):
