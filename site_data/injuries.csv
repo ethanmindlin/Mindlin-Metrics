@@ -4974,14 +4974,99 @@ game_id,team_id,player_id,player_name,status,reason,report_time
 0022600490,1610612745,1631106.0,Tari Eason,Questionable,Injury/Illness - Left IT Band Strain,2027-01-01 16:00
 0022600490,1610612745,1641763.0,Julian Phillips,Out,G League - Two-Way,2027-01-01 16:00
 0022600490,1610612745,203935.0,Marcus Smart,Questionable,Injury/Illness - Illness,2027-01-01 16:00
-0022600491,1610612738,1642269.0,Devin Carter,Out,Injury/Illness - Right Wrist Sprain,2027-01-01 16:00
-0022600491,1610612738,1629011.0,Mitchell Robinson,Out,Rest,2027-01-01 16:00
-0022600491,1610612738,1628369.0,Jayson Tatum,Out,Rest,2027-01-01 16:00
-0022600491,1610612762,,Jonas Aidoo,Available,G League - Two-Way,2027-01-01 16:00
-0022600491,1610612762,1642846.0,Ace Bailey,Out,Injury/Illness - Right Hip Soreness / Tightness,2027-01-01 16:00
-0022600491,1610612762,1630182.0,Josh Green,Out,Injury/Illness - Right Ankle Sprain,2027-01-01 16:00
-0022600491,1610612762,1629637.0,Jaxson Hayes,Out,Injury/Illness - Left Knee Tendinitis,2027-01-01 16:00
-0022600491,1610612762,1642935.0,Chucky Hepburn,Available,G League - Two-Way,2027-01-01 16:00
-0022600491,1610612762,1631127.0,Harrison Ingram,Questionable,G League - Two-Way,2027-01-01 16:00
-0022600491,1610612762,203994.0,Jusuf Nurkic,Out,Injury/Illness - Right Foot / Heel Injury Management,2027-01-01 16:00
-0022600491,1610612762,1643408.0,Darryn Peterson,Out,Injury/Illness - Right Adductor Strain,2027-01-01 16:00
+0022600491,1610612738,1642269.0,Devin Carter,Out,Injury/Illness - Right Wrist Sprain,2027-01-01 21:00
+0022600491,1610612738,1629011.0,Mitchell Robinson,Out,Rest,2027-01-01 21:00
+0022600491,1610612738,1628369.0,Jayson Tatum,Out,Rest,2027-01-01 21:00
+0022600491,1610612762,,Jonas Aidoo,Available,G League - Two-Way,2027-01-01 21:00
+0022600491,1610612762,1642846.0,Ace Bailey,Out,Injury/Illness - Right Hip Soreness / Tightness,2027-01-01 21:00
+0022600491,1610612762,1630182.0,Josh Green,Out,Injury/Illness - Right Ankle Sprain,2027-01-01 21:00
+0022600491,1610612762,1629637.0,Jaxson Hayes,Out,Injury/Illness - Left Knee Tendinitis,2027-01-01 21:00
+0022600491,1610612762,1642935.0,Chucky Hepburn,Available,G League - Two-Way,2027-01-01 21:00
+0022600491,1610612762,1631127.0,Harrison Ingram,Available,G League - Two-Way,2027-01-01 21:00
+0022600491,1610612762,203994.0,Jusuf Nurkic,Out,Injury/Illness - Right Foot / Heel Injury Management,2027-01-01 21:00
+0022600491,1610612762,1643408.0,Darryn Peterson,Out,Injury/Illness - Right Adductor Strain,2027-01-01 21:00
+0022600492,1610612739,1628386.0,Jarrett Allen,Questionable,Injury/Illness - Right Knee Injury Management,2027-01-01 21:00
+0022600492,1610612739,,Zack Austin,Out,G League - Two-Way,2027-01-01 21:00
+0022600492,1610612739,1641807.0,Norchad Omier,Out,G League - Two-Way,2027-01-01 21:00
+0022600492,1610612739,1641772.0,Nae'Qwan Tomlin,Out,Injury/Illness - Low Back Stress Reaction,2027-01-01 21:00
+0022600492,1610612739,1642281.0,Jaylon Tyson,Questionable,Injury/Illness - Right Ankle Injury Management,2027-01-01 21:00
+0022600492,1610612739,1643640.0,Ernest Udeh Jr.,Out,G League - Two-Way,2027-01-01 21:00
+0022600492,1610612766,1642369.0,Michael Ajayi,Out,G League - Two-Way,2027-01-01 21:00
+0022600492,1610612766,1641790.0,PJ Hall,Out,G League - Two-Way,2027-01-01 21:00
+0022600492,1610612766,1642851.0,Kon Knueppel,Out,Injury/Illness - Left Hamstring Strain,2027-01-01 21:00
+0022600492,1610612766,1629632.0,Coby White,Out,Injury/Illness - Left Groin Strain,2027-01-01 21:00
+0022600493,1610612752,1628384.0,OG Anunoby,Questionable,Injury/Illness - Left Toe Sprain,2027-01-01 21:00
+0022600493,1610612752,203903.0,Jordan Clarkson,Out,Injury/Illness - Right Foot Soreness,2027-01-01 21:00
+0022600493,1610612752,1642885.0,Mohamed Diawara,Out,Injury/Illness - Left Calf Strain,2027-01-01 21:00
+0022600493,1610612752,1630540.0,Miles McBride,Out,Injury/Illness - Left Athletic Pubalgia,2027-01-01 21:00
+0022600493,1610612752,1629013.0,Landry Shamet,Doubtful,Injury/Illness - Right Shoulder Soreness,2027-01-01 21:00
+0022600493,1610612743,1629060.0,Rui Hachimura,Out,Injury/Illness - Illness,2027-01-01 21:00
+0022600493,1610612743,1627884.0,Derrick Jones Jr.,Out,Injury/Illness - Right Adductor Strain,2027-01-01 21:00
+0022600493,1610612743,1642461.0,Spencer Jones,Out,Injury/Illness - Left Thumb Sprain,2027-01-01 21:00
+0022600495,1610612748,1643621.0,Tre Donaldson,Out,G League - Two-Way,2027-01-01 21:00
+0022600495,1610612748,1642884.0,Vladislav Goldin,Out,G League - Two-Way,2027-01-01 21:00
+0022600495,1610612748,203501.0,Tim Hardaway Jr.,Questionable,Injury/Illness - Head Illness,2027-01-01 21:00
+0022600495,1610612748,1641796.0,Pelle Larsson,Probable,Injury/Illness - Left Ankle Soreness,2027-01-01 21:00
+0022600495,1610612740,1630180.0,Saddiq Bey,Probable,Injury/Illness - Illness,2027-01-01 21:00
+0022600495,1610612740,1643738.0,Malik Dia,Out,G League - Two-Way,2027-01-01 21:00
+0022600495,1610612740,1642358.0,AJ Johnson,Out,G League - On Assignment,2027-01-01 21:00
+0022600495,1610612740,1630529.0,Herbert Jones,Questionable,Injury/Illness - Right Ankle Sprain,2027-01-01 21:00
+0022600495,1610612740,1643555.0,Jaron Pierre Jr.,Questionable,G League - Two-Way,2027-01-01 21:00
+0022600495,1610612740,1629008.0,Michael Porter Jr.,Questionable,Injury/Illness - Illness,2027-01-01 21:00
+0022600495,1610612740,1642882.0,Julian Reese,Out,G League - Two-Way,2027-01-01 21:00
+0022600495,1610612740,1629627.0,Zion Williamson,Probable,Injury/Illness - Lower Back Pain,2027-01-01 21:00
+0022600494,1610612750,1642866.0,Joan Beringer,Out,Injury/Illness - Left Knee Sprain,2027-01-01 21:00
+0022600494,1610612750,1641740.0,Jaylen Clark,Out,Injury/Illness - Right Hamstring Strain,2027-01-01 21:00
+0022600494,1610612750,1630162.0,Anthony Edwards,Out,Injury/Illness - Right Knee Arthroscopy,2027-01-01 21:00
+0022600494,1610612750,1630538.0,Bones Hyland,Out,Injury/Illness - Right Ankle Sprain,2027-01-01 21:00
+0022600494,1610612750,1630228.0,Jonathan Kuminga,Out,Injury/Illness - Right Shoulder Sprain,2027-01-01 21:00
+0022600494,1610612750,1630545.0,Terrence Shannon Jr,Questionable,Injury/Illness - Left Wrist Contusion,2027-01-01 21:00
+0022600494,1610612754,1630169.0,Tyrese Haliburton,Out,Injury/Illness - Left Hamstring Strain,2027-01-01 21:00
+0022600494,1610612754,1631245.0,Quenton Jackson,Out,Injury/Illness - Left 5th Metatarsal Fracture (Jones Fracture),2027-01-01 21:00
+0022600494,1610612754,1641767.0,Ben Sheppard,Out,Injury/Illness - Left Meniscus Surgery,2027-01-01 21:00
+0022600496,1610612737,,Rafael Castro,Questionable,G League - Two-Way,2027-01-01 21:00
+0022600496,1610612737,1642484.0,RayJ Dennis,Questionable,G League - Two-Way,2027-01-01 21:00
+0022600496,1610612737,1631243.0,Mouhamed Gueye,Out,Injury/Illness - Left Foot Fracture,2027-01-01 21:00
+0022600496,1610612737,1630552.0,Jalen Johnson,Out,Injury/Illness - Left Ankle Sprain,2027-01-01 21:00
+0022600496,1610612737,1629111.0,Jock Landale,Out,Injury/Illness - Left Knee Inflammation,2027-01-01 21:00
+0022600496,1610612737,1642854.0,Asa Newell,Out,Injury/Illness - Left Great Toe Surgery,2027-01-01 21:00
+0022600496,1610612737,1643539.0,Henri Veesaar,Out,Injury/Illness - Right ACL Repair / Surgery,2027-01-01 21:00
+0022600496,1610612737,1630598.0,Aaron Wiggins,Out,Injury/Illness - Left Achilles Tendinitis / Tendinopathy,2027-01-01 21:00
+0022600496,1610612737,1630592.0,Jalen Wilson,Questionable,G League - Two-Way,2027-01-01 21:00
+0022600497,1610612747,1629656.0,Quentin Grimes,Available,Injury/Illness - Right Finger Splint,2027-01-01 21:00
+0022600497,1610612747,1631117.0,Walker Kessler,Questionable,Injury/Illness - Illness,2027-01-01 21:00
+0022600497,1610612747,1642876.0,Adou Thiero,Available,Injury/Illness - Face Mask,2027-01-01 21:00
+0022600497,1610612741,1643591.0,Tobe Awaka,Out,G League - Two-Way,2027-01-01 21:00
+0022600497,1610612741,1630581.0,Josh Giddey,Questionable,Injury/Illness - Right Low Back Spasms,2027-01-01 21:00
+0022600497,1610612741,1643637.0,Jaylin Sellers,Out,G League - Two-Way,2027-01-01 21:00
+0022600497,1610612741,1630188.0,Jalen Smith,Out,Injury/Illness - Left Calf Strain,2027-01-01 21:00
+0022600497,1610612741,1643517.0,Dailyn Swain,Out,G League - On Assignment,2027-01-01 21:00
+0022600498,1610612760,1631096.0,Chet Holmgren,Out,Injury/Illness - Right Knee/ Injury Recovery,2027-01-01 21:00
+0022600498,1610612760,1642349.0,Ajay Mitchell,Out,Injury/Illness - Left Knee/ Torn ACL- MCL,2027-01-01 21:00
+0022600498,1610612760,1642850.0,Thomas Sorber,Out,Injury/Illness - Right Knee Surgery,2027-01-01 21:00
+0022600498,1610612760,1641717.0,Cason Wallace,Out,Injury/Illness - Left Shoulder Surgery,2027-01-01 21:00
+0022600498,1610612760,1631114.0,Jalen Williams,Out,Injury/Illness - Left Ankle Surgery,2027-01-01 21:00
+0022600499,1610612751,1643052.0,Chaney Johnson,Out,G League - Two-Way,2027-01-01 21:00
+0022600499,1610612751,1642962.0,Drake Powell,Out,G League - On Assignment,2027-01-01 21:00
+0022600499,1610612751,1642879.0,Ben Saraf,Out,G League - On Assignment,2027-01-01 21:00
+0022600499,1610612751,1642849.0,Nolan Traore,Out,Injury/Illness - Right Hamstring Strain,2027-01-01 21:00
+0022600499,1610612744,202710.0,Jimmy Butler III,Out,Injury/Illness - Right ACL Repair / Surgery,2027-01-01 21:00
+0022600499,1610612744,201939.0,Stephen Curry,Probable,Injury/Illness - Right Knee Contusion / Bone Bruise,2027-01-01 21:00
+0022600499,1610612744,1629001.0,De'Anthony Melton,Out,Injury/Illness - Left Knee Injury Management,2027-01-01 21:00
+0022600499,1610612744,1627780.0,Gary Payton II,Out,Injury/Illness - Left Knee Injury Management,2027-01-01 21:00
+0022600499,1610612744,1641764.0,Brandin Podziemski,Out,Injury/Illness - Left Oblique Tear,2027-01-01 21:00
+0022600500,1610612758,1641778.0,Leaky Black,Out,Injury/Illness - Left Plantar Fasciitis,2027-01-01 21:00
+0022600500,1610612758,1629631.0,De'Andre Hunter,Questionable,Injury/Illness - Right Hip Soreness / Tightness,2027-01-01 21:00
+0022600500,1610612758,1627732.0,Ben Simmons,Out,Injury/Illness - Right Achilles Tendon Repair / Surgery,2027-01-01 21:00
+0022600500,1610612758,1629216.0,Gabe Vincent,Out,Injury/Illness - Right MCL Sprain,2027-01-01 21:00
+0022600500,1610612756,1628415.0,Dillon Brooks,Out,Injury/Illness - Left Knee Tendon Strain,2027-01-01 21:00
+0022600500,1610612756,1643520.0,Koa Peat,Out,Injury/Illness - Left Ankle Boney Edema,2027-01-01 21:00
+0022600500,1610612756,1631109.0,Mark Williams,Out,Injury/Illness - Left Shoulder Surgery,2027-01-01 21:00
+0022600501,1610612757,1642382.0,Branden Carlson,Questionable,G League - On Assignment,2027-01-01 21:00
+0022600501,1610612757,1643257.0,Jayson Kent,Questionable,G League - Two-Way,2027-01-01 21:00
+0022600501,1610612757,1630249.0,Vit Krejci,Out,Injury/Illness - Left Ankle Fracture,2027-01-01 21:00
+0022600501,1610612757,1629630.0,Ja Morant,Questionable,Injury/Illness - Illness,2027-01-01 21:00
+0022600501,1610612757,1631101.0,Shaedon Sharpe,Out,Injury/Illness - Right Meniscus Surgery,2027-01-01 21:00
+0022600501,1610612757,1642910.0,John Tonje,Questionable,G League - Two-Way,2027-01-01 21:00
+0022600501,1610612757,,Hansen Yang,Questionable,G League - On Assignment,2027-01-01 21:00
+0022600501,1610612757,1642959.0,Chris Youngblood,Out,G League - Two-Way,2027-01-01 21:00
