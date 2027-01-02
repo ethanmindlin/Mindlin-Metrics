@@ -10,7 +10,7 @@
   "conf": "NFC",
   "division": "NFC West",
   "record": "10-5",
-  "bias": 0.763,
+  "bias": 0.907,
   "off_pass": 0.1301,
   "off_run": -0.0203,
   "def_pass": -0.1079,
@@ -18,11 +18,11 @@
   "mkt": 5.827,
   "succ": 0.0515,
   "st": 1.1706,
-  "qb_talent": 0.023,
+  "qb_talent": -0.4458,
   "qb_cpoe": 1.4788,
   "qb_press_z": -0.6171,
   "qb_yoe": 8,
-  "qb_vs_team": 0.0156,
+  "qb_vs_team": 0.0783,
   "qb": "Sam Darnold",
   "qb_id": "00-0034869",
   "pace": 1.0308,
@@ -32,36 +32,36 @@
   "pass_rate": 0.5209,
   "dome": 0.0,
   "wind": 4.5,
-  "net": 6.41,
-  "off_pts": 1.07,
-  "def_pts": 1.43,
+  "net": 6.43,
+  "off_pts": 1.2,
+  "def_pts": 1.35,
   "form_pts": 1.87,
-  "mkt_pts": 2.29,
-  "qb_pts": 0.32,
-  "vegas_pts": -0.58,
-  "rating": 4.52,
-  "healthy": 5.5,
+  "mkt_pts": 2.45,
+  "qb_pts": 0.23,
+  "vegas_pts": -0.67,
+  "rating": 4.45,
+  "healthy": 5.4,
   "hurt": [
    {
     "name": "Josh Jobe",
     "pos": "CB",
     "status": "Out",
     "injury": "Knee",
-    "back": 0.41
+    "back": 0.38
    },
    {
     "name": "DeMarcus Lawrence",
     "pos": "LB",
     "status": "Out",
     "injury": "Shoulder",
-    "back": 0.31
+    "back": 0.33
    },
    {
     "name": "Anthony Bradford",
     "pos": "G",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.26
+    "back": 0.24
    }
   ]
  },
@@ -76,7 +76,7 @@
   "conf": "AFC",
   "division": "AFC East",
   "record": "8-7",
-  "bias": 1.048,
+  "bias": 0.877,
   "off_pass": 0.0269,
   "off_run": -0.0254,
   "def_pass": 0.0161,
@@ -84,11 +84,11 @@
   "mkt": -1.3596,
   "succ": 0.0055,
   "st": 0.0495,
-  "qb_talent": -0.0957,
+  "qb_talent": -1.3126,
   "qb_cpoe": -2.2156,
   "qb_press_z": -1.3951,
   "qb_yoe": 3,
-  "qb_vs_team": -0.0765,
+  "qb_vs_team": -0.6851,
   "qb": "Tommy DeVito",
   "qb_id": "00-0038476",
   "pace": 1.0116,
@@ -98,36 +98,36 @@
   "pass_rate": 0.587,
   "dome": 0.0,
   "wind": 7.0,
-  "net": -3.18,
-  "off_pts": 0.1,
+  "net": -3.56,
+  "off_pts": 0.12,
   "def_pts": -0.02,
   "form_pts": 0.16,
-  "mkt_pts": -0.53,
-  "qb_pts": -2.1,
-  "vegas_pts": -0.79,
-  "rating": -4.51,
-  "healthy": 1.4,
+  "mkt_pts": -0.57,
+  "qb_pts": -2.59,
+  "vegas_pts": -0.65,
+  "rating": -4.96,
+  "healthy": 1.88,
   "hurt": [
    {
     "name": "Drake Maye",
     "pos": "QB",
     "status": "Out",
     "injury": "Fibula",
-    "back": 5.48
+    "back": 6.46
    },
    {
     "name": "A.J. Brown",
     "pos": "WR",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.3
+    "back": 0.27
    },
    {
     "name": "Mike Onwenu",
     "pos": "G",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.13
+    "back": 0.12
    }
   ]
  },
@@ -142,7 +142,7 @@
   "conf": "NFC",
   "division": "NFC West",
   "record": "8-7",
-  "bias": -0.7,
+  "bias": -0.705,
   "off_pass": 0.0252,
   "off_run": 0.0805,
   "def_pass": -0.0616,
@@ -150,11 +150,11 @@
   "mkt": 3.7211,
   "succ": 0.0552,
   "st": -0.3756,
-  "qb_talent": 0.0909,
+  "qb_talent": -0.1302,
   "qb_cpoe": -0.3767,
   "qb_press_z": 0.5598,
   "qb_yoe": 10,
-  "qb_vs_team": -0.0042,
+  "qb_vs_team": -0.0391,
   "qb": "Matthew Stafford",
   "qb_id": "00-0026498",
   "pace": 1.0075,
@@ -164,36 +164,36 @@
   "pass_rate": 0.5833,
   "dome": 1.0,
   "wind": 0.0,
-  "net": 4.97,
-  "off_pts": 0.78,
-  "def_pts": 0.73,
+  "net": 4.77,
+  "off_pts": 0.88,
+  "def_pts": 0.69,
   "form_pts": 1.1,
-  "mkt_pts": 1.46,
-  "qb_pts": 0.36,
-  "vegas_pts": 0.53,
-  "rating": 2.29,
-  "healthy": 4.14,
+  "mkt_pts": 1.57,
+  "qb_pts": 0.02,
+  "vegas_pts": 0.52,
+  "rating": 2.09,
+  "healthy": 3.81,
   "hurt": [
    {
     "name": "Puka Nacua",
     "pos": "WR",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.53
+    "back": 0.48
    },
    {
     "name": "Warren McClendon Jr.",
     "pos": "OT",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.45
+    "back": 0.43
    },
    {
     "name": "Davante Adams",
     "pos": "WR",
     "status": "Out",
     "injury": "Hamstring",
-    "back": 0.36
+    "back": 0.34
    },
    {
     "name": "Myles Garrett",
@@ -207,14 +207,14 @@
     "pos": "CB",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.19
+    "back": 0.18
    },
    {
     "name": "Bill Murray",
     "pos": "G",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.09
+    "back": 0.08
    }
   ]
  },
@@ -229,7 +229,7 @@
   "conf": "NFC",
   "division": "NFC West",
   "record": "13-2",
-  "bias": -0.032,
+  "bias": -0.064,
   "off_pass": 0.2209,
   "off_run": 0.0415,
   "def_pass": -0.0499,
@@ -237,11 +237,11 @@
   "mkt": 5.6471,
   "succ": 0.0592,
   "st": -0.1899,
-  "qb_talent": 0.1633,
+  "qb_talent": 0.722,
   "qb_cpoe": 3.3241,
   "qb_press_z": 0.6662,
   "qb_yoe": 4,
-  "qb_vs_team": 0.0162,
+  "qb_vs_team": 0.1007,
   "qb": "Brock Purdy",
   "qb_id": "00-0037834",
   "pace": 1.0422,
@@ -251,78 +251,78 @@
   "pass_rate": 0.5981,
   "dome": 0.0,
   "wind": 4.3333,
-  "net": 8.19,
-  "off_pts": 2.3,
-  "def_pts": 0.46,
-  "form_pts": 1.3,
-  "mkt_pts": 2.22,
-  "qb_pts": 1.88,
-  "vegas_pts": 0.02,
-  "rating": 3.83,
-  "healthy": 7.43,
+  "net": 8.1,
+  "off_pts": 2.58,
+  "def_pts": 0.44,
+  "form_pts": 1.29,
+  "mkt_pts": 2.38,
+  "qb_pts": 1.37,
+  "vegas_pts": 0.05,
+  "rating": 3.64,
+  "healthy": 7.2,
   "hurt": [
    {
     "name": "Christian McCaffrey",
     "pos": "RB",
     "status": "Out",
     "injury": "kidney",
-    "back": 1.23
+    "back": 1.32
    },
    {
     "name": "Mike Evans",
     "pos": "WR",
     "status": "Out",
     "injury": "Achilles",
-    "back": 0.66
+    "back": 0.62
    },
    {
     "name": "Dominick Puni",
     "pos": "OT",
     "status": "Out",
     "injury": "Knee",
-    "back": 0.46
+    "back": 0.43
    },
    {
     "name": "Colton McKivitz",
     "pos": "OT",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.34
+    "back": 0.32
    },
    {
     "name": "Malik Mustapha",
     "pos": "SAF",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.34
+    "back": 0.32
    },
    {
     "name": "Deebo Samuel Sr.",
     "pos": "WR",
     "status": "Out",
     "injury": "Shoulder",
-    "back": 0.3
+    "back": 0.32
    },
    {
     "name": "Romello Height",
     "pos": "DE",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.13
+    "back": 0.11
    },
    {
     "name": "Ricky Pearsall",
     "pos": "WR",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.08
+    "back": 0.07
    },
    {
     "name": "Sam Okuayinonu",
     "pos": "DT",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.07
+    "back": 0.06
    }
   ]
  },
@@ -337,7 +337,7 @@
   "conf": "AFC",
   "division": "AFC North",
   "record": "8-6-1",
-  "bias": 0.458,
+  "bias": 0.436,
   "off_pass": -0.0828,
   "off_run": 0.002,
   "def_pass": -0.0574,
@@ -345,11 +345,11 @@
   "mkt": -0.728,
   "succ": -0.0222,
   "st": -0.0205,
-  "qb_talent": -0.1461,
+  "qb_talent": -1.3963,
   "qb_cpoe": -4.3939,
   "qb_press_z": -0.8946,
   "qb_yoe": 1,
-  "qb_vs_team": -0.1363,
+  "qb_vs_team": -0.7939,
   "qb": "Will Howard",
   "qb_id": "00-0040203",
   "pace": 1.0124,
@@ -359,36 +359,36 @@
   "pass_rate": 0.6015,
   "dome": 0.0,
   "wind": 8.0,
-  "net": -4.65,
-  "off_pts": -0.71,
-  "def_pts": 0.77,
+  "net": -4.14,
+  "off_pts": -0.8,
+  "def_pts": 0.72,
   "form_pts": -0.54,
-  "mkt_pts": -0.28,
-  "qb_pts": -3.53,
-  "vegas_pts": -0.35,
-  "rating": -6.09,
-  "healthy": -2.94,
+  "mkt_pts": -0.3,
+  "qb_pts": -2.91,
+  "vegas_pts": -0.32,
+  "rating": -5.64,
+  "healthy": -3.07,
   "hurt": [
    {
     "name": "Mason Rudolph",
     "pos": "QB",
     "status": "Out",
     "injury": "Hamstring",
-    "back": 2.71
+    "back": 2.18
    },
    {
     "name": "Mason McCormick",
     "pos": "G",
     "status": "Injured reserve",
     "injury": "Ankle",
-    "back": 0.31
+    "back": 0.29
    },
    {
     "name": "Keeanu Benton",
     "pos": "DT",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.13
+    "back": 0.11
    }
   ]
  },
@@ -403,7 +403,7 @@
   "conf": "NFC",
   "division": "NFC South",
   "record": "4-11",
-  "bias": 0.733,
+  "bias": 0.923,
   "off_pass": -0.1495,
   "off_run": -0.0133,
   "def_pass": 0.027,
@@ -411,11 +411,11 @@
   "mkt": -2.9595,
   "succ": -0.0316,
   "st": -0.3196,
-  "qb_talent": -0.0446,
+  "qb_talent": -0.4963,
   "qb_cpoe": -0.876,
   "qb_press_z": 0.025,
   "qb_yoe": 7,
-  "qb_vs_team": -0.0276,
+  "qb_vs_team": 0.0901,
   "qb": "Daniel Jones",
   "qb_id": "00-0035710",
   "pace": 1.0018,
@@ -425,29 +425,22 @@
   "pass_rate": 0.5804,
   "dome": 1.0,
   "wind": 0.0,
-  "net": -5.28,
-  "off_pts": -1.42,
-  "def_pts": -0.19,
+  "net": -4.35,
+  "off_pts": -1.59,
+  "def_pts": -0.18,
   "form_pts": -0.93,
-  "mkt_pts": -1.16,
-  "qb_pts": -1.03,
-  "vegas_pts": -0.55,
-  "rating": -6.47,
-  "healthy": -5.42,
+  "mkt_pts": -1.24,
+  "qb_pts": 0.27,
+  "vegas_pts": -0.68,
+  "rating": -5.64,
+  "healthy": -5.45,
   "hurt": [
-   {
-    "name": "Michael Penix Jr.",
-    "pos": "QB",
-    "status": "Injured reserve",
-    "injury": null,
-    "back": 0.86
-   },
    {
     "name": "Divine Deablo",
     "pos": "LB",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.19
+    "back": 0.2
    }
   ]
  },
@@ -462,7 +455,7 @@
   "conf": "AFC",
   "division": "AFC South",
   "record": "4-11",
-  "bias": 1.597,
+  "bias": 1.922,
   "off_pass": -0.1274,
   "off_run": 0.0224,
   "def_pass": 0.0248,
@@ -470,11 +463,11 @@
   "mkt": -5.3452,
   "succ": -0.0246,
   "st": -0.2544,
-  "qb_talent": -0.0734,
+  "qb_talent": -0.5949,
   "qb_cpoe": -6.4228,
   "qb_press_z": -0.4759,
   "qb_yoe": 3,
-  "qb_vs_team": -0.0233,
+  "qb_vs_team": -0.0681,
   "qb": "Anthony Richardson",
   "qb_id": "00-0039164",
   "pace": 0.9984,
@@ -484,50 +477,50 @@
   "pass_rate": 0.5705,
   "dome": 1.0,
   "wind": 0.0,
-  "net": -6.3,
-  "off_pts": -0.98,
-  "def_pts": -0.43,
-  "form_pts": -0.73,
-  "mkt_pts": -2.1,
-  "qb_pts": -0.87,
-  "vegas_pts": -1.2,
-  "rating": -8.55,
-  "healthy": -7.17,
+  "net": -6.02,
+  "off_pts": -1.1,
+  "def_pts": -0.4,
+  "form_pts": -0.72,
+  "mkt_pts": -2.24,
+  "qb_pts": -0.13,
+  "vegas_pts": -1.43,
+  "rating": -8.31,
+  "healthy": -7.01,
   "hurt": [
    {
     "name": "Bernhard Raimann",
     "pos": "OT",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.5
+    "back": 0.47
    },
    {
     "name": "Sauce Gardner",
     "pos": "CB",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.31
+    "back": 0.29
    },
    {
     "name": "CJ Allen",
     "pos": "LB",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.25
+    "back": 0.26
    },
    {
     "name": "Alec Pierce",
     "pos": "WR",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.19
+    "back": 0.17
    },
    {
     "name": "Grover Stewart",
     "pos": "DT",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.13
+    "back": 0.11
    }
   ]
  },
@@ -542,7 +535,7 @@
   "conf": "AFC",
   "division": "AFC North",
   "record": "5-10-1",
-  "bias": 0.695,
+  "bias": 0.876,
   "off_pass": 0.0171,
   "off_run": 0.0245,
   "def_pass": 0.0101,
@@ -550,11 +543,11 @@
   "mkt": -1.1957,
   "succ": 0.0049,
   "st": -0.2546,
-  "qb_talent": -0.0218,
+  "qb_talent": -0.5634,
   "qb_cpoe": -0.373,
   "qb_press_z": -0.2393,
   "qb_yoe": 10,
-  "qb_vs_team": -0.0038,
+  "qb_vs_team": -0.0847,
   "qb": "Jacoby Brissett",
   "qb_id": "00-0033119",
   "pace": 1.0417,
@@ -564,40 +557,33 @@
   "pass_rate": 0.5751,
   "dome": 0.0,
   "wind": 8.0,
-  "net": -1.24,
-  "off_pts": 0.34,
-  "def_pts": 0.05,
+  "net": -1.21,
+  "off_pts": 0.38,
+  "def_pts": 0.04,
   "form_pts": -0.03,
-  "mkt_pts": -0.47,
-  "qb_pts": -0.62,
-  "vegas_pts": -0.52,
-  "rating": -4.64,
-  "healthy": 2.04,
+  "mkt_pts": -0.5,
+  "qb_pts": -0.46,
+  "vegas_pts": -0.65,
+  "rating": -4.66,
+  "healthy": 2.92,
   "hurt": [
    {
     "name": "Lamar Jackson",
     "pos": "QB",
     "status": "Injured reserve",
     "injury": null,
-    "back": 4.1
+    "back": 5.06
    },
    {
     "name": "Ronnie Stanley",
     "pos": "OT",
     "status": "Out last week, no report yet",
     "injury": null,
-    "back": 0.47
+    "back": 0.45
    },
    {
     "name": "Kyle Hamilton",
     "pos": "SAF",
-    "status": "Out last week, no report yet",
-    "injury": null,
-    "back": 0.41
-   },
-   {
-    "name": "Marlon Humphrey",
-    "pos": "CB",
     "status": "Out last week, no report yet",
     "injury": null,
     "back": 0.38
@@ -607,28 +593,35 @@
     "pos": "WR",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.34
+    "back": 0.37
+   },
+   {
+    "name": "Marlon Humphrey",
+    "pos": "CB",
+    "status": "Out last week, no report yet",
+    "injury": null,
+    "back": 0.35
    },
    {
     "name": "Mike Green",
     "pos": "LB",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.29
-   },
-   {
-    "name": "Jaylinn Hawkins",
-    "pos": "SAF",
-    "status": "Injured reserve",
-    "injury": null,
-    "back": 0.22
+    "back": 0.3
    },
    {
     "name": "Trey Hendrickson",
     "pos": "LB",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.21
+    "back": 0.22
+   },
+   {
+    "name": "Jaylinn Hawkins",
+    "pos": "SAF",
+    "status": "Injured reserve",
+    "injury": null,
+    "back": 0.2
    },
    {
     "name": "Tavius Robinson",
@@ -642,7 +635,7 @@
     "pos": "C",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.12
+    "back": 0.11
    }
   ]
  },
@@ -657,7 +650,7 @@
   "conf": "AFC",
   "division": "AFC South",
   "record": "6-9",
-  "bias": -1.375,
+  "bias": -1.413,
   "off_pass": 0.0096,
   "off_run": -0.1009,
   "def_pass": -0.0754,
@@ -665,11 +658,11 @@
   "mkt": 3.9758,
   "succ": 0.0129,
   "st": -0.1487,
-  "qb_talent": 0.0364,
+  "qb_talent": -0.2408,
   "qb_cpoe": -0.8297,
   "qb_press_z": -0.1918,
   "qb_yoe": 3,
-  "qb_vs_team": -0.0023,
+  "qb_vs_team": -0.0211,
   "qb": "C.J. Stroud",
   "qb_id": "00-0039163",
   "pace": 1.0133,
@@ -679,43 +672,43 @@
   "pass_rate": 0.642,
   "dome": 1.0,
   "wind": 0.0,
-  "net": 3.63,
-  "off_pts": -0.55,
-  "def_pts": 0.86,
+  "net": 3.44,
+  "off_pts": -0.61,
+  "def_pts": 0.81,
   "form_pts": 0.22,
-  "mkt_pts": 1.56,
-  "qb_pts": 0.5,
-  "vegas_pts": 1.04,
-  "rating": 1.94,
-  "healthy": 2.86,
+  "mkt_pts": 1.67,
+  "qb_pts": 0.29,
+  "vegas_pts": 1.05,
+  "rating": 1.68,
+  "healthy": 2.52,
   "hurt": [
    {
     "name": "David Montgomery",
     "pos": "RB",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.53
+    "back": 0.48
    },
    {
     "name": "Azeez Al-Shaair",
     "pos": "LB",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.17
+    "back": 0.18
    },
    {
     "name": "Tommy Togiai",
     "pos": "DT",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.13
+    "back": 0.11
    },
    {
     "name": "Jayden Higgins",
     "pos": "WR",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.09
+    "back": 0.08
    }
   ]
  },
@@ -730,7 +723,7 @@
   "conf": "AFC",
   "division": "AFC East",
   "record": "13-2",
-  "bias": 0.204,
+  "bias": 0.592,
   "off_pass": 0.129,
   "off_run": 0.0584,
   "def_pass": -0.0553,
@@ -738,11 +731,11 @@
   "mkt": 6.3352,
   "succ": 0.0341,
   "st": 0.7271,
-  "qb_talent": 0.1479,
+  "qb_talent": 1.1934,
   "qb_cpoe": 2.1473,
   "qb_press_z": 0.996,
   "qb_yoe": 8,
-  "qb_vs_team": 0.0041,
+  "qb_vs_team": 0.019,
   "qb": "Josh Allen",
   "qb_id": "00-0034857",
   "pace": 1.0228,
@@ -752,29 +745,29 @@
   "pass_rate": 0.5731,
   "dome": 0.0,
   "wind": 9.0,
-  "net": 6.53,
-  "off_pts": 1.58,
-  "def_pts": 0.22,
+  "net": 6.72,
+  "off_pts": 1.77,
+  "def_pts": 0.21,
   "form_pts": 1.21,
-  "mkt_pts": 2.49,
-  "qb_pts": 1.18,
-  "vegas_pts": -0.15,
+  "mkt_pts": 2.67,
+  "qb_pts": 1.3,
+  "vegas_pts": -0.44,
   "rating": 4.81,
-  "healthy": 5.61,
+  "healthy": 5.68,
   "hurt": [
    {
     "name": "Dawson Knox",
     "pos": "TE",
     "status": "Out",
     "injury": "Ankle",
-    "back": 0.42
+    "back": 0.45
    },
    {
     "name": "DJ Moore",
     "pos": "WR",
     "status": "Out",
     "injury": "Knee",
-    "back": 0.38
+    "back": 0.41
    }
   ]
  },
@@ -789,7 +782,7 @@
   "conf": "NFC",
   "division": "NFC South",
   "record": "9-6",
-  "bias": -0.723,
+  "bias": -0.641,
   "off_pass": 0.0507,
   "off_run": 0.0278,
   "def_pass": 0.0109,
@@ -797,11 +790,11 @@
   "mkt": 0.1821,
   "succ": -0.0058,
   "st": -0.6365,
-  "qb_talent": -0.0208,
+  "qb_talent": -0.5467,
   "qb_cpoe": 0.1266,
   "qb_press_z": -0.1117,
   "qb_yoe": 3,
-  "qb_vs_team": 0.0182,
+  "qb_vs_team": 0.116,
   "qb": "Bryce Young",
   "qb_id": "00-0039150",
   "pace": 1.0126,
@@ -811,50 +804,50 @@
   "pass_rate": 0.5973,
   "dome": 0.0,
   "wind": 2.0,
-  "net": 0.72,
-  "off_pts": 0.67,
-  "def_pts": -0.48,
+  "net": 0.84,
+  "off_pts": 0.75,
+  "def_pts": -0.45,
   "form_pts": -0.49,
-  "mkt_pts": 0.07,
-  "qb_pts": 0.4,
-  "vegas_pts": 0.55,
-  "rating": -1.33,
-  "healthy": 0.01,
+  "mkt_pts": 0.08,
+  "qb_pts": 0.48,
+  "vegas_pts": 0.48,
+  "rating": -1.28,
+  "healthy": -0.02,
   "hurt": [
    {
     "name": "Darren Waller",
     "pos": "TE",
     "status": "Out",
     "injury": "Knee",
-    "back": 0.53
+    "back": 0.52
    },
    {
     "name": "Damien Lewis",
     "pos": "G",
     "status": "Out",
     "injury": "Knee",
-    "back": 0.46
+    "back": 0.43
    },
    {
     "name": "Taylor Moton",
     "pos": "OT",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.14
+    "back": 0.12
    },
    {
     "name": "Jaycee Horn",
     "pos": "CB",
     "status": "Injured reserve",
     "injury": "Quadricep",
-    "back": 0.13
+    "back": 0.12
    },
    {
     "name": "Nic Scourton",
     "pos": "LB",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.08
+    "back": 0.07
    }
   ]
  },
@@ -869,7 +862,7 @@
   "conf": "NFC",
   "division": "NFC North",
   "record": "12-3",
-  "bias": 0.034,
+  "bias": -0.048,
   "off_pass": 0.0506,
   "off_run": 0.0498,
   "def_pass": -0.0648,
@@ -877,11 +870,11 @@
   "mkt": 4.8421,
   "succ": 0.0309,
   "st": 1.5095,
-  "qb_talent": 0.044,
+  "qb_talent": -0.1975,
   "qb_cpoe": -0.9325,
   "qb_press_z": 0.298,
   "qb_yoe": 2,
-  "qb_vs_team": 0.009,
+  "qb_vs_team": 0.072,
   "qb": "Caleb Williams",
   "qb_id": "00-0039918",
   "pace": 1.014,
@@ -891,29 +884,22 @@
   "pass_rate": 0.5933,
   "dome": 0.0,
   "wind": 4.6667,
-  "net": 5.59,
-  "off_pts": 0.81,
-  "def_pts": 0.46,
+  "net": 5.65,
+  "off_pts": 0.91,
+  "def_pts": 0.44,
   "form_pts": 1.57,
-  "mkt_pts": 1.9,
-  "qb_pts": 0.87,
-  "vegas_pts": -0.03,
-  "rating": 3.93,
-  "healthy": 4.82,
+  "mkt_pts": 2.04,
+  "qb_pts": 0.66,
+  "vegas_pts": 0.04,
+  "rating": 3.87,
+  "healthy": 4.73,
   "hurt": [
    {
     "name": "Devin Bush",
     "pos": "LB",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.27
-   },
-   {
-    "name": "Kyler Gordon",
-    "pos": "CB",
-    "status": "Out",
-    "injury": "Hamstring",
-    "back": 0.21
+    "back": 0.28
    },
    {
     "name": "Cole Kmet",
@@ -923,18 +909,25 @@
     "back": 0.21
    },
    {
+    "name": "Kyler Gordon",
+    "pos": "CB",
+    "status": "Out",
+    "injury": "Hamstring",
+    "back": 0.19
+   },
+   {
     "name": "Braxton Jones",
     "pos": "OT",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.13
+    "back": 0.11
    },
    {
     "name": "Dayo Odeyingbo",
     "pos": "DE",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.08
+    "back": 0.07
    }
   ]
  },
@@ -949,7 +942,7 @@
   "conf": "AFC",
   "division": "AFC South",
   "record": "11-4",
-  "bias": 0.689,
+  "bias": 0.779,
   "off_pass": 0.0589,
   "off_run": 0.0277,
   "def_pass": -0.0926,
@@ -957,11 +950,11 @@
   "mkt": 4.2732,
   "succ": 0.0487,
   "st": 0.0789,
-  "qb_talent": 0.0373,
+  "qb_talent": -0.1438,
   "qb_cpoe": -0.9303,
   "qb_press_z": -0.084,
   "qb_yoe": 5,
-  "qb_vs_team": 0.0004,
+  "qb_vs_team": 0.0087,
   "qb": "Trevor Lawrence",
   "qb_id": "00-0036971",
   "pace": 1.0083,
@@ -971,57 +964,57 @@
   "pass_rate": 0.5542,
   "dome": 0.0,
   "wind": 5.0,
-  "net": 4.87,
-  "off_pts": 0.74,
-  "def_pts": 1.37,
-  "form_pts": 1.2,
-  "mkt_pts": 1.68,
-  "qb_pts": 0.39,
-  "vegas_pts": -0.52,
-  "rating": 1.44,
-  "healthy": 3.96,
+  "net": 4.92,
+  "off_pts": 0.83,
+  "def_pts": 1.3,
+  "form_pts": 1.19,
+  "mkt_pts": 1.8,
+  "qb_pts": 0.37,
+  "vegas_pts": -0.58,
+  "rating": 1.54,
+  "healthy": 3.89,
   "hurt": [
    {
     "name": "Brian Thomas Jr.",
     "pos": "WR",
     "status": "Out",
     "injury": "Hamstring",
-    "back": 0.95
+    "back": 0.9
    },
    {
     "name": "Cole Van Lanen",
     "pos": "G",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.48
+    "back": 0.45
    },
    {
     "name": "Walker Little",
     "pos": "OT",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.38
+    "back": 0.35
    },
    {
     "name": "Jarrian Jones",
     "pos": "CB",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.31
-   },
-   {
-    "name": "Anton Harrison",
-    "pos": "OT",
-    "status": "Injured reserve",
-    "injury": null,
-    "back": 0.2
+    "back": 0.29
    },
    {
     "name": "Eric Murray",
     "pos": "S",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.19
+    "back": 0.18
+   },
+   {
+    "name": "Anton Harrison",
+    "pos": "OT",
+    "status": "Injured reserve",
+    "injury": null,
+    "back": 0.18
    }
   ]
  },
@@ -1036,7 +1029,7 @@
   "conf": "AFC",
   "division": "AFC North",
   "record": "8-7",
-  "bias": -0.011,
+  "bias": -0.049,
   "off_pass": -0.0906,
   "off_run": -0.0416,
   "def_pass": -0.0269,
@@ -1044,11 +1037,11 @@
   "mkt": -2.6554,
   "succ": -0.0039,
   "st": -0.4661,
-  "qb_talent": -0.095,
+  "qb_talent": -1.0733,
   "qb_cpoe": -1.6958,
   "qb_press_z": -0.8748,
   "qb_yoe": 1,
-  "qb_vs_team": -0.0269,
+  "qb_vs_team": -0.2317,
   "qb": "Shedeur Sanders",
   "qb_id": "00-0040668",
   "pace": 1.0086,
@@ -1058,57 +1051,57 @@
   "pass_rate": 0.6286,
   "dome": 0.0,
   "wind": 11.5,
-  "net": -3.18,
-  "off_pts": -1.07,
-  "def_pts": 0.23,
+  "net": -3.32,
+  "off_pts": -1.2,
+  "def_pts": 0.22,
   "form_pts": -0.35,
-  "mkt_pts": -1.04,
-  "qb_pts": -0.96,
-  "vegas_pts": 0.01,
-  "rating": -4.97,
-  "healthy": -1.86,
+  "mkt_pts": -1.11,
+  "qb_pts": -0.91,
+  "vegas_pts": 0.04,
+  "rating": -5.17,
+  "healthy": -1.94,
   "hurt": [
    {
     "name": "Deshaun Watson",
     "pos": "QB",
     "status": "Injured reserve",
     "injury": null,
-    "back": 2.17
+    "back": 2.36
    },
    {
     "name": "Tyson Campbell",
     "pos": "CB",
     "status": "Out",
     "injury": "Knee",
-    "back": 0.39
+    "back": 0.36
    },
    {
     "name": "Carson Schwesinger",
     "pos": "LB",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.26
+    "back": 0.27
    },
    {
     "name": "Maliek Collins",
     "pos": "DT",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.13
+    "back": 0.11
    },
    {
     "name": "Teven Jenkins",
     "pos": "G",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.09
+    "back": 0.08
    },
    {
     "name": "Alex Wright",
     "pos": "DE",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.07
+    "back": 0.06
    }
   ]
  },
@@ -1123,7 +1116,7 @@
   "conf": "NFC",
   "division": "NFC North",
   "record": "12-3",
-  "bias": 0.301,
+  "bias": 0.188,
   "off_pass": 0.1177,
   "off_run": 0.0561,
   "def_pass": -0.0472,
@@ -1131,11 +1124,11 @@
   "mkt": 2.4218,
   "succ": 0.0258,
   "st": 0.3997,
-  "qb_talent": 0.1125,
+  "qb_talent": -0.03,
   "qb_cpoe": 0.8924,
   "qb_press_z": -0.3058,
   "qb_yoe": 10,
-  "qb_vs_team": 0.0008,
+  "qb_vs_team": 0.0049,
   "qb": "Jared Goff",
   "qb_id": "00-0033106",
   "pace": 1.0035,
@@ -1145,43 +1138,43 @@
   "pass_rate": 0.5689,
   "dome": 1.0,
   "wind": 0.0,
-  "net": 4.05,
-  "off_pts": 1.46,
-  "def_pts": 0.38,
+  "net": 3.94,
+  "off_pts": 1.64,
+  "def_pts": 0.36,
   "form_pts": 0.83,
-  "mkt_pts": 0.95,
-  "qb_pts": 0.64,
-  "vegas_pts": -0.23,
-  "rating": 1.25,
-  "healthy": 3.41,
+  "mkt_pts": 1.02,
+  "qb_pts": 0.23,
+  "vegas_pts": -0.14,
+  "rating": 1.08,
+  "healthy": 3.13,
   "hurt": [
    {
     "name": "Aidan Hutchinson",
     "pos": "DE",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.54
+    "back": 0.56
    },
    {
     "name": "Penei Sewell",
     "pos": "OT",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.4
+    "back": 0.38
    },
    {
     "name": "Brian Branch",
     "pos": "SAF",
     "status": "Out",
     "injury": "Concussion",
-    "back": 0.33
+    "back": 0.31
    },
    {
     "name": "Kerby Joseph",
     "pos": "SAF",
     "status": "Out",
     "injury": "Not injury related - personal matter",
-    "back": 0.25
+    "back": 0.23
    },
    {
     "name": "Jack Campbell",
@@ -1195,28 +1188,28 @@
     "pos": "OT",
     "status": "Out",
     "injury": "Knee",
-    "back": 0.16
-   },
-   {
-    "name": "Avonte Maddox",
-    "pos": "FS",
-    "status": "Injured reserve",
-    "injury": null,
-    "back": 0.11
+    "back": 0.14
    },
    {
     "name": "Ben Bartch",
     "pos": "OT",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.1
+    "back": 0.09
+   },
+   {
+    "name": "Avonte Maddox",
+    "pos": "FS",
+    "status": "Injured reserve",
+    "injury": null,
+    "back": 0.09
    },
    {
     "name": "Cade Mays",
     "pos": "C",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.09
+    "back": 0.08
    }
   ]
  },
@@ -1231,7 +1224,7 @@
   "conf": "NFC",
   "division": "NFC South",
   "record": "5-10",
-  "bias": -0.139,
+  "bias": 0.3,
   "off_pass": -0.0178,
   "off_run": -0.0521,
   "def_pass": 0.0167,
@@ -1239,11 +1232,11 @@
   "mkt": -3.0998,
   "succ": -0.0206,
   "st": -0.5499,
-  "qb_talent": -0.0835,
+  "qb_talent": -0.8113,
   "qb_cpoe": -1.9306,
   "qb_press_z": -0.4625,
   "qb_yoe": 2,
-  "qb_vs_team": -0.0133,
+  "qb_vs_team": -0.0408,
   "qb": "Spencer Rattler",
   "qb_id": "00-0039376",
   "pace": 0.9929,
@@ -1253,36 +1246,36 @@
   "pass_rate": 0.6185,
   "dome": 1.0,
   "wind": 0.0,
-  "net": -3.43,
-  "off_pts": -0.48,
-  "def_pts": -0.37,
-  "form_pts": -0.8,
-  "mkt_pts": -1.21,
-  "qb_pts": -0.68,
-  "vegas_pts": 0.11,
-  "rating": -4.51,
-  "healthy": -2.12,
+  "net": -3.37,
+  "off_pts": -0.53,
+  "def_pts": -0.35,
+  "form_pts": -0.79,
+  "mkt_pts": -1.3,
+  "qb_pts": -0.16,
+  "vegas_pts": -0.22,
+  "rating": -4.56,
+  "healthy": -3.18,
   "hurt": [
    {
     "name": "Tyler Shough",
     "pos": "QB",
     "status": "Injured reserve",
     "injury": null,
-    "back": 2.05
+    "back": 1.07
    },
    {
     "name": "Martin Emerson",
     "pos": "CB",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.25
+    "back": 0.23
    },
    {
     "name": "Dillon Radunz",
     "pos": "OT",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.09
+    "back": 0.08
    }
   ]
  },
@@ -1297,7 +1290,7 @@
   "conf": "AFC",
   "division": "AFC South",
   "record": "3-12",
-  "bias": -0.434,
+  "bias": -0.403,
   "off_pass": -0.0784,
   "off_run": -0.0311,
   "def_pass": 0.1179,
@@ -1305,11 +1298,11 @@
   "mkt": -6.1059,
   "succ": -0.0384,
   "st": -0.4646,
-  "qb_talent": -0.0726,
+  "qb_talent": -0.8051,
   "qb_cpoe": -1.302,
   "qb_press_z": -1.3861,
   "qb_yoe": 1,
-  "qb_vs_team": 0.0215,
+  "qb_vs_team": 0.1636,
   "qb": "Cam Ward",
   "qb_id": "00-0040676",
   "pace": 1.0282,
@@ -1319,50 +1312,50 @@
   "pass_rate": 0.6046,
   "dome": 0.0,
   "wind": 3.5,
-  "net": -5.21,
-  "off_pts": -0.89,
-  "def_pts": -1.26,
+  "net": -5.1,
+  "off_pts": -1.0,
+  "def_pts": -1.19,
   "form_pts": -1.17,
-  "mkt_pts": -2.39,
-  "qb_pts": 0.18,
-  "vegas_pts": 0.33,
-  "rating": -7.31,
-  "healthy": -6.03,
+  "mkt_pts": -2.56,
+  "qb_pts": 0.52,
+  "vegas_pts": 0.3,
+  "rating": -7.32,
+  "healthy": -6.06,
   "hurt": [
-   {
-    "name": "Cordale Flott",
-    "pos": "CB",
-    "status": "Out",
-    "injury": "Concussion",
-    "back": 0.37
-   },
    {
     "name": "Carnell Tate",
     "pos": "WR",
     "status": "Out",
     "injury": "Ankle",
-    "back": 0.34
+    "back": 0.37
    },
    {
-    "name": "Alontae Taylor",
+    "name": "Cordale Flott",
     "pos": "CB",
-    "status": "Injured reserve",
-    "injury": null,
-    "back": 0.25
+    "status": "Out",
+    "injury": "Concussion",
+    "back": 0.35
    },
    {
     "name": "Wan'Dale Robinson",
     "pos": "WR",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.24
+    "back": 0.25
+   },
+   {
+    "name": "Alontae Taylor",
+    "pos": "CB",
+    "status": "Injured reserve",
+    "injury": null,
+    "back": 0.23
    },
    {
     "name": "Jaylen Harrell",
     "pos": "DE",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.08
+    "back": 0.07
    }
   ]
  },
@@ -1377,7 +1370,7 @@
   "conf": "AFC",
   "division": "AFC East",
   "record": "6-9",
-  "bias": -1.086,
+  "bias": -1.059,
   "off_pass": -0.0141,
   "off_run": -0.0327,
   "def_pass": 0.0363,
@@ -1385,11 +1378,11 @@
   "mkt": -2.1654,
   "succ": -0.0022,
   "st": 0.8864,
-  "qb_talent": 0.0069,
+  "qb_talent": -0.6197,
   "qb_cpoe": 2.7305,
   "qb_press_z": -0.8415,
   "qb_yoe": 10,
-  "qb_vs_team": 0.0053,
+  "qb_vs_team": 0.0047,
   "qb": "Geno Smith",
   "qb_id": "00-0030565",
   "pace": 1.0105,
@@ -1399,22 +1392,22 @@
   "pass_rate": 0.5427,
   "dome": 0.0,
   "wind": 7.0,
-  "net": -0.39,
-  "off_pts": -0.32,
-  "def_pts": -0.29,
+  "net": -0.54,
+  "off_pts": -0.35,
+  "def_pts": -0.28,
   "form_pts": 0.44,
-  "mkt_pts": -0.85,
-  "qb_pts": -0.19,
-  "vegas_pts": 0.82,
-  "rating": -1.57,
-  "healthy": -1.28,
+  "mkt_pts": -0.91,
+  "qb_pts": -0.22,
+  "vegas_pts": 0.79,
+  "rating": -1.82,
+  "healthy": -1.55,
   "hurt": [
    {
     "name": "Jordan Meredith",
     "pos": "G",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.29
+    "back": 0.27
    }
   ]
  },
@@ -1429,7 +1422,7 @@
   "conf": "AFC",
   "division": "AFC North",
   "record": "11-5",
-  "bias": -0.855,
+  "bias": -1.073,
   "off_pass": 0.0785,
   "off_run": 0.0144,
   "def_pass": 0.0653,
@@ -1437,11 +1430,11 @@
   "mkt": 4.6034,
   "succ": 0.0203,
   "st": -0.0326,
-  "qb_talent": 0.1028,
+  "qb_talent": 0.2276,
   "qb_cpoe": 4.2901,
   "qb_press_z": 0.6834,
   "qb_yoe": 6,
-  "qb_vs_team": 0.0052,
+  "qb_vs_team": 0.0132,
   "qb": "Joe Burrow",
   "qb_id": "00-0036442",
   "pace": 1.0257,
@@ -1451,29 +1444,29 @@
   "pass_rate": 0.6716,
   "dome": 0.0,
   "wind": 5.5,
-  "net": 3.98,
-  "off_pts": 0.83,
-  "def_pts": -0.74,
+  "net": 4.05,
+  "off_pts": 0.93,
+  "def_pts": -0.7,
   "form_pts": 0.46,
-  "mkt_pts": 1.81,
-  "qb_pts": 0.98,
-  "vegas_pts": 0.64,
-  "rating": 2.19,
-  "healthy": 3.02,
+  "mkt_pts": 1.94,
+  "qb_pts": 0.63,
+  "vegas_pts": 0.8,
+  "rating": 2.21,
+  "healthy": 2.99,
   "hurt": [
    {
     "name": "Dalton Risner",
     "pos": "G",
     "status": "Out last week, no report yet",
     "injury": null,
-    "back": 0.43
+    "back": 0.41
    },
    {
     "name": "Daxton Hill",
     "pos": "DB",
     "status": "Out last week, no report yet",
     "injury": null,
-    "back": 0.41
+    "back": 0.38
    }
   ]
  },
@@ -1488,7 +1481,7 @@
   "conf": "NFC",
   "division": "NFC South",
   "record": "6-9",
-  "bias": -0.127,
+  "bias": -0.392,
   "off_pass": -0.0823,
   "off_run": 0.0446,
   "def_pass": -0.0305,
@@ -1496,11 +1489,11 @@
   "mkt": 0.3062,
   "succ": 0.0082,
   "st": -0.4802,
-  "qb_talent": 0.038,
+  "qb_talent": -0.1896,
   "qb_cpoe": -0.381,
   "qb_press_z": 0.5258,
   "qb_yoe": 8,
-  "qb_vs_team": 0.0069,
+  "qb_vs_team": 0.0688,
   "qb": "Baker Mayfield",
   "qb_id": "00-0034855",
   "pace": 1.013,
@@ -1510,64 +1503,64 @@
   "pass_rate": 0.5645,
   "dome": 0.0,
   "wind": 4.6667,
-  "net": 0.35,
-  "off_pts": -0.43,
-  "def_pts": 0.35,
+  "net": 0.6,
+  "off_pts": -0.48,
+  "def_pts": 0.33,
   "form_pts": -0.07,
-  "mkt_pts": 0.12,
-  "qb_pts": 0.28,
-  "vegas_pts": 0.1,
-  "rating": -4.24,
-  "healthy": -0.63,
+  "mkt_pts": 0.13,
+  "qb_pts": 0.39,
+  "vegas_pts": 0.29,
+  "rating": -4.05,
+  "healthy": -0.48,
   "hurt": [
    {
     "name": "Bucky Irving",
     "pos": "RB",
     "status": "Out",
     "injury": "Ankle",
-    "back": 1.02
+    "back": 1.1
    },
    {
     "name": "Vita Vea",
     "pos": "DT",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.65
+    "back": 0.62
    },
    {
     "name": "Graham Barton",
     "pos": "C",
     "status": "Out",
     "injury": "Concussion",
-    "back": 0.54
+    "back": 0.51
    },
    {
     "name": "Tristan Wirfs",
     "pos": "OT",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.48
+    "back": 0.45
    },
    {
     "name": "Jacob Parrish",
     "pos": "CB",
     "status": "Out",
     "injury": "Concussion",
-    "back": 0.42
+    "back": 0.4
    },
    {
     "name": "Josiah Trotter",
     "pos": "LB",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.3
+    "back": 0.32
    },
    {
     "name": "Antoine Winfield Jr.",
     "pos": "SAF",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.2
+    "back": 0.18
    }
   ]
  },
@@ -1582,7 +1575,7 @@
   "conf": "AFC",
   "division": "AFC West",
   "record": "3-12",
-  "bias": 0.262,
+  "bias": 0.192,
   "off_pass": -0.0891,
   "off_run": -0.0526,
   "def_pass": 0.019,
@@ -1590,11 +1583,11 @@
   "mkt": -3.4579,
   "succ": -0.0346,
   "st": -0.4949,
-  "qb_talent": 0.0351,
+  "qb_talent": -0.101,
   "qb_cpoe": -0.1438,
   "qb_press_z": 0.1588,
   "qb_yoe": 6,
-  "qb_vs_team": 0.0084,
+  "qb_vs_team": 0.0997,
   "qb": "Justin Herbert",
   "qb_id": "00-0036355",
   "pace": 1.0056,
@@ -1604,15 +1597,15 @@
   "pass_rate": 0.5866,
   "dome": 1.0,
   "wind": 0.0,
-  "net": -3.55,
-  "off_pts": -1.13,
-  "def_pts": -0.22,
-  "form_pts": -1.1,
-  "mkt_pts": -1.35,
-  "qb_pts": 0.45,
-  "vegas_pts": -0.2,
-  "rating": -4.91,
-  "healthy": -4.26,
+  "net": -3.51,
+  "off_pts": -1.26,
+  "def_pts": -0.21,
+  "form_pts": -1.09,
+  "mkt_pts": -1.45,
+  "qb_pts": 0.64,
+  "vegas_pts": -0.14,
+  "rating": -4.97,
+  "healthy": -4.38,
   "hurt": [
    {
     "name": "Daiyan Henley",
@@ -1622,25 +1615,25 @@
     "back": 0.2
    },
    {
-    "name": "Trevor Penning",
-    "pos": "OT",
-    "status": "Injured reserve",
-    "injury": null,
-    "back": 0.16
-   },
-   {
     "name": "Rashawn Slater",
     "pos": "OT",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.15
+    "back": 0.14
+   },
+   {
+    "name": "Trevor Penning",
+    "pos": "OT",
+    "status": "Injured reserve",
+    "injury": null,
+    "back": 0.14
    },
    {
     "name": "Teair Tart",
     "pos": "DT",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.14
+    "back": 0.12
    }
   ]
  },
@@ -1655,7 +1648,7 @@
   "conf": "NFC",
   "division": "NFC West",
   "record": "4-11",
-  "bias": 1.133,
+  "bias": 0.908,
   "off_pass": -0.1378,
   "off_run": -0.0451,
   "def_pass": 0.1461,
@@ -1663,11 +1656,11 @@
   "mkt": -7.0381,
   "succ": -0.0315,
   "st": -0.4027,
-  "qb_talent": -0.0887,
+  "qb_talent": -1.3279,
   "qb_cpoe": -2.0359,
   "qb_press_z": -0.8946,
   "qb_yoe": 2,
-  "qb_vs_team": -0.0379,
+  "qb_vs_team": -0.3768,
   "qb": "Kedon Slovis",
   "qb_id": "00-0039577",
   "pace": 0.9869,
@@ -1677,78 +1670,78 @@
   "pass_rate": 0.6078,
   "dome": 0.0,
   "wind": 8.0,
-  "net": -8.83,
-  "off_pts": -1.52,
-  "def_pts": -1.52,
+  "net": -9.35,
+  "off_pts": -1.7,
+  "def_pts": -1.44,
   "form_pts": -0.97,
-  "mkt_pts": -2.76,
-  "qb_pts": -1.2,
-  "vegas_pts": -0.85,
-  "rating": -11.94,
-  "healthy": -8.23,
+  "mkt_pts": -2.96,
+  "qb_pts": -1.6,
+  "vegas_pts": -0.67,
+  "rating": -12.5,
+  "healthy": -8.73,
   "hurt": [
    {
     "name": "Gardner Minshew",
     "pos": "QB",
     "status": "Injured reserve",
     "injury": null,
-    "back": 1.36
+    "back": 1.52
    },
    {
     "name": "Hjalte Froholdt",
     "pos": "C",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.46
+    "back": 0.43
    },
    {
     "name": "Denzel Burke",
     "pos": "CB",
     "status": "Out",
     "injury": "Concussion",
-    "back": 0.44
+    "back": 0.41
    },
    {
     "name": "Jayden Williams",
     "pos": "OT",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.4
+    "back": 0.38
    },
    {
     "name": "Jon Gaines II",
     "pos": "G",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.31
+    "back": 0.29
    },
    {
     "name": "Michael Wilson",
     "pos": "WR",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.26
+    "back": 0.28
    },
    {
     "name": "Kendrick Bourne",
     "pos": "WR",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.22
+    "back": 0.23
    },
    {
     "name": "Paris Johnson Jr.",
     "pos": "OT",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.15
+    "back": 0.14
    },
    {
     "name": "Will Johnson",
     "pos": "CB",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.12
+    "back": 0.1
    }
   ]
  },
@@ -1763,7 +1756,7 @@
   "conf": "NFC",
   "division": "NFC North",
   "record": "10-5",
-  "bias": -0.596,
+  "bias": -0.84,
   "off_pass": -0.0989,
   "off_run": -0.0087,
   "def_pass": -0.1412,
@@ -1771,11 +1764,11 @@
   "mkt": 3.0667,
   "succ": 0.0144,
   "st": 0.9971,
-  "qb_talent": 0.0458,
+  "qb_talent": -0.3154,
   "qb_cpoe": 1.2629,
   "qb_press_z": 0.3192,
   "qb_yoe": 10,
-  "qb_vs_team": 0.0066,
+  "qb_vs_team": 0.0016,
   "qb": "Kirk Cousins",
   "qb_id": "00-0029604",
   "pace": 1.0141,
@@ -1785,29 +1778,29 @@
   "pass_rate": 0.6113,
   "dome": 1.0,
   "wind": 0.0,
-  "net": 3.26,
-  "off_pts": -0.93,
-  "def_pts": 1.46,
-  "form_pts": 0.9,
-  "mkt_pts": 1.21,
-  "qb_pts": 0.17,
-  "vegas_pts": 0.45,
-  "rating": 1.82,
-  "healthy": 2.39,
+  "net": 3.15,
+  "off_pts": -1.04,
+  "def_pts": 1.38,
+  "form_pts": 0.89,
+  "mkt_pts": 1.29,
+  "qb_pts": -0.0,
+  "vegas_pts": 0.62,
+  "rating": 1.6,
+  "healthy": 2.16,
   "hurt": [
    {
     "name": "Andrew Van Ginkel",
     "pos": "OLB",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.26
+    "back": 0.27
    },
    {
     "name": "Donovan Jackson",
     "pos": "G",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.17
+    "back": 0.16
    },
    {
     "name": "Josh Oliver",
@@ -1829,7 +1822,7 @@
   "conf": "NFC",
   "division": "NFC North",
   "record": "8-7",
-  "bias": -0.293,
+  "bias": -0.589,
   "off_pass": 0.1112,
   "off_run": -0.047,
   "def_pass": -0.0168,
@@ -1837,11 +1830,11 @@
   "mkt": 2.4144,
   "succ": 0.0046,
   "st": -0.1943,
-  "qb_talent": 0.1193,
+  "qb_talent": 0.1967,
   "qb_cpoe": 1.3164,
   "qb_press_z": 0.1302,
   "qb_yoe": 6,
-  "qb_vs_team": 0.0083,
+  "qb_vs_team": 0.0743,
   "qb": "Jordan Love",
   "qb_id": "00-0036264",
   "pace": 1.0306,
@@ -1851,29 +1844,22 @@
   "pass_rate": 0.6201,
   "dome": 0.0,
   "wind": 5.0,
-  "net": 3.26,
-  "off_pts": 0.73,
-  "def_pts": 0.18,
+  "net": 3.23,
+  "off_pts": 0.81,
+  "def_pts": 0.17,
   "form_pts": 0.0,
-  "mkt_pts": 0.95,
-  "qb_pts": 1.18,
-  "vegas_pts": 0.22,
-  "rating": 1.63,
-  "healthy": 2.58,
+  "mkt_pts": 1.02,
+  "qb_pts": 0.79,
+  "vegas_pts": 0.44,
+  "rating": 1.5,
+  "healthy": 2.4,
   "hurt": [
    {
     "name": "Tucker Kraft",
     "pos": "TE",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.59
-   },
-   {
-    "name": "Karl Brooks",
-    "pos": "DT",
-    "status": "Injured reserve",
-    "injury": null,
-    "back": 0.13
+    "back": 0.58
    },
    {
     "name": "Edgerrin Cooper",
@@ -1883,11 +1869,18 @@
     "back": 0.12
    },
    {
+    "name": "Karl Brooks",
+    "pos": "DT",
+    "status": "Injured reserve",
+    "injury": null,
+    "back": 0.11
+   },
+   {
     "name": "Zach Bako-Bewele",
     "pos": "G",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.11
+    "back": 0.09
    }
   ]
  },
@@ -1902,7 +1895,7 @@
   "conf": "AFC",
   "division": "AFC West",
   "record": "6-9",
-  "bias": -1.202,
+  "bias": -1.045,
   "off_pass": -0.0414,
   "off_run": -0.0731,
   "def_pass": 0.1329,
@@ -1910,11 +1903,11 @@
   "mkt": -3.9577,
   "succ": -0.0576,
   "st": 0.3744,
-  "qb_talent": -0.0487,
+  "qb_talent": -0.7862,
   "qb_cpoe": -2.6991,
   "qb_press_z": -0.8946,
   "qb_yoe": 0,
-  "qb_vs_team": -0.0042,
+  "qb_vs_team": 0.0401,
   "qb": "Fernando Mendoza",
   "qb_id": "00-0041562",
   "pace": 1.0169,
@@ -1924,35 +1917,35 @@
   "pass_rate": 0.5947,
   "dome": 1.0,
   "wind": 0.0,
-  "net": -4.07,
-  "off_pts": -0.83,
-  "def_pts": -1.4,
+  "net": -4.1,
+  "off_pts": -0.93,
+  "def_pts": -1.32,
   "form_pts": -1.16,
-  "mkt_pts": -1.55,
-  "qb_pts": -0.03,
-  "vegas_pts": 0.91,
-  "rating": -6.42,
-  "healthy": -5.11,
+  "mkt_pts": -1.66,
+  "qb_pts": 0.2,
+  "vegas_pts": 0.77,
+  "rating": -6.51,
+  "healthy": -5.23,
   "hurt": [
    {
     "name": "Tyler Linderbaum",
     "pos": "C",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.51
-   },
-   {
-    "name": "Taron Johnson",
-    "pos": "CB",
-    "status": "Out",
-    "injury": "Concussion",
-    "back": 0.42
+    "back": 0.48
    },
    {
     "name": "Michael Mayer",
     "pos": "TE",
     "status": "Injured reserve",
     "injury": null,
+    "back": 0.42
+   },
+   {
+    "name": "Taron Johnson",
+    "pos": "CB",
+    "status": "Out",
+    "injury": "Concussion",
     "back": 0.39
    }
   ]
@@ -1968,7 +1961,7 @@
   "conf": "AFC",
   "division": "AFC East",
   "record": "1-14",
-  "bias": -0.5,
+  "bias": -0.279,
   "off_pass": -0.0828,
   "off_run": -0.0465,
   "def_pass": 0.1087,
@@ -1976,11 +1969,11 @@
   "mkt": -9.2017,
   "succ": -0.0869,
   "st": -1.5411,
-  "qb_talent": -0.1413,
+  "qb_talent": -1.3523,
   "qb_cpoe": -4.7372,
   "qb_press_z": -0.8946,
   "qb_yoe": 1,
-  "qb_vs_team": -0.0293,
+  "qb_vs_team": -0.1736,
   "qb": "Kyle McCord",
   "qb_id": "00-0040014",
   "pace": 1.0305,
@@ -1990,50 +1983,50 @@
   "pass_rate": 0.5705,
   "dome": 0.0,
   "wind": 5.0,
-  "net": -9.64,
-  "off_pts": -1.03,
-  "def_pts": -1.04,
-  "form_pts": -2.92,
-  "mkt_pts": -3.61,
-  "qb_pts": -1.41,
-  "vegas_pts": 0.38,
-  "rating": -12.28,
-  "healthy": -7.12,
+  "net": -9.65,
+  "off_pts": -1.15,
+  "def_pts": -0.99,
+  "form_pts": -2.91,
+  "mkt_pts": -3.87,
+  "qb_pts": -0.95,
+  "vegas_pts": 0.21,
+  "rating": -12.36,
+  "healthy": -7.31,
   "hurt": [
    {
     "name": "Malik Willis",
     "pos": "QB",
     "status": "Injured reserve",
     "injury": null,
-    "back": 3.3
+    "back": 3.27
    },
    {
     "name": "Michael Taaffe",
     "pos": "SAF",
     "status": "Doubtful",
     "injury": "Elbow",
-    "back": 0.42
-   },
-   {
-    "name": "Zach Sieler",
-    "pos": "DE",
-    "status": "Injured reserve",
-    "injury": null,
-    "back": 0.36
+    "back": 0.39
    },
    {
     "name": "Malik Washington",
     "pos": "WR",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.32
+    "back": 0.34
+   },
+   {
+    "name": "Zach Sieler",
+    "pos": "DE",
+    "status": "Injured reserve",
+    "injury": null,
+    "back": 0.34
    },
    {
     "name": "Chris Johnson",
     "pos": "CB",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.32
+    "back": 0.3
    },
    {
     "name": "De'Von Achane",
@@ -2043,18 +2036,18 @@
     "back": 0.25
    },
    {
-    "name": "Zeek Biggers",
-    "pos": "DT",
-    "status": "Injured reserve",
-    "injury": null,
-    "back": 0.1
-   },
-   {
     "name": "Jordan Phillips",
     "pos": "DT",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.1
+    "back": 0.09
+   },
+   {
+    "name": "Zeek Biggers",
+    "pos": "DT",
+    "status": "Injured reserve",
+    "injury": null,
+    "back": 0.09
    }
   ]
  },
@@ -2069,7 +2062,7 @@
   "conf": "NFC",
   "division": "NFC East",
   "record": "4-11",
-  "bias": 0.493,
+  "bias": 0.015,
   "off_pass": -0.0902,
   "off_run": -0.0509,
   "def_pass": 0.0069,
@@ -2077,11 +2070,11 @@
   "mkt": -4.1668,
   "succ": -0.0475,
   "st": 0.0055,
-  "qb_talent": -0.055,
+  "qb_talent": -0.9962,
   "qb_cpoe": -2.2197,
   "qb_press_z": -0.4437,
   "qb_yoe": 2,
-  "qb_vs_team": -0.0087,
+  "qb_vs_team": -0.177,
   "qb": "Joe Milton III",
   "qb_id": "00-0039398",
   "pace": 1.0113,
@@ -2091,71 +2084,71 @@
   "pass_rate": 0.6067,
   "dome": 0.0,
   "wind": 8.0,
-  "net": -4.69,
-  "off_pts": -1.13,
-  "def_pts": -0.09,
-  "form_pts": -1.13,
-  "mkt_pts": -1.63,
-  "qb_pts": -0.34,
-  "vegas_pts": -0.37,
-  "rating": -9.23,
-  "healthy": -2.32,
+  "net": -4.95,
+  "off_pts": -1.26,
+  "def_pts": -0.08,
+  "form_pts": -1.12,
+  "mkt_pts": -1.75,
+  "qb_pts": -0.73,
+  "vegas_pts": -0.01,
+  "rating": -9.47,
+  "healthy": -0.22,
   "hurt": [
    {
     "name": "Jalen Hurts",
     "pos": "QB",
     "status": "Injured reserve",
     "injury": null,
-    "back": 3.12
+    "back": 5.63
    },
    {
     "name": "DeVonta Smith",
     "pos": "WR",
     "status": "Out",
     "injury": "Calf",
-    "back": 0.84
+    "back": 0.76
    },
    {
     "name": "Jalen Carter",
     "pos": "DT",
     "status": "Doubtful",
     "injury": "Hand",
-    "back": 0.69
+    "back": 0.66
    },
    {
     "name": "Jordan Mailata",
     "pos": "OT",
     "status": "Out",
     "injury": "Knee",
-    "back": 0.52
+    "back": 0.49
    },
    {
     "name": "Quinyon Mitchell",
     "pos": "CB",
     "status": "Out",
     "injury": "Shoulder",
-    "back": 0.43
+    "back": 0.4
    },
    {
     "name": "Marcus Epps",
     "pos": "SAF",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.36
+    "back": 0.34
    },
    {
     "name": "Jeremiah Trotter Jr.",
     "pos": "LB",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.31
+    "back": 0.33
    },
    {
     "name": "Jalyx Hunt",
     "pos": "LB",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.27
+    "back": 0.28
    },
    {
     "name": "Zack Baun",
@@ -2184,7 +2177,7 @@
   "conf": "NFC",
   "division": "NFC East",
   "record": "7-7-1",
-  "bias": 0.375,
+  "bias": 0.551,
   "off_pass": -0.0027,
   "off_run": 0.0049,
   "def_pass": 0.0204,
@@ -2192,11 +2185,11 @@
   "mkt": -1.362,
   "succ": -0.0182,
   "st": 0.3439,
-  "qb_talent": 0.0624,
+  "qb_talent": 0.2685,
   "qb_cpoe": 0.8728,
   "qb_press_z": 0.8148,
   "qb_yoe": 2,
-  "qb_vs_team": 0.0001,
+  "qb_vs_team": -0.005,
   "qb": "Jayden Daniels",
   "qb_id": "00-0039910",
   "pace": 1.0121,
@@ -2206,50 +2199,50 @@
   "pass_rate": 0.6048,
   "dome": 0.0,
   "wind": 10.0,
-  "net": -0.38,
-  "off_pts": 0.03,
-  "def_pts": -0.21,
+  "net": -0.61,
+  "off_pts": 0.04,
+  "def_pts": -0.2,
   "form_pts": -0.24,
-  "mkt_pts": -0.53,
-  "qb_pts": 0.86,
-  "vegas_pts": -0.28,
-  "rating": -2.5,
-  "healthy": -1.22,
+  "mkt_pts": -0.57,
+  "qb_pts": 0.78,
+  "vegas_pts": -0.41,
+  "rating": -2.8,
+  "healthy": -1.57,
   "hurt": [
-   {
-    "name": "Quan Martin",
-    "pos": "SAF",
-    "status": "Out",
-    "injury": "Groin",
-    "back": 0.41
-   },
    {
     "name": "Treylon Burks",
     "pos": "WR",
     "status": "Out",
     "injury": "Quadricep",
-    "back": 0.37
+    "back": 0.4
+   },
+   {
+    "name": "Quan Martin",
+    "pos": "SAF",
+    "status": "Out",
+    "injury": "Groin",
+    "back": 0.38
    },
    {
     "name": "Terry McLaurin",
     "pos": "WR",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.32
+    "back": 0.3
    },
    {
     "name": "Javon Kinlaw",
     "pos": "DT",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.09
+    "back": 0.08
    },
    {
     "name": "Daron Payne",
     "pos": "NT",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.09
+    "back": 0.07
    }
   ]
  },
@@ -2264,7 +2257,7 @@
   "conf": "NFC",
   "division": "NFC East",
   "record": "8-6-1",
-  "bias": -0.692,
+  "bias": -0.709,
   "off_pass": -0.0035,
   "off_run": -0.0084,
   "def_pass": 0.0216,
@@ -2272,11 +2265,11 @@
   "mkt": -2.4591,
   "succ": -0.0261,
   "st": 0.4006,
-  "qb_talent": -0.0411,
+  "qb_talent": -0.7634,
   "qb_cpoe": -3.702,
   "qb_press_z": -0.6321,
   "qb_yoe": 2,
-  "qb_vs_team": -0.0001,
+  "qb_vs_team": -0.0851,
   "qb": "J.J. McCarthy",
   "qb_id": "00-0039923",
   "pace": 1.0148,
@@ -2286,50 +2279,50 @@
   "pass_rate": 0.5749,
   "dome": 0.0,
   "wind": 8.6667,
-  "net": -1.41,
-  "off_pts": -0.06,
-  "def_pts": -0.46,
+  "net": -1.67,
+  "off_pts": -0.07,
+  "def_pts": -0.44,
   "form_pts": -0.4,
-  "mkt_pts": -0.96,
-  "qb_pts": -0.05,
-  "vegas_pts": 0.52,
-  "rating": -3.64,
-  "healthy": -0.15,
+  "mkt_pts": -1.03,
+  "qb_pts": -0.26,
+  "vegas_pts": 0.53,
+  "rating": -3.95,
+  "healthy": 1.18,
   "hurt": [
    {
     "name": "Jaxson Dart",
     "pos": "QB",
     "status": "Injured reserve",
     "injury": null,
-    "back": 1.96
+    "back": 3.71
    },
    {
     "name": "Bryan Hudson",
     "pos": "C",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.45
+    "back": 0.43
    },
    {
     "name": "Francis Mauigoa",
     "pos": "OT",
     "status": "Out",
     "injury": "Knee",
-    "back": 0.43
+    "back": 0.4
    },
    {
     "name": "Greg Newsome II",
     "pos": "CB",
     "status": "Injured reserve",
     "injury": "Ankle",
-    "back": 0.24
+    "back": 0.22
    },
    {
     "name": "Tremaine Edmunds",
     "pos": "MLB",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.14
+    "back": 0.13
    },
    {
     "name": "Brian Burns",
@@ -2343,14 +2336,14 @@
     "pos": "WR",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.09
+    "back": 0.08
    },
    {
     "name": "Roy Robertson-Harris",
     "pos": "DE",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.07
+    "back": 0.06
    }
   ]
  },
@@ -2365,7 +2358,7 @@
   "conf": "NFC",
   "division": "NFC East",
   "record": "5-10",
-  "bias": -0.04,
+  "bias": 0.09,
   "off_pass": 0.1022,
   "off_run": 0.0539,
   "def_pass": 0.1275,
@@ -2373,11 +2366,11 @@
   "mkt": 1.0544,
   "succ": -0.0035,
   "st": 0.0019,
-  "qb_talent": 0.1032,
+  "qb_talent": 0.2396,
   "qb_cpoe": 1.2574,
   "qb_press_z": 0.5639,
   "qb_yoe": 10,
-  "qb_vs_team": 0.0024,
+  "qb_vs_team": 0.0393,
   "qb": "Dak Prescott",
   "qb_id": "00-0033077",
   "pace": 0.9653,
@@ -2387,14 +2380,14 @@
   "pass_rate": 0.603,
   "dome": 1.0,
   "wind": 0.0,
-  "net": 0.6,
-  "off_pts": 1.31,
-  "def_pts": -1.67,
+  "net": 0.73,
+  "off_pts": 1.46,
+  "def_pts": -1.58,
   "form_pts": -0.08,
-  "mkt_pts": 0.42,
-  "qb_pts": 0.59,
-  "vegas_pts": 0.03,
-  "rating": -2.2,
+  "mkt_pts": 0.45,
+  "qb_pts": 0.54,
+  "vegas_pts": -0.07,
+  "rating": -2.1,
   "healthy": -0.24,
   "hurt": [
    {
@@ -2402,25 +2395,25 @@
     "pos": "WR",
     "status": "Doubtful",
     "injury": "Concussion",
-    "back": 0.95
+    "back": 0.9
    },
    {
     "name": "TJ Bass",
     "pos": "G",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.4
-   },
-   {
-    "name": "DaRon Bland",
-    "pos": "CB",
-    "status": "Injured reserve",
-    "injury": null,
-    "back": 0.27
+    "back": 0.38
    },
    {
     "name": "Jake Ferguson",
     "pos": "TE",
+    "status": "Injured reserve",
+    "injury": null,
+    "back": 0.26
+   },
+   {
+    "name": "DaRon Bland",
+    "pos": "CB",
     "status": "Injured reserve",
     "injury": null,
     "back": 0.25
@@ -2430,7 +2423,7 @@
     "pos": "RB",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.09
+    "back": 0.08
    }
   ]
  },
@@ -2445,7 +2438,7 @@
   "conf": "AFC",
   "division": "AFC West",
   "record": "10-5",
-  "bias": -0.208,
+  "bias": -0.118,
   "off_pass": 0.0431,
   "off_run": 0.0534,
   "def_pass": -0.08,
@@ -2453,11 +2446,11 @@
   "mkt": 4.7728,
   "succ": 0.0563,
   "st": -0.4307,
-  "qb_talent": 0.1489,
+  "qb_talent": 0.7156,
   "qb_cpoe": 1.8883,
   "qb_press_z": 1.1837,
   "qb_yoe": 9,
-  "qb_vs_team": -0.0011,
+  "qb_vs_team": -0.0147,
   "qb": "Patrick Mahomes",
   "qb_id": "00-0033873",
   "pace": 1.0024,
@@ -2467,29 +2460,22 @@
   "pass_rate": 0.6153,
   "dome": 0.0,
   "wind": 11.5,
-  "net": 6.01,
-  "off_pts": 0.77,
-  "def_pts": 1.1,
-  "form_pts": 1.1,
-  "mkt_pts": 1.88,
-  "qb_pts": 1.01,
-  "vegas_pts": 0.16,
-  "rating": 4.44,
-  "healthy": 5.14,
+  "net": 5.88,
+  "off_pts": 0.86,
+  "def_pts": 1.05,
+  "form_pts": 1.09,
+  "mkt_pts": 2.01,
+  "qb_pts": 0.79,
+  "vegas_pts": 0.09,
+  "rating": 4.17,
+  "healthy": 4.89,
   "hurt": [
    {
     "name": "Xavier Worthy",
     "pos": "WR",
     "status": "Out",
     "injury": "Shoulder",
-    "back": 0.44
-   },
-   {
-    "name": "Felix Anudike-Uzomah",
-    "pos": "DE",
-    "status": "Out",
-    "injury": "Elbow",
-    "back": 0.13
+    "back": 0.47
    },
    {
     "name": "Tyquan Thornton",
@@ -2497,6 +2483,13 @@
     "status": "Injured reserve",
     "injury": null,
     "back": 0.13
+   },
+   {
+    "name": "Felix Anudike-Uzomah",
+    "pos": "DE",
+    "status": "Out",
+    "injury": "Elbow",
+    "back": 0.11
    }
   ]
  },
@@ -2511,7 +2504,7 @@
   "conf": "AFC",
   "division": "AFC West",
   "record": "11-4",
-  "bias": 0.6,
+  "bias": 0.298,
   "off_pass": -0.0095,
   "off_run": -0.0048,
   "def_pass": -0.0279,
@@ -2519,11 +2512,11 @@
   "mkt": 3.5998,
   "succ": 0.0227,
   "st": 0.3413,
-  "qb_talent": 0.0472,
+  "qb_talent": -0.1551,
   "qb_cpoe": -0.685,
   "qb_press_z": 0.4568,
   "qb_yoe": 2,
-  "qb_vs_team": 0.0036,
+  "qb_vs_team": -0.0128,
   "qb": "Bo Nix",
   "qb_id": "00-0039732",
   "pace": 1.0038,
@@ -2533,29 +2526,29 @@
   "pass_rate": 0.6322,
   "dome": 0.0,
   "wind": 11.0,
-  "net": 2.74,
-  "off_pts": -0.09,
-  "def_pts": 0.35,
-  "form_pts": 0.73,
-  "mkt_pts": 1.42,
-  "qb_pts": 0.79,
-  "vegas_pts": -0.45,
-  "rating": 1.34,
-  "healthy": 1.8,
+  "net": 2.67,
+  "off_pts": -0.1,
+  "def_pts": 0.33,
+  "form_pts": 0.72,
+  "mkt_pts": 1.52,
+  "qb_pts": 0.43,
+  "vegas_pts": -0.22,
+  "rating": 1.15,
+  "healthy": 1.63,
   "hurt": [
    {
     "name": "Alex Singleton",
     "pos": "LB",
     "status": "Out",
     "injury": "Ankle",
-    "back": 0.31
+    "back": 0.32
    },
    {
     "name": "Jonah Elliss",
     "pos": "LB",
     "status": "Injured reserve",
     "injury": null,
-    "back": 0.16
+    "back": 0.15
    }
   ]
  }
