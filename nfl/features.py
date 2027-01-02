@@ -7,7 +7,7 @@ the ratings); models train on 2016 on.
 Feature groups (home minus away where it says _diff):
   ratings   Elo-style opponent-adjusted EPA/play ratings for pass and run, offense and defense
   ridge     market (closing spreads of earlier games), success rate and special teams, opponent-adjusted
-  qb        starter talent (shrunk EPA/dropback with a past-season prior, CPOE, pressured-EPA z; the model uses talent),
+  qb        starter talent (EPA per dropback and rushing EPA per snap with a past-season prior), CPOE and pressured-EPA z (not in the model),
             years of experience, and the starter's talent relative to the team's recent QB play
   injuries  starters out and returning, tiered by production for WR/TE/RB/pass rushers,
             plain counts for OL/LB/DB
@@ -37,9 +37,12 @@ RIDGE = {"mkt": (4, 0.15, 0.05),     # closing spreads of games already played: 
          "succ": (16, 0.3, 4.0),     # success rate on runs and dropbacks
          "st": (8, 0.3, 4.0)}        # special-teams EPA per game
 
-# QB talent
+# QB talent: passing and rushing, each in standard deviations of the league's 32 busiest QBs (qb_rater)
 SEASON_DECAY = 0.8               # weight of a past season relative to the one after it (tuned)
 QB_K = 250                       # dropbacks of replacement-level prior mixed into every QB
+RUSH_K = 700                     # the same in snaps, for rushing EPA per snap
+RUSH_W = 0.4                     # rushing's share of talent; passing has the rest (picked on 2019-2022, same gain since)
+QB_SD = (0.1045, 0.0130)         # spread between busy QBs in a season: EPA per dropback, rushing EPA per snap
 QB_PRESS_K = 60                  # pressured dropbacks of prior for the pressure z-score
 
 # clutch: the game is within reach late, i.e. the last 6 minutes of the 4th quarter (or overtime)
@@ -209,12 +212,58 @@ def schedule_ratings(sched):
 
 # ---------------------------------------------------------------- QB talent
 
-def qb_talent(sched):
-    """Talent of each game's listed starters, from games before it.
+def qb_games():
+    """One row per QB-game: dropbacks (throws and sacks) and their EPA, his snaps, and the EPA of his runs (scrambles and designed, no kneels)."""
+    c = pl.col
+    p = read("pbp", columns=["game_id", "season", "posteam", "play_type", "two_point_attempt", "passer_player_id", "rusher_player_id", "epa", "qb_epa"])
+    p = p.filter(c("epa").is_not_null(), c("two_point_attempt").fill_null(0) == 0, c("play_type").is_in(["pass", "run"]))
+    throws = p.filter(c("passer_player_id").is_not_null())
+    runs = p.filter(c("rusher_player_id").is_not_null()).group_by("game_id", id="rusher_player_id").agg(rush=c("epa").sum())
+    team = p.group_by("game_id", "posteam").agg(plays=pl.len(), team_db=c("passer_player_id").is_not_null().sum())
+    players = read("players", columns=["gsis_id", "pfr_id", "position"]).unique("gsis_id")
+    snaps = (read("snap_counts", columns=["game_id", "pfr_player_id", "offense_snaps"])
+             .join(players.drop_nulls("pfr_id").unique("pfr_id").select(id="gsis_id", pfr_player_id="pfr_id"), on="pfr_player_id")
+             .group_by("game_id", "id").agg(snaps=c("offense_snaps").cast(pl.Float64).sum()))
+    # no snap count (before 2013, or not posted yet): his team's plays times his share of its dropbacks
+    return (throws.group_by("game_id", "season", id="passer_player_id").agg(c("posteam").first(), db=pl.len(), epa=c("qb_epa").sum())
+            .join(players.select(id="gsis_id", position="position"), on="id").filter(c("position") == "QB")
+            .join(runs, on=["game_id", "id"], how="left").join(team, on=["game_id", "posteam"]).join(snaps, on=["game_id", "id"], how="left")
+            .select("id", "game_id", "season", c("db").cast(pl.Float64), "epa",
+                    snaps=pl.when(c("snaps") > 0).then(c("snaps")).otherwise(c("plays") * c("db") / c("team_db")), rush=c("rush").fill_null(0)))
 
-    EPA/dropback: (this season's dropbacks x EPA + decayed past seasons + QB_K x replacement) /
-    (dropbacks + decayed past dropbacks + QB_K). Replacement = dropback-weighted EPA of QB-seasons
-    outside each season's top 32 by dropbacks, from the three prior seasons.
+
+def qb_rater(games):
+    """(talent, history) for QB-games from qb_games.
+
+    talent(sums, season): his [dropbacks, EPA, snaps, rushing EPA] as one number: EPA per dropback and rushing EPA per snap (EPA per run times
+    the share of his snaps he runs on), each mixed with QB_K dropbacks / RUSH_K snaps of a replacement-level QB, in standard deviations above an
+    average starter, weighted 1 - RUSH_W and RUSH_W. Starters are a season's 32 busiest QBs, replacements the rest, over the three seasons before.
+    history(qb, season): those sums for his seasons before it, each one further back counting SEASON_DECAY as much."""
+    cols = ["db", "epa", "snaps", "rush"]
+    s = games.group_by("id", "season").agg(pl.sum(*cols)).sort("season", "id").with_columns(busy=pl.col("db").rank("ordinal", descending=True).over("season") <= 32)
+    totals = {(r["id"], r["season"]): np.array([r[x] for x in cols]) for r in s.iter_rows(named=True)}
+    rates = {(r["season"], r["busy"]): np.array([r["epa"] / r["db"], r["rush"] / r["snaps"]])
+             for r in s.group_by("season", "busy").agg(pl.sum(*cols)).iter_rows(named=True)}
+    first = s["season"].min()
+
+    def level(season, busy):
+        return np.mean([rates[y, busy] for y in range(season - 3, season) if (y, busy) in rates] or [rates[first, busy]], axis=0)
+    levels = {y: (level(y, True), level(y, False)) for y in range(first, s["season"].max() + 2)}
+
+    def talent(sums, season):
+        (avg, repl), (db, epa, snaps, rush) = levels[season], sums
+        passing = ((epa + QB_K * repl[0]) / (db + QB_K) - avg[0]) / QB_SD[0]
+        running = ((rush + RUSH_K * repl[1]) / (snaps + RUSH_K) - avg[1]) / QB_SD[1]
+        return float((1 - RUSH_W) * passing + RUSH_W * running)
+
+    def history(qb, season):
+        return sum((SEASON_DECAY ** (season - 1 - y) * totals[qb, y] for y in range(first, season) if (qb, y) in totals), np.zeros(4))
+    return talent, history
+
+
+def qb_talent(sched):
+    """Talent of each game's listed starters, from games before it (qb_rater), and the numbers left out of the model:
+    CPOE, mixed with QB_K dropbacks of a replacement-level QB (QB-seasons outside the top 32 by dropbacks, three prior seasons).
     Pressured-EPA z: from past seasons only (participation data is posted after a season ends).
     """
     pbp = read("pbp", columns=["game_id", "play_id", "season", "week", "id", "qb_dropback", "epa", "cpoe"])
@@ -242,6 +291,12 @@ def qb_talent(sched):
     pz = pz.join(lg, on="season").with_columns(z=(pl.col("pe") - pl.col("mu")) / pl.col("sd"))
     press_repl = float(pz.filter(pl.col("np") < 50)["z"].mean())   # low-volume QBs' average z
 
+    games = qb_games()
+    talent_of, history = qb_rater(games)
+    sums_by_game = defaultdict(list)
+    for r in games.iter_rows(named=True):
+        sums_by_game[r["game_id"]].append((r["id"], np.array([r["db"], r["epa"], r["snaps"], r["rush"]])))
+
     season_tot = {(r["id"], r["season"]): r for r in qs.iter_rows(named=True)}
     press = {(r["id"], r["season"]): (r["np"], r["z"]) for r in pz.iter_rows(named=True)}
     by_game = defaultdict(list)
@@ -268,12 +323,13 @@ def qb_talent(sched):
     rookie = {r["gsis_id"]: r["rookie_season"] for r in players.iter_rows(named=True)}
 
     cur = defaultdict(lambda: [0.0, 0.0, 0.0, 0.0])   # (qb, season) -> n, epa, cpoe_n, cpoe so far
+    now = defaultdict(lambda: np.zeros(4))             # (qb, season) -> his qb_rater sums so far
     team_qb = defaultdict(lambda: None)                # recent QB talent behind each team's offense
     last_starter = {}                                  # team -> most recent starting QB
     def level(qb, team, season):
         """A quarterback's numbers as the games so far leave them, by the names of the columns they fill."""
         (rp, rc), (n0, e0, cn0, c0, pn0, pz0), (n1, e1, cn1, c1) = repl_for(season), prior(qb, season), cur[(qb, season)]
-        talent, rs, base = (e1 + e0 + QB_K * rp) / (n1 + n0 + QB_K), rookie.get(qb), team_qb[team]
+        talent, rs, base = talent_of(history(qb, season) + now[qb, season], season), rookie.get(qb), team_qb[team]
         return {"qb_talent": talent, "qb_cpoe": (c1 + c0 + QB_K * rc) / (cn1 + cn0 + QB_K),
                 "qb_press_z": (pz0 + QB_PRESS_K * press_repl) / (pn0 + QB_PRESS_K), "qb_yoe": (season - rs) if rs else None,
                 "qb_vs_team": 0.0 if base is None else talent - base, "qb_dropbacks": n1 + n0}
@@ -299,6 +355,8 @@ def qb_talent(sched):
         for r in by_game.get(g["game_id"], ()):
             c = cur[(r["id"], season)]
             c[0] += r["n"]; c[1] += r["epa"]; c[2] += r["cpoe_n"]; c[3] += r["cpoe"]
+        for qb, sums in sums_by_game[g["game_id"]]:
+            now[qb, season] += sums
         # the team's recent QB level: moving average of its starters' talent
         for side in ("home", "away"):
             t, team = rec.get(f"{side}_qb_talent"), g[f"{side}_team"]

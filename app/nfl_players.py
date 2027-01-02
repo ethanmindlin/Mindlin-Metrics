@@ -19,14 +19,14 @@ STATS = {
     "passing_yards": ("YDS", "0", "Passing yards"), "passing_tds": ("TD", "0", "Passing touchdowns"),
     "passing_interceptions": ("INT", "0", "Interceptions thrown"),
     "epa_db": ("EPA/DB", "+2", "Points added per dropback"),
-    "cpoe": ("CPOE", "+1", "Completion % over expected, given each throw's difficulty"),
+    "cpoe": ("CPOE", "+1", "Completion % over expected, given each throw's difficulty. EPA already reflects it, so it isn't in the score"),
     "ttt": ("Time", "2", "Average seconds from snap to throw. This is style, so it isn't in the score"),
     "adot_qb": ("Depth", "1", "Average yards in the air per throw. This is style, so it isn't in the score"),
     "aggr": ("Tight %", "1", "Share of throws into tight coverage (a defender within a yard). This is style, so it isn't in the score"),
-    "bad_pct": ("Bad throw %", "1%", "Share of throws charted as off target"),
+    "bad_pct": ("Bad throw %", "1%", "Share of throws charted as off target. EPA already reflects it, so it isn't in the score"),
     "pressure_faced": ("Pressured %", "1%", "Share of dropbacks under pressure. His line decides most of it, so it isn't in the score"),
-    "sack_pct": ("Sack %", "1%", "Share of dropbacks ending in a sack"),
-    "rush_epa_g": ("Rush EPA/G", "+1", "Points added per game on his designed runs and scrambles"),
+    "sack_pct": ("Sack %", "1%", "Share of dropbacks ending in a sack. EPA already counts sacks, so this isn't in the score"),
+    "rush_epa_snap": ("Rush EPA/snap", "+3", "Points added per run (designed or scramble) times the share of his snaps he runs on"),
     "carries": ("CAR", "0", "Carries"), "rushing_yards": ("YDS", "0", "Rushing yards"), "rushing_tds": ("TD", "0", "Rushing touchdowns"),
     "ryoe_att": ("RYOE/att", "+2", "Rushing yards per carry above what an average back gains with the same blocking and defenders"),
     "ryoe": ("RYOE", "+0", "Total rushing yards over expected"),
@@ -68,7 +68,7 @@ PHONE = {"QB": "EPA/DB|CPOE", "RB": "YDS|RYOE/att", "WR": "REC YDS|Separation", 
 LOW_FIRST = {"bad_pct", "sack_pct", "drop_pct", "miss_pct", "yds_cov", "yds_tgt", "cmp_allowed", "rating_allowed", "passing_interceptions",
              "pressure_faced"}
 IN_SCORE = {
-    "QB": "EPA per dropback (35%), completion % over expected (20%), rushing EPA (15%), and sack, bad-throw and interception rates (10% each)",
+    "QB": "EPA per dropback (60%) and rushing EPA per snap (40%)",
     "RB": "yards over expected per carry (35%), yards after contact (20%), broken tackles and receiving yards per pass snap (15% each), "
           "EPA per carry (10%) and per target (5%)",
     "WR": "yards per pass snap (35%), target share and EPA per target (20% each), separation and yards after catch over expected "
@@ -220,9 +220,11 @@ def register(input, output, folder, tm, badge, headshot):
                 f" Pro-Football-Reference has charted {d['charted']:.0%} of this season's games so far. Its stats (pressures, contact, "
                 "drops, coverage) skip the rest.")
         notes = [
+            ("Score", f"is LAMAR's QB talent, the same number it uses to predict games. It comes from {IN_SCORE[pos]}, with past seasons included: each one back "
+             "counts 80% as much. A small sample is pulled toward a backup-level QB. 50 is an average regular.") if pos == "QB" else
             ("Score", f"for this position comes from {IN_SCORE[pos]}. Each stat is measured against the average regular and counts "
              "less when the sample is small or the stat is mostly luck. 50 is an average regular."),
-            ("Small numbers", f"are percentiles among {pool} that season. Higher is always better, and columns without one "
+            ("Small numbers", f"are percentiles among {pool} that season, from that season alone. Higher is always better, and columns without one "
              "describe style or volume."),
         ]
         if not kicker:

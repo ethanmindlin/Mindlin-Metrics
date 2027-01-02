@@ -38,8 +38,8 @@ FEATURES = {
     "succ_diff": ("Success rate", "Share of plays that gain enough to stay on schedule, offense against defense, "
                   "opponent-adjusted. It's steadier than EPA, which big plays and turnovers move a lot."),
     "st_diff": ("Special teams", "EPA per game on kicks, punts and returns, opponent-adjusted."),
-    "qb_diff": ("QB talent", "The starter's EPA per dropback, this season blended with his past seasons and "
-                "pulled toward a replacement-level QB when the sample is small."),
+    "qb_diff": ("QB talent", "The starter's EPA per dropback (60%) and rushing EPA per snap (40%), this season blended with his past seasons and "
+                "pulled toward a replacement-level QB when the sample is small. 0 is an average starter."),
     "qb_yoe_diff": ("QB experience", "Years in the league (capped at 10)."),
     "qb_change_diff": ("QB change", "The starter's talent minus the team's usual starter's. It's positive when a "
                        "better QB returns and negative when a backup plays."),

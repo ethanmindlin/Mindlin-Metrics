@@ -1,6 +1,6 @@
 """Positional player rankings for the NFL Player Rankings page.
 
-    python -m nfl.player_rankings              this season -> app/data/nfl/players/<season>.json (past ones if missing)
+    python -m nfl.player_rankings              this season -> app/data/nfl/players/<season>.json (past ones if missing or made with an older FORMULA)
     python -m nfl.player_rankings all          rebuild every season
     python -m nfl.player_rankings reliability  how much playing time each stat needs (the K values below)
 
@@ -13,6 +13,7 @@ share of that game's plays that were dropbacks ("pass snaps").
 Score: each stat's gap from the average regular at the position, in standard deviations, shrunk by n / (n + K) and
 averaged with the weights below. K is where a stat is half signal, half noise, so small samples and noisy stats count less.
 A missing stat counts as average.
+Quarterbacks are ranked by the model's own QB talent instead (features.qb_rater): past seasons are in it, and playoff games.
 """
 import json
 import sys
@@ -24,9 +25,10 @@ from sklearn.linear_model import LogisticRegression
 
 from nfl import award_data as D
 from nfl.config import RAW, ROOT
-from nfl.features import TEAM_FIX
+from nfl.features import QB_K, RUSH_K, RUSH_W, TEAM_FIX, qb_games, qb_rater
 
 FIRST = 2018
+FORMULA = 2                       # raise it when a score changes, and the next run rebuilds the past seasons
 OUT = ROOT / "app" / "data" / "nfl" / "players"
 LISTED, REGULAR = 0.20, 0.35      # share of the team's snaps to be listed, and to count as a regular
 KICKS = 0.6                       # field goal tries per team game for a regular kicker
@@ -37,7 +39,7 @@ RATES = {
     "epa_db": ("passing_epa", "dropbacks", 1), "cpoe": ("cpoe_sum", "cpoe_n", 1),
     "sack_pct": ("sacks_suffered", "dropbacks", -1), "int_pct": ("passing_interceptions", "attempts", -1),
     "bad_pct": ("bad_throws", "pfr_att", -1), "pressure_faced": ("pressured", "pfr_db", 0),
-    "rush_epa_g": ("rushing_epa", "games", 1), "adot_qb": ("air_sum", "air_n", 0),
+    "rush_epa_snap": ("qb_rush_epa", "offense_snaps", 1), "adot_qb": ("air_sum", "air_n", 0),
     "ypc": ("rushing_yards", "carries", 1), "epa_car": ("rushing_epa", "carries", 1),
     "ybc": ("ybc", "pfr_car", 0), "yac_con": ("yac_con", "pfr_car", 1),
     "broken": ("broken", "pfr_touch", 1),
@@ -64,8 +66,7 @@ NGS = {
 }
 # what goes into each position's score: stat: (weight, K in units of the stat's denominator, from `reliability`)
 WEIGHTS = {
-    "QB": {"epa_db": (35, 217), "cpoe": (20, 290), "rush_epa_g": (15, 10), "sack_pct": (10, 268), "bad_pct": (10, 427),
-           "int_pct": (10, 1695)},
+    "QB": {"epa_db": (100 * (1 - RUSH_W), QB_K), "rush_epa_snap": (100 * RUSH_W, RUSH_K)},      # used by features.qb_rater
     "RB": {"ryoe_att": (35, 488), "yac_con": (20, 136), "broken": (15, 122), "yds_snap": (15, 109), "epa_car": (10, 1000),
            "epa_tgt": (5, 339)},
     "WR": {"yds_snap": (35, 137), "tgt_share": (20, 37), "epa_tgt": (20, 191), "sep": (10, 43), "yac_oe": (10, 65),
@@ -133,6 +134,8 @@ def games(season, fg_chance):
     k = k.group_by("game_id", player_id="kicker_player_id").agg(
         fg_n=pl.len(), fg_made=c("made").sum(), fg_exp=c("p").sum(), fg_over=(c("made") - c("p")).sum(),
         fg50_n=far.sum(), fg50=(far & c("made")).sum())
+    runs = plays.filter(c("play_type") == "run", c("rusher_player_id").is_not_null()).group_by("game_id", player_id="rusher_player_id").agg(qb_rush_epa=c("epa").sum())
+    d = d.join(runs, on=["game_id", "player_id"], how="left")      # without kneel-downs, which rushing_epa counts
     d = d.join(q, on=["game_id", "player_id"], how="left").join(k, on=["game_id", "player_id"], how="left")
 
     def pfr(name, **cols):
@@ -225,8 +228,8 @@ def rank(t, pos):
     reg = x.filter("regular")
     if reg.height < 5:
         return x.clear()
-    z = pl.lit(0.0)
-    for key, (weight, k) in WEIGHTS[pos].items():
+    z = c("talent") if pos == "QB" else pl.lit(0.0)
+    for key, (weight, k) in WEIGHTS[pos].items() if pos != "QB" else ():
         sign, n = spec(key)
         have = reg[key].drop_nulls()
         sd = have.std()
@@ -250,8 +253,8 @@ def rank(t, pos):
 
 
 SHOW = {   # what each position's rows carry, in the page's order (labels are in app/nfl_players.py)
-    "QB": ["games", "dropbacks", "passing_yards", "passing_tds", "passing_interceptions", "epa_db", "cpoe", "ttt", "adot_qb", "aggr",
-           "bad_pct", "pressure_faced", "sack_pct", "rush_epa_g"],
+    "QB": ["games", "dropbacks", "passing_yards", "passing_tds", "passing_interceptions", "epa_db", "rush_epa_snap", "cpoe", "ttt", "adot_qb",
+           "aggr", "bad_pct", "pressure_faced", "sack_pct"],
     "RB": ["games", "carries", "rushing_yards", "rushing_tds", "ryoe_att", "ryoe", "epa_car", "ybc", "yac_con", "broken", "box8",
            "receiving_yards", "yds_snap", "epa_tgt"],
     "WR": ["games", "targets", "receptions", "receiving_yards", "receiving_tds", "yds_snap", "epa_tgt", "sep", "cushion", "yac_oe",
@@ -267,15 +270,17 @@ SHOW = {   # what each position's rows carry, in the page's order (labels are in
 SHOW["TE"], SHOW["DT"], SHOW["S"] = SHOW["WR"], SHOW["EDGE"], SHOW["CB"]
 
 
-def season_table(season, fg_chance):
+def season_table(season, fg_chance, rater):
     d = games(season, fg_chance)
     t = add_ngs(total(d), season).join(positions(d), on="player_id")
+    talent, history = rater      # with the season's games in, as the model would have him for the next one
+    t = t.with_columns(talent=pl.Series([talent(history(p, season + 1), season) if pos == "QB" else None for p, pos in t.select("player_id", "pos").iter_rows()], dtype=pl.Float64))
     return d, t.with_columns(rating_allowed=rating_allowed())
 
 
-def write(season, fg_chance):
-    d, t = season_table(season, fg_chance)
-    out = {"season": season, "week": int(d["week"].max()),
+def write(season, fg_chance, rater):
+    d, t = season_table(season, fg_chance, rater)
+    out = {"season": season, "formula": FORMULA, "week": int(d["week"].max()),
            "charted": round(d.group_by("game_id").agg(c("has_pfr_def").max())["has_pfr_def"].mean(), 3),
            "positions": {}}
     prefix = "https://static.www.nfl.com/image/"
@@ -294,10 +299,11 @@ def write(season, fg_chance):
 
 def build(every=False):
     current = D.latest_season()
-    fg_chance = fg_model()
+    fg_chance, rater = fg_model(), qb_rater(qb_games())
     for season in range(FIRST, current + 1):
-        if every or season == current or not (OUT / f"{season}.json").exists():
-            write(season, fg_chance)
+        path = OUT / f"{season}.json"
+        if every or season == current or not path.exists() or json.loads(path.read_text(encoding="utf-8")).get("formula") != FORMULA:
+            write(season, fg_chance, rater)
 
 
 def reliability():
