@@ -183,9 +183,9 @@ def register(input, output, folder, tm, badge, headshot):
         rows = [r for r in players if (r["reg"] if kicker else r["share"] >= least())]
         if not rows:
             return ui.div(ui.p("Nobody has played that much yet.", class_="muted"), class_="card")
-        cols = list(rows[0]["s"])
+        cols = [k for k in rows[0]["s"] if k in STATS]      # files from before a stat was renamed still load
         value = (lambda r: r["name"]) if col == "name" else (lambda r: r["season"]) if col == "season" and ever else (lambda r: r["score"]) if col == "score" or col not in cols else (
-            lambda r: r["s"][col][0])
+            lambda r: r["s"].get(col, (None, None))[0])
         known = sorted((r for r in rows if value(r) is not None), key=value, reverse=desc)
         rows = known + [r for r in rows if value(r) is None]
         n, words = len(rows), (input.nfl_pl_find() or "").lower().split()
@@ -211,7 +211,7 @@ def register(input, output, folder, tm, badge, headshot):
             body.append(ui.tags.tr(ui.tags.td(str(place.get(value(r), "-")), class_="rank"), ui.tags.td(who),
                                    ui.tags.td(f"{r['season']}" + ("*" if r["season"] == d["now"] else ""), class_="num") if ever else None,
                                    look.bar_td(f"{r['score']:.0f}", r["score"], 0, 100, look.solid(tm(r["team"]).get("color"))),
-                                   *[cell(k, r["s"][k]) for k in cols]))
+                                   *[cell(k, r["s"].get(k, (None, None))) for k in cols]))
         head = ui.tags.tr(ui.tags.th("#", class_="rank"), th("name", "Player", "Sort by name", ""), th("season", "Season", "Sort by season") if ever else None,
                           th("score", "Score", "Overall score, 0 to 100", "num bar-cell"), *[th(k, *STATS[k][::2]) for k in cols])
         label = dict(POSITIONS)[pos]
