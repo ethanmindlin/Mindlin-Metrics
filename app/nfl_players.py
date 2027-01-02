@@ -19,14 +19,14 @@ STATS = {
     "passing_yards": ("YDS", "0", "Passing yards"), "passing_tds": ("TD", "0", "Passing touchdowns"),
     "passing_interceptions": ("INT", "0", "Interceptions thrown"),
     "epa_db": ("EPA/DB", "+2", "Points added per dropback"),
-    "cpoe": ("CPOE", "+1", "Completion % over expected, given each throw's difficulty"),
+    "cpoe": ("CPOE", "+1", "Completion % over expected, given each throw's difficulty. EPA already reflects it, so it isn't in the score"),
     "ttt": ("Time", "2", "Average seconds from snap to throw. This is style, so it isn't in the score"),
     "adot_qb": ("Depth", "1", "Average yards in the air per throw. This is style, so it isn't in the score"),
     "aggr": ("Tight %", "1", "Share of throws into tight coverage (a defender within a yard). This is style, so it isn't in the score"),
-    "bad_pct": ("Bad throw %", "1%", "Share of throws charted as off target"),
+    "bad_pct": ("Bad throw %", "1%", "Share of throws charted as off target. EPA already reflects it, so it isn't in the score"),
     "pressure_faced": ("Pressured %", "1%", "Share of dropbacks under pressure. His line decides most of it, so it isn't in the score"),
-    "sack_pct": ("Sack %", "1%", "Share of dropbacks ending in a sack"),
-    "rush_epa_g": ("Rush EPA/G", "+1", "Points added per game on his designed runs and scrambles"),
+    "sack_pct": ("Sack %", "1%", "Share of dropbacks ending in a sack. EPA already counts sacks, so this isn't in the score"),
+    "rush_epa_snap": ("Rush EPA/snap", "+3", "Points added per run (designed or scramble) times the share of his snaps he runs on"),
     "carries": ("CAR", "0", "Carries"), "rushing_yards": ("YDS", "0", "Rushing yards"), "rushing_tds": ("TD", "0", "Rushing touchdowns"),
     "ryoe_att": ("RYOE/att", "+2", "Rushing yards per carry above what an average back gains with the same blocking and defenders"),
     "ryoe": ("RYOE", "+0", "Total rushing yards over expected"),
@@ -68,7 +68,7 @@ PHONE = {"QB": "EPA/DB|CPOE", "RB": "YDS|RYOE/att", "WR": "REC YDS|Separation", 
 LOW_FIRST = {"bad_pct", "sack_pct", "drop_pct", "miss_pct", "yds_cov", "yds_tgt", "cmp_allowed", "rating_allowed", "passing_interceptions",
              "pressure_faced"}
 IN_SCORE = {
-    "QB": "EPA per dropback (35%), completion % over expected (20%), rushing EPA (15%), and sack, bad-throw and interception rates (10% each)",
+    "QB": "EPA per dropback (60%) and rushing EPA per snap (40%)",
     "RB": "yards over expected per carry (35%), yards after contact (20%), broken tackles and receiving yards per pass snap (15% each), "
           "EPA per carry (10%) and per target (5%)",
     "WR": "yards per pass snap (35%), target share and EPA per target (20% each), separation and yards after catch over expected "
@@ -183,9 +183,9 @@ def register(input, output, folder, tm, badge, headshot):
         rows = [r for r in players if (r["reg"] if kicker else r["share"] >= least())]
         if not rows:
             return ui.div(ui.p("Nobody has played that much yet.", class_="muted"), class_="card")
-        cols = list(rows[0]["s"])
+        cols = [k for k in rows[0]["s"] if k in STATS]      # files from before a stat was renamed still load
         value = (lambda r: r["name"]) if col == "name" else (lambda r: r["season"]) if col == "season" and ever else (lambda r: r["score"]) if col == "score" or col not in cols else (
-            lambda r: r["s"][col][0])
+            lambda r: r["s"].get(col, (None, None))[0])
         known = sorted((r for r in rows if value(r) is not None), key=value, reverse=desc)
         rows = known + [r for r in rows if value(r) is None]
         n, words = len(rows), (input.nfl_pl_find() or "").lower().split()
@@ -211,7 +211,7 @@ def register(input, output, folder, tm, badge, headshot):
             body.append(ui.tags.tr(ui.tags.td(str(place.get(value(r), "-")), class_="rank"), ui.tags.td(who),
                                    ui.tags.td(f"{r['season']}" + ("*" if r["season"] == d["now"] else ""), class_="num") if ever else None,
                                    look.bar_td(f"{r['score']:.0f}", r["score"], 0, 100, look.solid(tm(r["team"]).get("color"))),
-                                   *[cell(k, r["s"][k]) for k in cols]))
+                                   *[cell(k, r["s"].get(k, (None, None))) for k in cols]))
         head = ui.tags.tr(ui.tags.th("#", class_="rank"), th("name", "Player", "Sort by name", ""), th("season", "Season", "Sort by season") if ever else None,
                           th("score", "Score", "Overall score, 0 to 100", "num bar-cell"), *[th(k, *STATS[k][::2]) for k in cols])
         label = dict(POSITIONS)[pos]
@@ -220,9 +220,11 @@ def register(input, output, folder, tm, badge, headshot):
                 f" Pro-Football-Reference has charted {d['charted']:.0%} of this season's games so far. Its stats (pressures, contact, "
                 "drops, coverage) skip the rest.")
         notes = [
+            ("Score", f"is LAMAR's QB talent, the same number it uses to predict games. It comes from {IN_SCORE[pos]}, with past seasons included: each one back "
+             "counts 80% as much. A small sample is pulled toward a backup-level QB. 50 is an average regular.") if pos == "QB" else
             ("Score", f"for this position comes from {IN_SCORE[pos]}. Each stat is measured against the average regular and counts "
              "less when the sample is small or the stat is mostly luck. 50 is an average regular."),
-            ("Small numbers", f"are percentiles among {pool} that season. Higher is always better, and columns without one "
+            ("Small numbers", f"are percentiles among {pool} that season, from that season alone. Higher is always better, and columns without one "
              "describe style or volume."),
         ]
         if not kicker:

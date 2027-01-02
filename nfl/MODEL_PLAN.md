@@ -60,7 +60,16 @@ All are home minus away unless noted. "Pre-game" means built from games before t
 
 ### 4. QB talent
 
-- Per QB, pre-game: EPA/dropback (shrunk), plus completion % above expectation (NGS).
+- **Now (Jan 2027):** `talent = 0.6 x EPA per dropback + 0.4 x rushing EPA per snap`, each in standard deviations above an average starter,
+  with past seasons and replacement level mixed in as below (`qb_rater`). Scrambles count as runs, kneel-downs don't. It is also the score of
+  the site's QB rankings. Before, it was EPA per dropback with scrambles in it and no designed runs.
+  RMSE 12.764 -> 12.748 (2019-22) and 12.597 -> 12.581 (2023 on), logit log loss .6220 -> .6215 and .6079 -> .6071; better in 6 of 8 seasons
+  and in 92% of resamples, so likely but not proven. Winners picked fell from 67.3% to 66.9%.
+  Left out: CPOE, sack, bad-throw and interception rates. The rankings' old weights (35/20/15/10/10/10) were worse (+.019), and weights fit to
+  earlier seasons gave those four almost nothing, since EPA already holds them. Rushing shares of 35-50% do about as well as 40%.
+  Leaving out sneaks (designed runs with 1 yard to go) or fading past seasons faster (.65) predicted equally well; kept simple.
+  Simulator backtest: win log loss .6136 -> .6135, blended .6133 -> .6129.
+- At first: EPA/dropback (shrunk), plus completion % above expectation (NGS).
 - Under pressure: z-score of the QB's EPA on pressured dropbacks relative to the league. Per-play
   pressure comes only from the participation data, which nflverse posts **after each season ends**.
   So the in-season value uses prior seasons' pressured EPA, plus this season's pressure rate from
